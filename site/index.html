@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<!-- Candor RealityCheck — Risk Terminal Landing -->
+<!-- Live app: https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app -->
+<html lang="en" translate="no">
+<head>
+<meta name="google" content="notranslate">
+<meta name="description" content="Candor RealityCheck — pre-money risk diagnostics for traders. Upload your MT4 / MT5 history (Gold, Silver, Forex pairs, Indices, NASDAQ futures, Crypto CFDs) and see pass odds, killer rules, fee burn and account survival before you risk money. No signals, no guarantees.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candor RealityCheck — Know your real odds before you pay</title>
+<link rel="icon" type="image/png" sizes="32x32" href="candor-favicon-32.png">
+<meta property="og:title" content="Candor RealityCheck — Know your real odds before you pay">
+<meta property="og:description" content="No guarantees. No signals. Just the ugly math before you pay.">
+<meta property="og:image" content="https://candorrealitycheck.com/candor-og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Candor RealityCheck">
+<meta property="og:url" content="https://candorrealitycheck.com/">
+<meta property="og:site_name" content="Candor RealityCheck">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@CandorReality">
+<meta name="twitter:image" content="https://candorrealitycheck.com/candor-og-image.png">
+<link rel="canonical" href="https://candorrealitycheck.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1117;--bg2:#071018;--panel:#121a23;--panel2:#16202b;
+  --line:#243140;--line-soft:#19232f;
+  --cream:#F7F3EA;--muted:#8A949E;--faint:#5b6672;
+  --green:#16A66A;--green-deep:#0b5236;--red:#FF4D4F;--red-deep:#5a2526;
+  --gold:#D9A332;--gold-deep:#5a4416;
+  --maxw:1180px;
+  --font-head:'Sora',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--cream);
+  font-family:var(--font-body);font-size:16px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative;
+  background-image:
+    radial-gradient(1000px 600px at 88% -8%,rgba(217,163,50,.11),transparent 62%),
+    radial-gradient(760px 460px at -5% 12%,rgba(217,163,50,.05),transparent 60%);
+}
+body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");}
+body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.3;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px;position:relative;z-index:2;word-break:break-word;overflow-wrap:break-word}
+
+h1,h2,h3{font-family:var(--font-head);font-weight:600;letter-spacing:-.025em;line-height:1.08}
+.mono{font-family:var(--font-mono)}
+.read{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.gold{color:var(--gold)}.grn{color:var(--green)}.red{color:var(--red)}
+a{color:inherit;text-decoration:none}
+
+/* Rise animation */
+.rise{opacity:0;transform:translateY(18px);animation:rise 1s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.rise{animation:none;opacity:1;transform:none}*{animation:none!important}}
+
+/* Instrument panel */
+.inst{position:relative;z-index:3;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  box-shadow:inset 0 1px 0 rgba(244,239,230,.05),0 2px 0 rgba(0,0,0,.45),0 28px 54px -34px rgba(0,0,0,.95)}
+.inst::before,.inst::after{content:"";position:absolute;width:13px;height:13px;pointer-events:none}
+.inst::before{top:-1px;left:-1px;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.inst::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--gold);color:#0B1117;font-family:var(--font-head);font-weight:600;font-size:15px;padding:14px 26px;border-radius:4px;border:1px solid var(--gold);transition:transform .15s,box-shadow .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 34px -12px rgba(217,163,50,.55)}
+.btn .arr{transition:transform .2s}.btn:hover .arr{transform:translateX(4px)}
+.btn.ghost{background:transparent;color:var(--cream);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--cream);box-shadow:none}
+
+/* Logo */
+.logo-img{height:72px;width:auto;display:block;filter:drop-shadow(0 0 14px rgba(217,163,50,.35))}
+.brand{display:flex;align-items:center;gap:12px}
+
+/* Ticker */
+.slogan-bar{position:relative;z-index:4;text-align:center;padding:30px 20px 28px;overflow:hidden;background:radial-gradient(120% 160% at 50% -40%,rgba(217,163,50,.14),rgba(11,17,23,0) 60%),linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--line-soft)}
+.lantern-L,.lantern-R{position:absolute;top:-30%;width:240px;height:170%;z-index:1;pointer-events:none;mix-blend-mode:screen;filter:blur(6px)}.lantern-L{left:0;background:linear-gradient(105deg,rgba(217,163,50,.28),rgba(217,163,50,0) 70%);transform-origin:top left;animation:lantern-sweepL 7s ease-in-out infinite}.lantern-R{right:0;background:linear-gradient(255deg,rgba(217,163,50,.28),rgba(217,163,50,0) 70%);transform-origin:top right;animation:lantern-sweepR 7s ease-in-out infinite}@keyframes lantern-sweepL{0%,100%{transform:translateX(-10px) skewX(8deg)}50%{transform:translateX(120px) skewX(-2deg)}}@keyframes lantern-sweepR{0%,100%{transform:translateX(10px) skewX(-8deg)}50%{transform:translateX(-120px) skewX(2deg)}}.slogan-bar .wrap{position:relative;z-index:3}.slogan-bar::before{content:"";position:absolute;top:0;left:-30%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(217,163,50,.10),transparent);transform:skewX(-18deg);animation:slogan-sweep 6.5s ease-in-out infinite;pointer-events:none}
+.slogan-eyebrow{display:inline-block;font-family:var(--font-mono);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);opacity:0;margin-bottom:12px;animation:slogan-rise .7s ease forwards .1s}
+.slogan-eyebrow::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:9px;vertical-align:middle;box-shadow:0 0 8px var(--gold);animation:slogan-pulse 2.4s ease-in-out infinite}
+.slogan-text{font-family:var(--font-head);font-weight:600;font-size:30px;line-height:1.18;letter-spacing:-.02em;color:var(--cream);max-width:760px;margin:0 auto;display:block}
+.slogan-text .w{display:inline-block;opacity:0;transform:translateY(14px);animation:slogan-rise .6s cubic-bezier(.2,.7,.2,1) forwards}
+.slogan-text em{font-style:normal;position:relative;background:linear-gradient(90deg,var(--gold),#f0c668,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.slogan-text em::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);transform:scaleX(0);transform-origin:center;animation:slogan-underline .9s ease forwards 1.1s}
+@keyframes slogan-rise{to{opacity:1;transform:translateY(0)}}
+@keyframes slogan-underline{to{transform:scaleX(1)}}
+@keyframes slogan-pulse{0%,100%{opacity:1;box-shadow:0 0 8px var(--gold)}50%{opacity:.45;box-shadow:0 0 2px var(--gold)}}
+@keyframes slogan-sweep{0%{left:-40%}45%,100%{left:130%}}
+@media(max-width:600px){.slogan-text{font-size:21px}.slogan-bar{padding:24px 18px 22px}}
+@media(max-width:680px){
+.chalk-layer{display:none}
+.lantern-L,.lantern-R{width:110px;filter:blur(8px);opacity:.55}
+.terminal{padding:18px 14px;font-size:12px}
+.term-row{gap:8px}
+.term-firm{width:auto;flex:1 1 auto;min-width:0;font-size:11px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term-pct{width:46px;font-size:12px}
+.term-badge{font-size:9px;padding:1px 6px}
+nav .row{height:70px}
+.logo-img{height:48px}
+nav .btn{font-size:12px;padding:9px 13px;gap:6px}
+.panel-tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;display:block;width:100%}
+.panel-tbl table{min-width:560px;table-layout:auto}
+.panel-tbl td,.panel-tbl th{font-size:11px;padding:7px 8px;white-space:nowrap}
+.terminal{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wrap{padding:0 16px}
+section{padding:52px 0}
+.sec-title{font-size:22px}
+.sec-sub{font-size:14px}
+.hero-text h1{font-size:32px}
+.mode-grid{grid-template-columns:1fr}
+.mod-grid{grid-template-columns:1fr}
+.scard-row{grid-template-columns:1fr}
+.fee-grid{grid-template-columns:1fr}
+.rd-grid{grid-template-columns:1fr}
+.price-grid{grid-template-columns:1fr}
+.tbl{font-size:11px;width:100%}
+.tbl td,.tbl th{word-break:break-word;overflow-wrap:break-word;padding:8px 6px}
+.inst-strip{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.inst-chips{flex-wrap:nowrap;padding-bottom:4px}
+}
+@media(prefers-reduced-motion:reduce){.slogan-bar::before,.slogan-text .w,.slogan-eyebrow,.slogan-text em::after,.slogan-eyebrow::before,.lantern-L,.lantern-R{animation:none!important;opacity:1!important;transform:none!important}
+.chalk.glow{animation:none!important;color:rgba(230,225,210,.18)!important}
+.inst-chip::after{animation:none!important;display:none!important}}
+.ticker{border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.012);overflow:hidden;position:relative;z-index:3}
+.ticker .track{display:flex;white-space:nowrap;animation:scroll 36s linear infinite;font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;padding:8px 0;width:max-content}
+.ticker span{padding:0 22px;color:var(--muted);border-right:1px solid var(--line-soft)}
+.ticker b{font-weight:600}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Nav */
+nav{position:sticky;top:0;z-index:60;background:rgba(10,12,15,.78);backdrop-filter:saturate(140%) blur(11px);border-bottom:1px solid var(--line-soft)}
+nav .row{display:flex;align-items:center;justify-content:space-between;height:92px}
+.nav-links{display:flex;align-items:center;gap:28px}
+.nav-links a.txt{font-size:14px;color:var(--muted);transition:color .2s;font-weight:500}
+.nav-links a.txt:hover{color:var(--cream)}
+@media(max-width:860px){.nav-links a.txt{display:none}}
+
+/* Hero */
+.hero{padding:72px 0 0;position:relative}
+.hero-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
+@media(max-width:960px){.hero-grid{grid-template-columns:minmax(0,1fr);gap:36px}.hero{padding:44px 0 0}}
+.hero-grid>*{min-width:0}
+h1.head{font-size:clamp(38px,5.5vw,62px);font-weight:700;margin:18px 0;letter-spacing:-.03em}
+h1.head em{font-style:italic;font-weight:600;color:var(--gold)}
+.sub{font-size:17px;color:var(--muted);max-width:30em;margin-bottom:8px}
+.sub-italic{font-size:14px;color:var(--faint);font-style:italic;margin-bottom:28px;max-width:28em}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.cta-note{font-size:11px;color:var(--faint);margin-top:14px;font-family:var(--font-mono);letter-spacing:.08em}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;margin-bottom:4px}
+.eyebrow .blink{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* Scanner Terminal */
+.terminal{background:rgba(0,0,0,.5);border:1px solid rgba(217,163,50,.2);border-radius:12px;padding:30px 32px;font-family:var(--font-mono);font-size:14px;position:relative;overflow:hidden}
+.term-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.term-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite}
+.term-label{font-size:10px;letter-spacing:.12em;color:var(--faint)}
+.demo-tag{display:inline-block;font-family:var(--font-mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);background:rgba(217,163,50,.1);border:1px solid rgba(217,163,50,.28);border-radius:3px;padding:3px 8px;margin-bottom:10px}
+.demo-tag::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-right:6px;vertical-align:middle;opacity:.8}
+.scan-line{color:var(--faint);margin-bottom:7px;line-height:1.5}
+.scan-line.done{color:var(--muted)}
+.scan-line.gold-line{color:var(--gold)}
+.term-results{border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:12px}
+.term-row{margin-bottom:9px;display:flex;align-items:center;gap:12px}
+.term-firm{color:var(--muted);display:inline-block;width:210px;font-size:13px}
+.term-pct{display:inline-block;width:78px;font-weight:600;font-size:13px}
+.term-conf{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);padding:8px 0 2px;border-top:1px solid var(--line-soft);margin-top:6px;letter-spacing:.02em}
+.term-badge{font-size:11px;padding:2px 10px;border-radius:4px;letter-spacing:.04em;white-space:nowrap}
+.term-badge.go{background:rgba(22,166,106,.15);color:var(--green)}
+.term-badge.wait{background:rgba(217,163,50,.15);color:var(--gold)}
+.term-badge.skip{background:rgba(255,77,79,.15);color:var(--red)}
+.term-killer{border-top:1px solid rgba(255,77,79,.2);padding-top:12px;margin-top:12px}
+.term-killer .warn{font-size:10px;letter-spacing:.1em;color:var(--red);margin-bottom:4px}
+.term-killer .rule{color:var(--cream);font-size:14px}
+.term-killer .rule span{color:var(--faint)}
+.term-insights{border-top:1px solid rgba(217,163,50,.18);padding-top:11px;margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.ti-row{display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:11.5px;color:var(--muted);opacity:0;transform:translateX(-6px);animation:ti-in .5s ease forwards}
+.ti-row:nth-child(1){animation-delay:1.5s}
+.ti-row:nth-child(2){animation-delay:1.8s}
+.ti-row:nth-child(3){animation-delay:2.1s}
+.ti-icon{font-size:13px;filter:saturate(1.2)}
+.ti-text{letter-spacing:.01em}
+.ti-text b{color:var(--gold);font-weight:600}
+@keyframes ti-in{to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.ti-row{animation:none;opacity:1;transform:none}}
+
+/* Scanning line animation */
+.terminal::after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(217,163,50,.4),transparent);animation:scanmove 3s linear infinite;pointer-events:none}
+@keyframes scanmove{from{top:40px}to{top:calc(100% - 20px)}}
+
+/* Blinking cursor */
+.cursor{display:inline-block;width:7px;height:14px;background:var(--gold);animation:cursorblink 1s step-end infinite;vertical-align:middle;margin-left:4px}
+@keyframes cursorblink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Trust badges */
+.trust-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:24px 0;border-bottom:1px solid var(--line-soft)}
+.trust-badge{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.trust-badge .chk{color:var(--green);font-weight:700}
+
+/* Sections */
+.chalk-layer{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:hidden}
+.chalk{position:absolute;font-family:'Caveat',cursive;white-space:nowrap;color:rgba(230,225,210,.18);text-shadow:0 0 8px rgba(230,225,210,.08),0 0 2px rgba(255,255,255,.05);letter-spacing:.03em}
+.chalk.glow{animation:chalk-glow 5s ease-in-out infinite}
+@keyframes chalk-glow{0%,100%{color:rgba(230,225,210,.12);text-shadow:0 0 6px rgba(230,225,210,.04)}50%{color:rgba(230,225,210,.28);text-shadow:0 0 14px rgba(230,225,210,.12),0 0 4px rgba(255,255,255,.06)}}
+section{padding:80px 0;border-top:1px solid var(--line-soft)}
+@media(max-width:780px){section{padding:56px 0}}
+.sec-head{text-align:center;margin-bottom:12px;position:relative;z-index:3}
+.sec-no{font-family:var(--font-mono);font-size:11px;color:var(--gold);letter-spacing:.14em;display:block;margin-bottom:6px}
+.sec-title{font-size:clamp(28px,4vw,40px)}
+.sec-sub{color:var(--muted);font-size:16px;max-width:38em;margin:0 auto 44px;text-align:center;position:relative;z-index:3}
+
+/* Same trader cards */
+.compare-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:780px){.compare-grid{grid-template-columns:1fr}}
+.compare-card{border-radius:10px;padding:28px 20px;text-align:center;position:relative;transition:transform .2s}
+.compare-card:hover{transform:translateY(-3px)}
+.compare-card .pct{font-family:var(--font-mono);font-size:42px;font-weight:700;margin-bottom:4px}
+.compare-card .firm-name{font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--cream);margin-bottom:4px}
+.compare-card .story{font-size:13px;font-style:italic;margin-bottom:6px}
+.compare-card .fee{font-family:var(--font-mono);font-size:12px;color:var(--faint)}
+.compare-card.go{background:rgba(22,166,106,.06);border:1px solid rgba(22,166,106,.25)}
+.compare-card.go .pct{color:var(--green)}
+.compare-card.go .story{color:rgba(22,166,106,.7)}
+.compare-card.wait{background:rgba(217,163,50,.06);border:1px solid rgba(217,163,50,.25)}
+.compare-card.wait .pct{color:var(--gold)}
+.compare-card.wait .story{color:rgba(217,163,50,.7)}
+.compare-card.skip{background:rgba(255,77,79,.06);border:1px solid rgba(255,77,79,.25)}
+.compare-card.skip .pct{color:var(--red)}
+.compare-card.skip .story{color:rgba(255,77,79,.7)}
+.best-tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--green);color:#0B1117;font-family:var(--font-mono);font-size:9px;font-weight:600;padding:3px 12px;border-radius:10px;letter-spacing:.06em}
+
+/* Killer + Fee side by side */
+.duo-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:780px){.duo-grid{grid-template-columns:1fr}}
+.duo-card{border-radius:10px;padding:28px}
+.duo-card .label{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;margin-bottom:12px}
+.duo-card h3{font-size:24px;margin-bottom:8px}
+.duo-card .desc{font-size:14px;color:var(--muted);line-height:1.6}
+.bar-track{height:5px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden;margin-top:16px}
+.bar-fill{height:100%;border-radius:3px}
+.bar-labels{display:flex;justify-content:space-between;margin-top:5px;font-family:var(--font-mono);font-size:10px;color:var(--faint)}
+.fee-row{display:flex;justify-content:space-between;align-items:flex-end;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.fee-row:last-child{border-bottom:none}
+.fee-firm{font-family:var(--font-mono);font-size:10px;color:var(--faint);letter-spacing:.06em}
+.fee-detail{font-size:12px;color:var(--muted)}
+.fee-amount{font-family:var(--font-mono);font-size:28px;font-weight:600}
+.slogan-line{font-size:16px;color:var(--cream);font-style:italic;margin-top:16px;line-height:1.5}
+
+/* Module cards */
+.mod-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;z-index:3}
+@media(max-width:780px){.mod-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.mod-grid{grid-template-columns:1fr}}
+.mod-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:18px;transition:transform .2s,border-color .2s}
+.mod-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.15)}
+.mod-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mod-id{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;color:var(--faint)}
+.mod-status{font-family:var(--font-mono);font-size:9px;padding:2px 7px;border-radius:3px;letter-spacing:.04em}
+.mod-status.live{background:rgba(22,166,106,.12);color:var(--green)}
+.mod-status.collecting{background:rgba(217,163,50,.12);color:var(--gold)}
+.mod-card h3{font-family:var(--font-head);font-size:14px;font-weight:600;margin-bottom:4px}
+.mod-card p{font-size:12px;color:var(--faint);line-height:1.5}
+
+/* Verified Vault */
+.vault{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:10px;overflow:hidden;max-width:640px;margin:0 auto}
+.vault-header{display:grid;grid-template-columns:1.2fr auto auto auto;gap:8px;padding:10px 20px;font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;color:var(--faint);border-bottom:1px solid rgba(255,255,255,.06)}
+.vault-row{display:grid;grid-template-columns:1.2fr auto auto auto;gap:8px;padding:8px 20px;font-family:var(--font-mono);font-size:12px;color:var(--cream);border-bottom:1px solid rgba(255,255,255,.04)}
+.vault-row:last-child{border-bottom:none}
+.vault-row .v{color:var(--green)}
+.vault-row .d{color:var(--muted);text-align:center}
+.vault-note{font-size:13px;color:var(--muted);max-width:500px;margin:16px auto 0;text-align:center;line-height:1.6;font-style:italic}
+
+/* Report preview */
+.report-preview{background:rgba(0,0,0,.3);border:1px solid rgba(217,163,50,.15);border-radius:10px;padding:28px;max-width:640px;margin:0 auto}
+.rp-header{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--gold);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid rgba(217,163,50,.15)}
+.rp-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.rp-item:last-child{border-bottom:none}
+.rp-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.rp-name{font-family:var(--font-head);font-size:14px;font-weight:500;flex:1}
+.rp-tag{font-family:var(--font-mono);font-size:9px;color:var(--faint);letter-spacing:.06em}
+
+/* Capability comparison */
+.panel-tbl{padding:0;overflow:hidden;position:relative;z-index:3}
+.tbl-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.tbl-head .t{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tbl-head .v{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;color:var(--green);border:1px solid var(--green-deep);border-radius:3px;padding:3px 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);text-align:left;font-weight:500;padding:12px 20px;border-bottom:1px solid var(--line)}
+.tbl td{padding:13px 20px;border-bottom:1px solid var(--line-soft);color:var(--cream);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr{transition:background .15s}
+.tbl tbody tr:hover td{background:rgba(255,255,255,.02)}
+.ck{color:var(--green);font-weight:700}.xk{color:var(--red);font-weight:700}
+@media(max-width:680px){.tbl th,.tbl td{padding:10px 12px;font-size:13px}}
+
+/* Why honest */
+.why{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center}
+@media(max-width:820px){.why{grid-template-columns:1fr;gap:30px}}
+.why .big{font-family:var(--font-head);font-size:clamp(22px,3vw,32px);font-weight:500;line-height:1.3}
+.why .big em{font-style:italic;color:var(--gold)}
+.pr div{padding:16px 0;border-bottom:1px solid var(--line-soft);display:flex;gap:14px}
+.pr div:last-child{border-bottom:none}
+.pr .n{font-family:var(--font-mono);font-size:11px;color:var(--gold);flex:0 0 auto;padding-top:3px}
+.pr b{display:block;font-size:15px;font-family:var(--font-head);font-weight:600}.pr span{font-size:13.5px;color:var(--muted)}
+
+/* Pricing */
+.ladder{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:16px;align-items:start;padding-top:18px;overflow:visible}
+@media(max-width:780px){.ladder{grid-template-columns:1fr}}
+.tier{border-radius:10px;padding:28px 24px;text-align:center;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08)}
+.tier.hot{background:rgba(217,163,50,.06);border:2px solid rgba(217,163,50,.4);position:relative;overflow:visible}
+.tier .pn{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tier .amt{font-family:var(--font-head);font-size:44px;font-weight:700;margin:10px 0 4px}
+.tier.hot .amt{color:var(--gold);font-size:52px}
+.tier .pd{font-size:13px;color:var(--faint);margin-bottom:16px}
+.tier ul{list-style:none;display:grid;gap:8px;margin-bottom:20px;text-align:left}
+.tier li{font-size:13px;color:var(--muted);display:flex;gap:8px}.tier li::before{content:"\203A";color:var(--green);font-weight:700}
+.locked-li{color:var(--faint)!important;opacity:.8}.locked-li::before{content:""!important}
+.tier .stamp{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--gold);color:#0B1117;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;padding:4px 14px;border-radius:10px;z-index:5;white-space:nowrap}
+
+/* Roadmap */
+.soon{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:780px){.soon{grid-template-columns:1fr}}
+.scard{padding:22px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.scard .badge{font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:3px;padding:3px 8px}
+.scard h3{font-family:var(--font-head);font-size:17px;margin:12px 0 6px;font-weight:600}.scard p{font-size:13px;color:var(--muted)}
+
+/* Close CTA */
+.close{text-align:center;padding:96px 0;border-top:1px solid var(--line-soft)}
+.close .read{color:var(--gold);margin-bottom:16px}
+.close h2{font-size:clamp(30px,4.8vw,52px);margin-bottom:16px}
+.close h2 em{font-style:italic;color:var(--gold)}
+.close p{font-size:17px;color:var(--muted);max-width:28em;margin:0 auto 28px}
+
+/* Footer */
+footer{padding:48px 0;background:var(--bg2);border-top:1px solid var(--line)}
+.foot-top{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.foot-links{display:flex;gap:22px;flex-wrap:wrap}
+.foot-links a{font-size:13px;color:var(--muted)}.foot-links a:hover{color:var(--cream)}
+.legal{font-size:11.5px;color:var(--faint);max-width:72em;margin-top:20px;line-height:1.75}
+
+/* Readout table */
+.firm{font-family:var(--font-head);font-size:14px;font-weight:600}
+.sub2{color:var(--faint);font-size:11px}
+.num{font-family:var(--font-mono);font-weight:600}
+.vp{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;padding:3px 8px;border-radius:3px;border:1px solid;white-space:nowrap}
+.vp.go{color:var(--green);border-color:var(--green-deep)}.vp.wait{color:var(--gold);border-color:var(--gold-deep)}.vp.skip{color:var(--red);border-color:var(--red-deep)}
+@media(max-width:680px){.hide-sm{display:none}}
+
+/* ===== Legal + Trust Gate ===== */
+.gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 28%,rgba(11,17,23,.97),rgba(7,16,24,.995));backdrop-filter:blur(6px);overflow-y:auto}
+.gate[hidden]{display:none}
+.gate-card{position:relative;max-width:560px;width:100%;background:var(--panel);border:1px solid rgba(217,163,50,.25);border-radius:12px;padding:40px 38px;box-shadow:0 30px 80px rgba(0,0,0,.6);margin:auto}
+.gate-card::before,.gate-card::after{content:"";position:absolute;width:26px;height:26px}
+.gate-card::before{top:-1px;left:-1px;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.gate-card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+.gate-logo{display:block;height:76px;width:auto;margin:0 auto 24px}
+.gate-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:16px}
+.gate-strong{font-family:var(--font-head);font-size:17px;line-height:1.4;color:var(--cream);text-align:center;margin-bottom:22px}
+.gate-strong em{font-style:italic;color:var(--gold)}
+.gate p{font-size:13.5px;line-height:1.62;color:var(--muted);margin-bottom:13px}
+.gate p b{color:var(--cream);font-weight:600}
+.gate-rule{height:1px;background:rgba(255,255,255,.07);margin:22px 0}
+.gate-checks{display:flex;flex-direction:column;gap:14px;margin-bottom:24px}
+.gate-check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:13px;line-height:1.45;color:var(--cream)}
+.gate-check input{appearance:none;-webkit-appearance:none;min-width:18px;height:18px;margin-top:2px;border:1px solid var(--faint);border-radius:4px;background:transparent;cursor:pointer;position:relative;transition:border-color .15s,background .15s}
+.gate-check input:checked{background:var(--gold);border-color:var(--gold)}
+.gate-check input:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #0B1117;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.gate-check a{color:var(--cream);text-decoration:underline;text-underline-offset:2px}
+.gate-check a:hover{color:var(--gold)}
+.gate-enter{width:100%;justify-content:center;cursor:not-allowed;opacity:.4;pointer-events:none}
+.gate-enter.ready{cursor:pointer;opacity:1;pointer-events:auto}
+.gate-enter.ready:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(217,163,50,.3)}
+.gate-links{text-align:center;margin-top:20px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;color:var(--faint)}
+.gate-links a{color:var(--faint);text-decoration:underline;text-underline-offset:2px}
+.gate-links a:hover{color:var(--muted)}
+.gate-priv{font-size:11px;color:var(--faint);line-height:1.55;margin-top:18px;border-top:1px solid rgba(255,255,255,.06);padding-top:16px}
+@media(max-width:560px){.gate-card{padding:30px 22px}.gate-logo{height:60px}.gate-strong{font-size:15px}}
+
+/* ===== Two modes section ===== */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:12px}
+.mode-card{display:block;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:34px 30px;text-decoration:none;color:var(--cream);transition:border-color .2s,transform .2s,box-shadow .2s}
+.mode-card:hover{border-color:rgba(217,163,50,.5);transform:translateY(-2px);box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.mode-card::before,.mode-card::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none}
+.mode-card::before{top:-1px;left:-1px;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.mode-card::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+.mode-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.mode-eyebrow .new-pill{background:var(--gold);color:#0B1117;font-weight:600;padding:1px 7px;border-radius:3px;letter-spacing:.14em;font-size:9px}
+.mode-title{font-family:var(--font-head);font-size:22px;font-weight:600;margin-bottom:8px;color:var(--cream);letter-spacing:-.01em}
+.mode-q{font-family:var(--font-head);font-style:italic;font-size:15px;color:var(--gold);margin-bottom:22px;line-height:1.4}
+.mode-list{list-style:none;padding:0;margin:0 0 24px;font-size:13.5px;line-height:1.7;color:var(--cream)}
+.mode-list li{padding-left:18px;position:relative}
+.mode-list li::before{content:"›";position:absolute;left:0;color:var(--gold);font-weight:600}
+.mode-cta{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.mode-cta .arr{display:inline-block;transition:transform .2s}
+.mode-card:hover .mode-cta .arr{transform:translateX(5px)}
+.mode-foot{text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--faint);letter-spacing:.06em;margin-top:26px;line-height:1.6}
+.inst-strip{margin-top:44px;text-align:center}
+.inst-head{font-family:var(--font-head);font-size:22px;font-weight:600;color:var(--cream);margin-bottom:20px}
+.inst-chips{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-bottom:16px}
+.inst-chip{position:relative;overflow:hidden;font-family:var(--font-mono);font-size:15px;letter-spacing:.05em;color:var(--gold);border:1.5px solid rgba(217,163,50,.35);border-radius:26px;padding:12px 26px;background:rgba(217,163,50,.06);font-weight:600}
+.inst-chip::after{content:"";position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(105deg,transparent,rgba(217,163,50,.35),transparent);transform:skewX(-18deg);animation:inst-sweep 4.5s ease-in-out infinite}
+.inst-chip:nth-child(1)::after{animation-delay:0s}
+.inst-chip:nth-child(2)::after{animation-delay:.4s}
+.inst-chip:nth-child(3)::after{animation-delay:.8s}
+.inst-chip:nth-child(4)::after{animation-delay:1.2s}
+.inst-chip:nth-child(5)::after{animation-delay:1.6s}
+.inst-chip:nth-child(6)::after{animation-delay:2s}
+@keyframes inst-sweep{0%{left:-80%}50%,100%{left:130%}}
+.inst-sub{font-size:13.5px;color:var(--muted)}
+@media(max-width:600px){.inst-chip{font-size:12.5px;padding:9px 18px}.inst-head{font-size:18px}}
+@media(max-width:780px){.mode-grid{grid-template-columns:1fr}.mode-card{padding:28px 22px}.mode-title{font-size:19px}}
+
+/* ===== Candor Lantern ===== */
+.terminal{position:relative;overflow:hidden}
+/* amber glow cone passing over the terminal */
+.terminal::before{content:"";position:absolute;top:-40%;left:-30%;width:60%;height:180%;
+  background:radial-gradient(ellipse at center,rgba(217,163,50,.20),rgba(217,163,50,.06) 40%,transparent 70%);
+  filter:blur(8px);transform:rotate(8deg);pointer-events:none;z-index:0;
+  animation:lantern-sweep 7s ease-in-out infinite}
+@keyframes lantern-sweep{
+  0%{left:-40%;opacity:0}
+  18%{opacity:.9}
+  55%{left:80%;opacity:.9}
+  70%{opacity:0}
+  100%{left:120%;opacity:0}}
+.terminal > *{position:relative;z-index:1}
+/* scan line sweeping highlight */
+.term-results{position:relative}
+.term-results::after{content:"";position:absolute;left:0;right:0;height:24px;top:0;
+  background:linear-gradient(180deg,rgba(217,163,50,.14),transparent);
+  pointer-events:none;animation:scan-move 4.5s ease-in-out infinite}
+@keyframes scan-move{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+
+/* mode card lantern sweep on hover + hidden risk reveal */
+.mode-card{overflow:hidden}
+.mode-card .mode-risk{margin:0 0 18px;font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;
+  color:var(--faint);opacity:0;max-height:0;overflow:hidden;transition:opacity .35s,max-height .35s,color .35s}
+.mode-card:hover .mode-risk{opacity:1;max-height:60px;color:var(--gold)}
+.mode-card .mode-risk b{color:var(--cream);font-weight:500}
+.mode-card::after{transition:opacity .2s}
+.mode-card .lantern-sweep{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 30%,rgba(217,163,50,.16) 50%,transparent 70%);
+  transform:translateX(-100%);transition:opacity .2s}
+.mode-card:hover .lantern-sweep{opacity:1;animation:card-sweep .9s ease-out}
+@keyframes card-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* ===== Comfort vs Truth ===== */
+.ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:14px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.ct-side{padding:38px 34px;position:relative}
+.ct-comfort{background:#10151b;color:var(--muted)}
+.ct-truth{background:linear-gradient(160deg,rgba(217,163,50,.07),rgba(18,26,35,.4));position:relative}
+.ct-truth::before{content:"";position:absolute;top:-30%;left:-20%;width:80%;height:160%;
+  background:radial-gradient(ellipse at center,rgba(217,163,50,.16),transparent 65%);
+  filter:blur(10px);pointer-events:none;animation:lantern-sweep 8s ease-in-out infinite}
+.ct-truth > *{position:relative;z-index:1}
+.ct-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px}
+.ct-comfort .ct-eyebrow{color:var(--faint)}
+.ct-truth .ct-eyebrow{color:var(--gold)}
+.ct-list{list-style:none;padding:0;margin:0;font-size:14px;line-height:1.5}
+.ct-list li{padding:9px 0 9px 22px;position:relative;border-bottom:1px solid rgba(255,255,255,.04)}
+.ct-list li:last-child{border-bottom:0}
+.ct-comfort .ct-list li::before{content:"\2715";position:absolute;left:0;color:var(--faint);font-size:11px;top:11px}
+.ct-truth .ct-list li{color:var(--cream)}
+.ct-truth .ct-list li::before{content:"\25C6";position:absolute;left:0;color:var(--gold);font-size:10px;top:12px}
+@media(max-width:780px){.ct-grid{grid-template-columns:1fr}.ct-side{padding:30px 24px}}
+
+/* reduced motion: kill sweeps, keep static glow */
+@media(prefers-reduced-motion:reduce){
+  .terminal::before,.term-results::after,.ct-truth::before{animation:none}
+  .terminal::before{opacity:.5;left:10%}
+  .ct-truth::before{opacity:.7}
+  .mode-card:hover .lantern-sweep{animation:none;opacity:0}
+}
+
+/* ===== Lantern Scene (hero alti, tam genislik) ===== */
+.lantern-section{background:#05080c;padding:0;margin:0;border-top:1px solid rgba(217,163,50,.1);border-bottom:1px solid rgba(217,163,50,.1)}
+.lantern-scene{position:relative;width:100%;height:440px;max-width:1180px;margin:0 auto;
+  background:radial-gradient(ellipse at 18% 50%,#0c1219,#05080c 78%);overflow:hidden}
+.lantern-scene .grain{position:absolute;inset:0;opacity:.5;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.012) 3px)}
+.lantern-scene .scene-eyebrow{position:absolute;top:26px;left:34px;z-index:6;font-family:var(--font-mono);
+  font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:9px}
+.lantern-scene .scene-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);
+  box-shadow:0 0 10px var(--gold);animation:ls-pulse-dot 2s ease-in-out infinite}
+@keyframes ls-pulse-dot{0%,100%{opacity:1}50%{opacity:.4}}
+/* sweeping cone — kaynak gorunmez, kosi sol kenardan cikar */
+.lantern-scene .cone{position:absolute;left:40px;top:50%;width:760px;height:600px;z-index:2;
+  transform-origin:8px 300px;
+  background:conic-gradient(from 78deg at 1% 50%,transparent 0deg,rgba(217,163,50,.12) 12deg,rgba(217,163,50,.20) 20deg,rgba(217,163,50,.09) 30deg,transparent 44deg);
+  filter:blur(7px);animation:ls-cone-sweep 6.5s ease-in-out infinite}
+@keyframes ls-cone-sweep{0%{transform:translateY(-50%) rotate(-16deg)}50%{transform:translateY(-50%) rotate(14deg)}100%{transform:translateY(-50%) rotate(-16deg)}}
+.lantern-scene .risk{position:absolute;font-family:var(--font-mono);font-size:13px;letter-spacing:.02em;
+  color:rgba(247,243,234,.055);white-space:nowrap;pointer-events:none}
+.lantern-scene .r1{top:88px;left:330px;animation:ls-lit-1 6.5s ease-in-out infinite}
+.lantern-scene .r2{top:158px;left:500px;animation:ls-lit-2 6.5s ease-in-out infinite}
+.lantern-scene .r3{top:228px;left:360px;animation:ls-lit-3 6.5s ease-in-out infinite}
+.lantern-scene .r4{top:298px;left:520px;animation:ls-lit-4 6.5s ease-in-out infinite}
+.lantern-scene .r5{top:356px;left:350px;animation:ls-lit-5 6.5s ease-in-out infinite}
+@keyframes ls-lit-1{0%,100%{color:rgba(247,243,234,.055)}40%,54%{color:#f0c25a;text-shadow:0 0 16px rgba(217,163,50,.6)}}
+@keyframes ls-lit-2{0%,100%{color:rgba(247,243,234,.055)}46%,60%{color:#ff8b7d;text-shadow:0 0 16px rgba(255,107,91,.55)}}
+@keyframes ls-lit-3{0%,100%{color:rgba(247,243,234,.055)}30%,46%{color:#f0c25a;text-shadow:0 0 16px rgba(217,163,50,.6)}}
+@keyframes ls-lit-4{0%,100%{color:rgba(247,243,234,.055)}50%,64%{color:#ff8b7d;text-shadow:0 0 16px rgba(255,107,91,.55)}}
+@keyframes ls-lit-5{0%,100%{color:rgba(247,243,234,.055)}34%,50%{color:#f0c25a;text-shadow:0 0 16px rgba(217,163,50,.6)}}
+
+
+@media(prefers-reduced-motion:reduce){
+  .lantern-scene .cone,.lantern-scene .risk,.lantern-scene .dot{animation:none!important}
+  .lantern-scene .risk{color:#f0c25a!important;text-shadow:0 0 12px rgba(217,163,50,.4)!important}
+  .lantern-scene .r2,.lantern-scene .r4{color:#ff8b7d!important}
+}
+@media(max-width:680px){.lantern-section{display:none}
+  }
+
+/* ============================================================
+   CANDOR LANTERN FX — site-wide
+   ============================================================ */
+/* Scroll-reveal: bolumler karanliktan isikla belirir */
+.reveal{opacity:0;transform:translateY(22px);
+  transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.reveal.seen{opacity:1;transform:none}
+/* baslik aydinlanma: gorununce altin isik gecer */
+.sec-title{position:relative}
+.reveal .sec-title::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:0;
+  background:linear-gradient(90deg,var(--gold),transparent);
+  transition:width 1s ease .25s;box-shadow:0 0 12px rgba(217,163,50,.5)}
+.reveal.seen .sec-title::after{width:120px}
+
+/* Fener tarama (hover) — site geneli kartlar */
+.lanternable{position:relative;overflow:hidden}
+.lanternable .fx-sweep{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:3;
+  background:linear-gradient(105deg,transparent 32%,rgba(217,163,50,.14) 50%,transparent 68%);
+  transform:translateX(-100%)}
+.lanternable:hover .fx-sweep{opacity:1;animation:fx-card-sweep 0.95s ease-out}
+@keyframes fx-card-sweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* derinlik: bolumlere hafif maden/tunel vinyet */
+section{position:relative}
+.fx-vignette::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(217,163,50,.04),transparent 60%)}
+
+@media(prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .reveal .sec-title::after{width:120px;transition:none}
+  .lanternable:hover .fx-sweep{animation:none;opacity:0}
+}
+#about .why .sign{margin-top:22px;text-align:right;color:var(--gold);opacity:.85;font-size:15px}
+/* Phone: keep every table column and number on screen */
+@media(max-width:680px){
+.panel-tbl{overflow-x:auto}
+.panel-tbl table{min-width:0}
+.panel-tbl td,.panel-tbl th{white-space:normal;font-size:12px;line-height:1.35;padding:9px 8px;word-break:normal;overflow-wrap:normal}
+.panel-tbl th{font-size:9.5px;letter-spacing:.06em}
+.panel-tbl td.num,.panel-tbl .vp{white-space:nowrap}
+.panel-tbl .sub2{display:block}
+.tbl-head{padding:12px 14px;gap:10px}
+.fee-row{gap:14px}
+.fee-amount{font-size:20px;white-space:nowrap}
+.term-pct{width:auto;white-space:nowrap}
+.pr>div>div{display:block}
+.pr>div>div>b,.pr>div>div>span{display:block}
+}
+</style>
+</head>
+<body class="notranslate">
+
+<!-- ===== LEGAL + TRUST GATE (first visit) ===== -->
+<div class="gate" id="legalGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <img class="gate-logo" id="gateLogo" alt="Candor RealityCheck">
+    <div class="gate-eyebrow">Before you continue</div>
+    <p class="gate-strong" id="gateTitle">Candor does not tell you what to do.<br><em>Candor turns the light on before the money moves.</em></p>
+    <p>Candor is a <b>statistical simulation and risk-diagnostics tool.</b> It does not provide financial advice, investment advice, trading advice, trading signals, or guaranteed outcomes.</p>
+    <p>We do not tell you what to buy, sell, trade, enter, avoid, or attempt. We show statistical estimates, rule-fit diagnostics, fee-burn scenarios, risk patterns, and data-quality labels based on the information you choose to upload.</p>
+    <p>All decisions remain yours. Past performance does not guarantee future results. Prop firm rules can change, and every report is only as reliable as the data and ruleset version used to generate it.</p>
+    <div class="gate-rule"></div>
+    <div class="gate-checks">
+      <label class="gate-check"><input type="checkbox" id="gateAdvice"><span>I understand Candor does not provide financial, investment, or trading advice.</span></label>
+      <label class="gate-check"><input type="checkbox" id="gateTerms"><span>I have read and agree to the <a href="terms.html">Terms of Use</a> and <a href="risk-disclaimer.html">Risk Disclaimer</a>.</span></label>
+      <label class="gate-check"><input type="checkbox" id="gatePrivacy"><span>I have read the <a href="privacy.html">Privacy Notice</a>.</span></label>
+    </div>
+    <button class="btn gate-enter" id="gateEnter" type="button" disabled>Enter Candor</button>
+    <div class="gate-links"><a href="terms.html">Terms</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="refund.html">Refund</a> &middot; <a href="risk-disclaimer.html">Risk Disclaimer</a></div>
+    <p class="gate-priv">Your CSV is used only to generate your report. Your email is stored only if you provide it. Report metadata may be stored for analytics, support, payment and Honesty Ledger operations. Your CSV is not sold and is not used to train models unless explicitly and separately agreed.</p>
+  </div>
+</div>
+<script>
+/* erken kontrol: kabul edilmisse flash olmadan gizle, degilse scroll kilitle */
+window.__CANDOR_GATE__={VERSION:'2026-06-07',KEY:'candor_gate_accept'};(function(){var C=window.__CANDOR_GATE__,g=document.getElementById('legalGate');if(!g)return;var ok=false;try{var r=localStorage.getItem(C.KEY);if(r){var o=JSON.parse(r);if(o&&o.v===C.VERSION)ok=true;}}catch(e){}if(ok){g.hidden=true;}else{document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';}})();
+</script>
+
+
+<!-- SLOGAN BAR -->
+<div class="slogan-bar"><span class="lantern-L" aria-hidden="true"></span><span class="lantern-R" aria-hidden="true"></span><div class="wrap"><span class="slogan-eyebrow">Pre-money risk terminal</span><span class="slogan-text"><span class="w" style="animation-delay:0.25s">Ready</span> <span class="w" style="animation-delay:0.34s">to</span> <span class="w" style="animation-delay:0.43s">see</span> <span class="w" style="animation-delay:0.52s">the</span> <span class="w" style="animation-delay:0.61s"><em>truth</em></span> <span class="w" style="animation-delay:0.70s">before</span> <span class="w" style="animation-delay:0.79s">you</span> <span class="w" style="animation-delay:0.88s">risk</span> <span class="w" style="animation-delay:0.97s">money?</span></span></div></div>
+
+<!-- TICKER -->
+<div class="ticker"><div class="track" id="tick">
+  <span><b class="read gold">RULESET VERIFIED</b> &middot; 2026-06-05</span>
+  <span><b class="gold">SAMPLE EOD-STYLE RULESET</b> &middot; 46–53% &middot; high conf &middot; Borderline</span>
+  <span><b class="gold">SAMPLE TRAILING COMBINE RULESET</b> &middot; 29–36% &middot; high conf &middot; Borderline</span>
+  <span><b class="grn">SAMPLE TWO-STEP STANDARD RULESET</b> &middot; 76–82% &middot; high conf &middot; Strong fit</span>
+  <span><b class="grn">SAMPLE ONE-STEP RULESET</b> &middot; 63–70% &middot; high conf &middot; Strong fit</span>
+  <span><b class="grn">SAMPLE TWO-PHASE RULESET</b> &middot; 62–69% &middot; high conf &middot; Strong fit</span>
+  <span><b class="gold">SAMPLE STELLAR TWO-STEP RULESET</b> &middot; 33–41% &middot; high conf &middot; Borderline</span>
+  <span><b class="gold">SAMPLE HIGH-STAKES TWO-STEP RULESET</b> &middot; 33–41% &middot; high conf &middot; Borderline</span>
+  <span><b class="red">SAMPLE ONE-STEP HIGH-TARGET RULESET</b> &middot; 26–33% &middot; high conf &middot; High mismatch</span>
+  <span><b class="red">SAMPLE TWO-STEP HIGH-TARGET RULESET</b> &middot; 20–26% &middot; high conf &middot; High mismatch</span>
+</div></div>
+
+<!-- NAV -->
+<nav><div class="wrap row">
+  <a class="brand" href="#" aria-label="Candor RealityCheck">
+    <img class="logo-img" src="candor-logo.webp" alt="Candor RealityCheck">
+  </a>
+  <div class="nav-links">
+    <a class="txt" href="#truth">The truth</a><a class="txt" href="#modes">Modes</a><a class="txt" href="#finds">What it finds</a>
+    <a class="txt" href="#why">Why honest</a>
+    <a class="txt" href="#pricing">Pricing</a>
+    <a class="txt" href="#about">About</a>
+    <a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Run my free RealityCheck <span class="arr">&rarr;</span></a>
+  </div>
+</div></nav>
+
+<!-- HERO -->
+<header class="hero"><div class="wrap hero-grid">
+  <div>
+    <span class="eyebrow read gold rise" style="animation-delay:.05s"><span class="blink"></span>Multi-layer risk engine &middot; 15 modules</span>
+    <h1 class="head rise" style="animation-delay:.12s">Which prop challenge fits you &mdash; <em>before you pay?</em></h1>
+    <p class="sub rise" style="animation-delay:.2s">Turn the light on before the money moves.</p>
+    <p class="sub rise" style="animation-delay:.22s;font-weight:600;color:var(--cream)">Don&rsquo;t ask &ldquo;can I pass?&rdquo; Ask <em>which challenge your data actually fits</em> &mdash; one of nine rulesets fits you, the rest just burn your fees.</p>
+    <p class="sub-italic rise" style="animation-delay:.24s">Candor reads your real trade history and shows where your pattern breaks &mdash; no signals, no guarantees, not trading advice, just the odds before the money moves.</p>
+    <div class="cta-row rise" style="animation-delay:.28s">
+      <a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app">Run my free RealityCheck <span class="arr">&rarr;</span></a>
+      <a class="btn ghost" href="#modes">See the two modes</a>
+    </div>
+    <p class="cta-note rise" style="animation-delay:.34s">FREE PREVIEW &middot; NO CARD &middot; ~60S</p>
+  </div>
+
+  <!-- SCANNER TERMINAL -->
+  <div class="rise" style="animation-delay:.4s">
+    <div class="terminal">
+      <div class="term-header">
+        <div class="term-dot"></div>
+        <span class="term-label">CANDOR RISK SCANNER &mdash; SAMPLE SCAN</span>
+      </div>
+      <div class="demo-tag">Demo readout &middot; sample history, not your result</div>
+      <div class="scan-line">$ scanning trade history...<span class="cursor"></span></div>
+      <div class="scan-line done">&nbsp;&nbsp;292 trades detected</div>
+      <div class="scan-line done">&nbsp;&nbsp;110 trading days</div>
+      <div class="scan-line gold-line">&nbsp;&nbsp;9 verified rulesets &middot; 15 engines &#10003;</div>
+      <div class="term-results">
+        <div class="term-row"><span class="term-firm">TWO-STEP STANDARD</span><span class="term-pct grn">76–82%</span><span class="term-badge go">Strong fit</span></div>
+        <div class="term-row"><span class="term-firm">TWO-PHASE (CFD)</span><span class="term-pct grn">62–69%</span><span class="term-badge go">Strong fit</span></div>
+        <div class="term-row"><span class="term-firm">EOD-STYLE RULESET</span><span class="term-pct gold">46–53%</span><span class="term-badge wait">Borderline</span></div>
+        <div class="term-row"><span class="term-firm">ONE-STEP HIGH-TARGET</span><span class="term-pct red">26–33%</span><span class="term-badge skip">High mismatch</span></div>
+        <div class="term-row"><span class="term-firm">TWO-STEP HIGH-TARGET</span><span class="term-pct red">20–26%</span><span class="term-badge skip">High mismatch</span></div>
+      </div>
+      <div class="term-conf">ranges sharpen as you add data &middot; never a fake 0&#37; or 100&#37;</div>
+      <div class="term-killer">
+        <div class="warn">&#9888; KILLER RULE DETECTED</div>
+        <div class="rule">Profit target not reached <span>&mdash; dominant blocker, 5 of 9 rulesets</span></div>
+      </div>
+      <div class="term-insights">
+        <div class="ti-row"><span class="ti-icon">&#9889;</span><span class="ti-text">Leverage map: <b>broadest blocker hits 5 of 9</b></span></div>
+        <div class="ti-row"><span class="ti-icon">&#128256;</span><span class="ti-text">Sequence risk: <b>order sensitivity 2%</b></span></div>
+        <div class="ti-row"><span class="ti-icon">&#128300;</span><span class="ti-text">Self-validation: <b>91/100 &middot; 68/66 split &middot; Stable</b></span></div>
+      </div>
+    </div>
+  </div>
+</div></header>
+
+<!-- LANTERN SCENE (hero alti, tam genislik) -->
+<section class="lantern-section"><div class="lantern-scene">
+  <div class="grain"></div>
+  <div class="scene-eyebrow"><span class="dot"></span>Candor risk scanner &mdash; live</div>
+  <div class="cone"></div>
+  <span class="risk r1">Profit target not reached</span>
+  <span class="risk r2">Daily loss limit breach</span>
+  <span class="risk r3">Order sensitivity: 2%</span>
+  <span class="risk r4">Overbet pressure</span>
+  <span class="risk r5">Edge decaying</span>
+</div></section>
+
+<!-- TRUST BADGES -->
+<div class="trust-row">
+  <span class="trust-badge"><span class="chk">&#10003;</span> No card for preview</span>
+  <span class="trust-badge"><span class="chk">&#10003;</span> CSV used only for simulation</span>
+  <span class="trust-badge"><span class="chk">&#10003;</span> Verified rulesets</span>
+  <span class="trust-badge"><span class="chk">&#10003;</span> Report ID on every scan</span>
+  <span class="trust-badge"><span class="chk">&#10003;</span> Not financial advice</span>
+</div>
+
+
+<!-- TWO MODES -->
+<section class="reveal" id="modes"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">CHOOSE.MODE</span>
+    <h2 class="sec-title">Two modes. One engine.</h2>
+  </div>
+  <p class="sec-sub">Pick the question that matches you. Same CSV, same Risk DNA, same PDF &mdash; two very different reports.</p>
+  <div class="mode-grid">
+    <a class="mode-card" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">
+      <div class="mode-eyebrow">MODE.01</div>
+      <h3 class="mode-title">Prop Firm RealityCheck</h3>
+      <div class="mode-q">&ldquo;Can I pass this challenge?&rdquo;</div>
+      <ul class="mode-list">
+        <li>9 verified public rulesets &mdash; named by firm inside your report</li>
+        <li>Pass odds + killer rule per ruleset</li>
+        <li>Expected fee burn across the retry loop</li>
+        <li>What-if simulator &mdash; scaled risk &rarr; pass-odds shift</li>
+      </ul>
+      <div class="mode-risk">Hidden risk found: <b>Profit target not reached &middot; killer rule</b></div>
+      <div class="mode-cta"><span>Run Prop RealityCheck</span><span class="arr">&rarr;</span></div>
+      <span class="lantern-sweep"></span>
+    </a>
+    <a class="mode-card" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">
+      <div class="mode-eyebrow">MODE.02 <span class="new-pill">NEW</span></div>
+      <h3 class="mode-title">Own Account RealityCheck</h3>
+      <div class="mode-q">&ldquo;Can my own account survive my trading?&rdquo;</div>
+      <ul class="mode-list">
+        <li>Account Survival Score with confidence label</li>
+        <li>Drawdown risk bands (Low / Medium / High / Severe)</li>
+        <li>Killer behavior &amp; margin-pressure diagnostics</li>
+        <li>What-if lab &mdash; scaled risk &rarr; drawdown-band shift</li>
+      </ul>
+      <div class="mode-risk">Hidden risk found: <b>Long losing streaks &middot; killer behavior</b></div>
+      <div class="mode-cta"><span>Run Own Account RealityCheck</span><span class="arr">&rarr;</span></div>
+      <span class="lantern-sweep"></span>
+    </a>
+  </div>
+  <p class="mode-foot">Same engine, two questions. No prop firm? Your account still has a breaking point.<br>Your broker won't eliminate you. Your own risk can. Candor shows you which.</p>
+
+  <!-- INSTRUMENT COMPATIBILITY STRIP -->
+  <div class="inst-strip">
+    <div class="inst-head">Works with what you actually trade.</div>
+    <div class="inst-chips">
+      <span class="inst-chip">Gold</span>
+      <span class="inst-chip">Silver</span>
+      <span class="inst-chip">Forex pairs</span>
+      <span class="inst-chip">Indices</span>
+      <span class="inst-chip">NASDAQ futures</span>
+      <span class="inst-chip">Crypto CFDs</span>
+    </div>
+    <div class="inst-sub">If it&rsquo;s in your MT4 / MT5 history export, the engine reads the P/L.</div>
+  </div>
+</div></section>
+
+
+<!-- COMFORT vs TRUTH -->
+
+<!-- SAME TRADER, DIFFERENT FIRMS -->
+<section class="reveal" id="compare"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.01 &middot; PROP FIRM MODE</span>
+    <h2 class="sec-title">Same trader. Different survival odds.</h2>
+  </div>
+  <p class="sec-sub">Same trading history. Different rules. Different outcomes. Candor shows you which ruleset fits your actual performance.</p>
+  <div class="compare-grid">
+    <div class="compare-card go">
+      <span class="best-tag">HIGHEST FIT</span>
+      <div class="pct">76–82%</div>
+      <div class="firm-name">Two-Step Standard Ruleset</div>
+      <div class="story">Highest historical fit</div>
+      <div class="fee">Est. fee: ~$290</div>
+    </div>
+    <div class="compare-card wait">
+      <div class="pct">33–41%</div>
+      <div class="firm-name">Stellar Two-Step Ruleset</div>
+      <div class="story">Possible, but fragile</div>
+      <div class="fee">Est. fee: ~$320</div>
+    </div>
+    <div class="compare-card skip">
+      <div class="pct">20–26%</div>
+      <div class="firm-name">Two-Step High-Target Ruleset</div>
+      <div class="story">Retry loop risk</div>
+      <div class="fee">Est. fee: ~$310</div>
+    </div>
+  </div>
+  <p class="sec-sub" style="margin-top:24px;font-size:13px">Odds are 80% confidence ranges from this trader&rsquo;s 292-trade history &mdash; not single-point certainty. A wider sample narrows every range.</p>
+</div></section>
+
+<!-- KILLER RULE + FEE BURN -->
+<section class="reveal" id="finds"><div class="wrap">
+  <div class="duo-grid">
+    <!-- Killer Rule -->
+    <div class="duo-card" style="background:rgba(255,77,79,.05);border:1px solid rgba(255,77,79,.2);">
+      <div class="label red">YOUR KILLER RULE</div>
+      <h3>Profit Target Not Reached</h3>
+      <p class="desc">This is the rule most likely to end your challenge. In this sample it's the dominant blocker across 5 of 9 rulesets &mdash; you run out of time, not capital.</p>
+      <div class="bar-track"><div class="bar-fill" style="width:56%;background:var(--red)"></div></div>
+      <div class="bar-labels"><span>Profit target 5/9</span><span>Risk-limit breach 4/9</span></div>
+      <p class="slogan-line">Every challenge has a killer rule.<br>Candor finds yours before you pay.</p>
+    </div>
+    <!-- Fee Burn -->
+    <div class="duo-card" style="background:rgba(217,163,50,.05);border:1px solid rgba(217,163,50,.2);">
+      <div class="label gold">EXPECTED FEE BURN</div>
+      <h3 style="font-size:18px;font-weight:500;">The challenge fee is not the real cost.<br>The retry loop is.</h3>
+      <div style="margin-top:16px">
+        <div class="fee-row">
+          <div><div class="fee-firm">TWO-STEP HIGH-TARGET RULESET</div><div class="fee-detail">Pass: 20–26% &middot; ~4–5 attempts depending on true odds</div></div>
+          <div class="fee-amount red">≈$1.2K–1.6K</div>
+        </div>
+        <div class="fee-row">
+          <div><div class="fee-firm">TWO-STEP STANDARD RULESET</div><div class="fee-detail">Pass: 76–82% &middot; ~1.2–1.3 attempts typically</div></div>
+          <div class="fee-amount grn">~$350</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+<section class="reveal" id="truth"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">REVEAL.00</span>
+    <h2 class="sec-title">The comfort number vs the Candor truth.</h2>
+  </div>
+  <p class="sec-sub">Most tools hand you a number that feels good. Candor turns the light on and shows what your own history is hiding.</p>
+  <div class="ct-grid">
+    <div class="ct-side ct-comfort lanternable"><span class="fx-sweep"></span>
+      <div class="ct-eyebrow">In the dark &mdash; comfort number</div>
+      <ul class="ct-list">
+        <li>A win-rate you typed in</li>
+        <li>A cheap-looking challenge fee</li>
+        <li>A popular ruleset everyone uses</li>
+        <li>A signal with no stop loss</li>
+        <li>A backtest that ignores your worst behavior</li>
+      </ul>
+    </div>
+    <div class="ct-side ct-truth lanternable"><span class="fx-sweep"></span>
+      <div class="ct-eyebrow">Light on &mdash; Candor truth</div>
+      <ul class="ct-list">
+        <li>Your real trade history</li>
+        <li>Your breaking point</li>
+        <li>Your killer rule</li>
+        <li>Your retry-loop cost</li>
+        <li>Your account survival pressure</li>
+        <li>Your data confidence</li>
+      </ul>
+    </div>
+  </div>
+  <p class="mode-foot">Most tools show what happened. Candor shows what could break.</p>
+</div></section>
+
+<!-- SAMPLE READOUT TABLE -->
+<section class="reveal" id="readout"><div class="wrap">
+<div class="chalk-layer" aria-hidden="true">
+<span class="chalk glow" style="top:2%;left:1%;font-size:20px;animation-delay:0s">P(pass) = 1 &minus; &prod;(1 &minus; p_i)</span>
+<span class="chalk glow" style="top:5%;right:2%;font-size:17px;animation-delay:2s">&sigma; = &radic;(&Sigma;(x_i &minus; &mu;)&sup2; / n)</span>
+<span class="chalk glow" style="top:20%;left:3%;font-size:22px;animation-delay:1s">DD = (Peak &minus; Trough) / Peak</span>
+<span class="chalk glow" style="top:25%;right:5%;font-size:16px;animation-delay:3s">E[X] = &Sigma; x_i &middot; P(x_i)</span>
+<span class="chalk glow" style="top:45%;left:2%;font-size:19px;animation-delay:4s">VaR = &mu; &minus; 1.645 &middot; &sigma; &middot; &radic;t</span>
+<span class="chalk glow" style="top:50%;right:3%;font-size:21px;animation-delay:1.5s">f* = (b&middot;p &minus; q) / b</span>
+<span class="chalk glow" style="top:70%;left:5%;font-size:18px;animation-delay:2.5s">P(A|B) = P(B|A) &middot; P(A) / P(B)</span>
+<span class="chalk glow" style="top:72%;right:4%;font-size:20px;animation-delay:0.5s">R = &Sigma; ln(P_i / P_i-1)</span>
+<span class="chalk glow" style="top:88%;left:8%;font-size:17px;animation-delay:3.5s">CVaR = E[X | X &le; VaR]</span>
+<span class="chalk glow" style="top:38%;left:35%;font-size:15px;animation-delay:4.2s">n &rarr; &infin;</span>
+<span class="chalk glow" style="top:60%;left:40%;font-size:19px;animation-delay:0.8s">&Sigma; w_i = 1</span>
+</div>
+  <div class="sec-head">
+    <span class="sec-no">SCAN.02 &middot; PROP FIRM MODE</span>
+    <h2 class="sec-title">A sample readout</h2>
+  </div>
+  <p class="sec-sub">Every supported ruleset scored against the uploaded history, ranked by your real pass odds. No hype. No signals. Just the math before the money moves.</p>
+  <div class="demo-tag" style="margin-left:2px">Demo readout &middot; sample 292-trade history, not your result</div>
+  <div class="inst panel-tbl">
+    <div class="tbl-head"><span class="t">Ruleset comparison &middot; demo account</span><span class="v">Ruleset 2026-06-05</span></div>
+    <table class="tbl">
+      <thead><tr><th>Ruleset</th><th style="text-align:right">Pass odds</th><th>Risk label</th><th class="hide-sm">Killer rule</th><th class="hide-sm" style="text-align:right">Fee</th></tr></thead>
+      <tbody>
+        <tr><td><span class="firm">Two-Step Standard Ruleset</span> <span class="sub2">2-step</span></td><td style="text-align:right" class="num grn">76–82%</td><td><span class="vp go">Strong fit</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$290</td></tr>
+        <tr><td><span class="firm">One-Step Ruleset</span> <span class="sub2">1-step</span></td><td style="text-align:right" class="num grn">63–70%</td><td><span class="vp go">Strong fit</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$150</td></tr>
+        <tr><td><span class="firm">Two-Phase Ruleset</span> <span class="sub2">CFD</span></td><td style="text-align:right" class="num grn">62–69%</td><td><span class="vp go">Strong fit</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$300</td></tr>
+        <tr><td><span class="firm">EOD-Style Ruleset</span> <span class="sub2">Futures</span></td><td style="text-align:right" class="num gold">46–53%</td><td><span class="vp wait">Borderline</span></td><td class="hide-sm">Daily loss limit</td><td class="hide-sm num" style="text-align:right">~$100</td></tr>
+        <tr><td><span class="firm">Stellar Two-Step Ruleset</span> <span class="sub2">2-step</span></td><td style="text-align:right" class="num gold">33–41%</td><td><span class="vp wait">Borderline</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$320</td></tr>
+        <tr><td><span class="firm">High-Stakes Two-Step Ruleset</span> <span class="sub2">2-step</span></td><td style="text-align:right" class="num gold">33–41%</td><td><span class="vp wait">Borderline</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$345</td></tr>
+        <tr><td><span class="firm">Trailing Combine Ruleset</span> <span class="sub2">Futures</span></td><td style="text-align:right" class="num gold">29–36%</td><td><span class="vp wait">Borderline</span></td><td class="hide-sm">Daily loss limit</td><td class="hide-sm num" style="text-align:right">~$50</td></tr>
+        <tr><td><span class="firm">One-Step High-Target Ruleset</span> <span class="sub2">1-step</span></td><td style="text-align:right" class="num red">26–33%</td><td><span class="vp skip">High mismatch</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$310</td></tr>
+        <tr><td><span class="firm">Two-Step High-Target Ruleset</span> <span class="sub2">2-step</span></td><td style="text-align:right" class="num red">20–26%</td><td><span class="vp skip">High mismatch</span></td><td class="hide-sm">Profit target not reached</td><td class="hide-sm num" style="text-align:right">~$310</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--faint);margin:14px 18px 0;line-height:1.5"><b style="color:var(--muted)">Pass odds are shown as ranges, not false precision.</b> Each range is an 80% confidence band from this 292-trade sample (high confidence); more trades narrow it. Sample data shown with generic ruleset labels. Inside the app and your report, supported rule sets are named by firm purely to identify their publicly available rules. Candor is independent and is not affiliated with, endorsed by, sponsored by, or approved by any prop firm. All trademarks belong to their respective owners.</p>
+  </div>
+</div></section>
+
+<!-- 6 DIAGNOSTIC MODULES -->
+<section class="reveal"><div class="wrap">
+<div class="chalk-layer" aria-hidden="true">
+<span class="chalk glow" style="top:3%;left:2%;font-size:22px;animation-delay:0s">P(pass) = 1 &minus; &prod;(1 &minus; p_i)</span>
+<span class="chalk glow" style="top:8%;right:3%;font-size:18px;animation-delay:1.2s">&sigma; = &radic;(&Sigma;(x_i &minus; &mu;)&sup2; / n)</span>
+<span class="chalk glow" style="top:22%;left:5%;font-size:24px;animation-delay:2.5s">DD = (Peak &minus; Trough) / Peak</span>
+<span class="chalk glow" style="top:18%;right:5%;font-size:17px;animation-delay:0.8s">z = (x &minus; &mu;) / &sigma;</span>
+<span class="chalk glow" style="top:38%;left:3%;font-size:19px;animation-delay:3.2s">E[X] = &Sigma; x_i &middot; P(x_i)</span>
+<span class="chalk glow" style="top:42%;right:2%;font-size:22px;animation-delay:1.8s">VaR = &mu; &minus; 1.645 &middot; &sigma; &middot; &radic;t</span>
+<span class="chalk glow" style="top:55%;left:8%;font-size:20px;animation-delay:4s">f* = (b&middot;p &minus; q) / b</span>
+<span class="chalk glow" style="top:52%;right:8%;font-size:16px;animation-delay:0.4s">S = (Rp &minus; Rf) / &sigma;p</span>
+<span class="chalk glow" style="top:68%;left:4%;font-size:21px;animation-delay:2s">P(A|B) = P(B|A) &middot; P(A) / P(B)</span>
+<span class="chalk glow" style="top:65%;right:4%;font-size:18px;animation-delay:3.5s">CVaR = E[X | X &le; VaR]</span>
+<span class="chalk glow" style="top:80%;left:6%;font-size:23px;animation-delay:1s">R = &Sigma; ln(P_i / P_i-1)</span>
+<span class="chalk glow" style="top:82%;right:6%;font-size:17px;animation-delay:2.8s">&int; f(t) dt = N(&mu;,&sigma;&sup2;)</span>
+<span class="chalk glow" style="top:92%;left:15%;font-size:19px;animation-delay:4.5s">MaxDD = max(DD) &forall; t</span>
+<span class="chalk glow" style="top:33%;left:40%;font-size:16px;animation-delay:3.8s">n &rarr; &infin;</span>
+<span class="chalk glow" style="top:75%;left:35%;font-size:20px;animation-delay:0.6s">&Sigma; w_i = 1</span>
+</div>
+  <div class="sec-head">
+    <span class="sec-no">SCAN.03 &middot; PROP FIRM MODE</span>
+    <h2 class="sec-title">15 diagnostic modules. No false certainty.</h2>
+  </div>
+  <p class="sec-sub">Most tools stop at a pass-rate. Candor runs your real history through fifteen independent engines &mdash; the kind of analysis that would take a quant weeks to build by hand. This is what&rsquo;s inside.</p>
+  <div class="mod-grid">
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/KILLER-RULE</span><span class="mod-status live">LIVE</span></div>
+      <h3>Killer Rule Autopsy</h3>
+      <p>The single rule most likely to end your challenge &mdash; and the exact mechanism.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/LEVERAGE-MAP</span><span class="mod-status live">LIVE</span></div>
+      <h3>Cross-Firm Leverage Map</h3>
+      <p>The blocker with the widest impact across firms &mdash; and whether rulesets create opposite failure modes.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/FUNDED-SURVIVAL</span><span class="mod-status live">LIVE</span></div>
+      <h3>Funded Survival</h3>
+      <p>Passing is the easy part. How long your pattern holds the funded account &mdash; and whether you reach a first payout before busting.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/CONSISTENCY-CAP</span><span class="mod-status live">LIVE</span></div>
+      <h3>Consistency Cap Test</h3>
+      <p>Many firms cap how much of your profit one day can carry. Shows whether you&rsquo;d hit the target and still be eliminated for it.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/SELF-VALIDATION</span><span class="mod-status live">LIVE</span></div>
+      <h3>Self-Validation Split</h3>
+      <p>The model grades its own homework: learns on half your history, tests on the half it never saw. Tells you if the odds are real or a hot streak.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/SEQUENCE</span><span class="mod-status live">LIVE</span></div>
+      <h3>Run-of-the-Cards Stress Test</h3>
+      <p>Same days, shuffled order. Reveals if a bad sequence breaks you when the average says you&rsquo;re safe.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/COMPOUND-TRAP</span><span class="mod-status live">LIVE</span></div>
+      <h3>Compound Trap Detector</h3>
+      <p>How two or three rules combine into a vise that no single rule reveals on its own.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/REGIME</span><span class="mod-status live">LIVE</span></div>
+      <h3>Regime Shift Radar</h3>
+      <p>Whether your edge is improving or decaying right now &mdash; and how much to trust a single number.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/SIZING</span><span class="mod-status live">LIVE</span></div>
+      <h3>Sizing Pressure Lens</h3>
+      <p>Where your sizing sits relative to your own edge &mdash; and where overbetting quietly raises ruin risk.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/CONFIDENCE</span><span class="mod-status live">LIVE</span></div>
+      <h3>Adaptive Confidence Calibration</h3>
+      <p>Odds as honest ranges that sharpen as you add data &mdash; never a fake 0&#37; or 100&#37;.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/PATH-ENGINE</span><span class="mod-status live">LIVE</span></div>
+      <h3>Streak-Aware Path Engine</h3>
+      <p>Simulation that preserves your real losing and winning runs instead of averaging them away.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/FEE-BURN</span><span class="mod-status live">LIVE</span></div>
+      <h3>Expected Fee Burn</h3>
+      <p>The real cost of the whole retry loop &mdash; not just the first attempt.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/RISK-DNA</span><span class="mod-status live">LIVE</span></div>
+      <h3>Risk DNA</h3>
+      <p>Your behavioral signature under pressure: streaks, concentration, drift.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/WHAT-IF</span><span class="mod-status live">LIVE</span></div>
+      <h3>What-if Lab</h3>
+      <p>How scaling your risk up or down moves your odds &mdash; and your killer rule.</p>
+    </div>
+    <div class="mod-card lanternable"><span class="fx-sweep"></span>
+      <div class="mod-top"><span class="mod-id">MOD/LEDGER</span><span class="mod-status collecting">COLLECTING</span></div>
+      <h3>Honesty Ledger</h3>
+      <p>Candor measures its own predictions against real outcomes. We don&rsquo;t hide from them.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- FULL REPORT PREVIEW -->
+<section class="reveal"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.04</span>
+    <h2 class="sec-title">Inside the full report</h2>
+  </div>
+  <p class="sec-sub">$9 early access unlocks the full RealityCheck report &mdash; in either mode. No card needed for the free preview. Here's what's inside.</p>
+  <div class="report-preview">
+    <div class="rp-header">CANDOR REALITYCHECK &mdash; FULL REPORT CONTENTS</div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--green)"></div><span class="rp-name">All firms scored &mdash; pass-odds as honest ranges</span><span class="rp-tag">OVERVIEW</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Cross-Firm Leverage Map</span><span class="rp-tag">STRATEGY</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--red)"></div><span class="rp-name">Funded Survival &mdash; the stage after the pass</span><span class="rp-tag">FUNDED</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--red)"></div><span class="rp-name">Consistency Cap Test</span><span class="rp-tag">ELIMINATION</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--green)"></div><span class="rp-name">Self-Validation Split &mdash; is the edge real?</span><span class="rp-tag">TRUST</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--red)"></div><span class="rp-name">Killer Rule Autopsy</span><span class="rp-tag">DIAGNOSTIC</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Expected Fee Burn &mdash; whole retry loop</span><span class="rp-tag">FINANCIAL</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--green)"></div><span class="rp-name">What-if Lab</span><span class="rp-tag">SIMULATION</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Sizing Pressure Lens</span><span class="rp-tag">SIZING</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Regime Shift Radar</span><span class="rp-tag">PROFILE</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--red)"></div><span class="rp-name">Compound Trap Detector</span><span class="rp-tag">DIAGNOSTIC</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Run-of-the-Cards Stress Test</span><span class="rp-tag">PATH RISK</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--gold)"></div><span class="rp-name">Risk DNA</span><span class="rp-tag">PROFILE</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--red)"></div><span class="rp-name">Personal Danger Rules</span><span class="rp-tag">ALERT</span></div>
+    <div class="rp-item"><div class="rp-dot" style="background:var(--faint)"></div><span class="rp-name">Outcome Submission &amp; Calibration</span><span class="rp-tag">TRACKING</span></div>
+  </div>
+</div></section>
+
+<!-- VERIFIED RULESET VAULT -->
+<section class="reveal"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.05</span>
+    <h2 class="sec-title">Verified Ruleset Vault</h2>
+  </div>
+  <p class="sec-sub">Every rule manually checked. Version-locked. Visible in your report.</p>
+  <div class="vault lanternable"><span class="fx-sweep"></span>
+    <div class="vault-header"><span>RULESET</span><span>STATUS</span><span>VERSION</span><span>VERIFIED</span></div>
+    <div class="vault-row"><span>EOD-Style (Futures)</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>Trailing Combine (Futures)</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>Two-Step Standard</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>One-Step</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>Two-Phase (CFD)</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>Stellar Two-Step</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>High-Stakes Two-Step</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>One-Step High-Target</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+    <div class="vault-row"><span>Two-Step High-Target</span><span class="v">&#10003; VERIFIED</span><span class="d">v2026-06</span><span class="d">Jun 05</span></div>
+  </div>
+  <p class="vault-note">Every ruleset is versioned, dated and visible in your report. If a rule is uncertain, Candor labels it instead of hiding it. Newly added rulesets appear as &ldquo;in review&rdquo; in your report until each one is manually verified &mdash; we never label an unverified rule as verified.</p>
+</div></section>
+
+<!-- VS COMPARISON -->
+<section class="reveal" id="vs"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.06</span>
+    <h2 class="sec-title">Not another win-rate calculator</h2>
+  </div>
+  <p class="sec-sub">Most free tools score a number you typed in. Candor reads what actually happened &mdash; and shows what changed the risk in simulation.</p>
+  <div class="inst panel-tbl">
+    <div class="tbl-head"><span class="t">Capability comparison</span><span class="v">Candor vs typical tools</span></div>
+    <table class="tbl">
+      <thead><tr><th>Capability</th><th>Typical free calculator</th><th>Candor RealityCheck</th></tr></thead>
+      <tbody>
+        <tr><td>Input</td><td><span class="xk">&times;</span> a win-rate you type in</td><td><span class="ck">&check;</span> your real trade history (CSV)</td></tr>
+        <tr><td>Output</td><td><span class="xk">&times;</span> one probability number</td><td><span class="ck">&check;</span> a risk label per ruleset: strong fit / borderline / high mismatch</td></tr>
+        <tr><td>Failure point</td><td><span class="xk">&times;</span> rarely named</td><td><span class="ck">&check;</span> the exact rule that eliminates you</td></tr>
+        <tr><td>Order of results</td><td><span class="xk">&times;</span> ignored</td><td><span class="ck">&check;</span> tests whether a bad sequence breaks you when the average looks safe</td></tr>
+        <tr><td>Rule combinations</td><td><span class="xk">&times;</span> one rule at a time</td><td><span class="ck">&check;</span> detects how rules compound into a single trap</td></tr>
+        <tr><td>Position sizing</td><td><span class="xk">&times;</span> none</td><td><span class="ck">&check;</span> sizing pressure relative to your own edge</td></tr>
+        <tr><td>Across firms</td><td><span class="xk">&times;</span> one firm in isolation</td><td><span class="ck">&check;</span> the blocker with the widest cross-ruleset impact</td></tr>
+        <tr><td>Fee burn</td><td><span class="xk">&times;</span> none</td><td><span class="ck">&check;</span> cost across re-tries, per ruleset</td></tr>
+        <tr><td>Rule accuracy</td><td><span class="xk">&times;</span> often stale</td><td><span class="ck">&check;</span> verified rulesets, versioned &amp; dated</td></tr>
+        <tr><td>Honesty</td><td><span class="xk">&times;</span> hides blind spots</td><td><span class="ck">&check;</span> states what the model can&rsquo;t see</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<!-- WHY HONEST -->
+<section class="reveal" id="why"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.07</span>
+    <h2 class="sec-title">Why honest?</h2>
+  </div>
+  <div class="why">
+    <p class="big">Challenge models can generate revenue from repeat attempts. Candor exists to show the risk before you enter that loop: <em>a straight answer</em> &mdash; even when the data shows high mismatch or high retry-risk.</p>
+    <div class="pr">
+      <div><span class="n">P&mdash;01</span><div><b>Probabilities, not promises</b><span>Every number ships with the assumption behind it and a confidence level.</span></div></div>
+      <div><span class="n">P&mdash;02</span><div><b>Verified rules</b><span>Each supported ruleset checked against the official source, with a ruleset version stamped on every report.</span></div></div>
+      <div><span class="n">P&mdash;03</span><div><b>No sales bias</b><span>If the uploaded history shows high mismatch, that label appears whether the report is free or paid.</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- PRICING -->
+<section class="reveal" id="pricing"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.08</span>
+    <h2 class="sec-title">One report. What your data can reveal before you decide.</h2>
+  </div>
+  <p class="sec-sub">$9 to find out which challenge actually fits your trading &mdash; before you risk $300+ on the wrong one. One avoided mistake pays for the report many times over.</p>
+  <div class="ladder">
+    <div class="tier lanternable"><span class="fx-sweep"></span>
+      <span class="pn">Free preview</span>
+      <div class="amt">$0</div>
+      <div class="pd">one simulation</div>
+      <ul><li>Whether a killer rule was detected</li><li>Whether your fit is strong or high-mismatch</li><li class="locked-li">&#128274; Which rule &amp; which ruleset &mdash; locked</li><li class="locked-li">&#128274; Your pass-odds ranges &mdash; locked</li></ul>
+      <a class="btn ghost" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app">Start free</a>
+    </div>
+    <div class="tier hot lanternable"><span class="fx-sweep"></span>
+      <span class="stamp">EARLY ACCESS</span>
+      <span class="pn">Full report</span>
+      <div class="amt">$9</div>
+      <div class="pd">The engine works, reports are real. Early access pricing &mdash; no fake countdown.</div>
+      <ul><li>Every supported ruleset scored</li><li>Killer rule per ruleset</li><li>Expected fee burn</li><li>What-if simulator</li><li>Risk DNA &amp; danger rules</li><li>PDF download</li><li>Locked-in pricing when monitoring launches</li></ul>
+      <a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app">Get early access <span class="arr">&rarr;</span></a>
+    </div>
+    <div class="tier lanternable"><span class="fx-sweep"></span>
+      <span class="pn">Bundle &middot; 3</span>
+      <div class="amt">$19</div>
+      <div class="pd">three reports</div>
+      <ul><li>Full report &times; 3</li><li>Test risk settings</li><li>Best per-run value</li></ul>
+      <a class="btn ghost" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?plan=bundle">Get bundle</a>
+    </div>
+  </div>
+</div></section>
+
+<!-- ROADMAP -->
+<section class="reveal"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.09</span>
+    <h2 class="sec-title">On the roadmap</h2>
+  </div>
+  <div class="soon">
+    <div class="scard"><span class="badge">STANDBY</span><h3>Candor Watchtower</h3><p>Public challenge rules can change. Get alerted when a change moves your pass odds.</p></div>
+    <div class="scard"><span class="badge">STANDBY</span><h3>Risk DNA Full</h3><p>A monthly read on your personal trading weaknesses &mdash; the patterns that quietly cost you.</p></div>
+    <div class="scard"><span class="badge">QUEUED</span><h3>Signal Scanner</h3><p>Scan a Telegram, X or YouTube &ldquo;signal&rdquo; for red flags before it scans your wallet.</p></div>
+  </div>
+</div></section>
+
+<section class="reveal" id="about"><div class="wrap">
+  <div class="sec-head">
+    <span class="sec-no">SCAN.10</span>
+    <h2 class="sec-title">About Candor</h2>
+  </div>
+  <div class="why">
+    <p class="big">Candor is an independent, one-person project: the result of several years of work by a developer who got tired of watching the same story play out &mdash; skilled traders passing a challenge, getting funded, and then losing the account to rules nobody modeled before they paid.</p>
+    <p>We saw it everywhere. We saw it in ourselves. The pattern was always the same: the challenge isn't where accounts die &mdash; the funded stage is, and the math behind it is hidden until it's too late.</p>
+    <p>So we spent years building the thing we wished existed: a statistical engine that takes your real trading history and runs it against the actual rulesets of prop firms &mdash; not marketing claims, but the drawdown mechanics, the consistency caps, the time limits, the fee-burn loops. No signals. No guarantees. No hype. Just the odds, shown as honest ranges, with the model checking its own work out-of-sample so you know how much to trust the number.</p>
+    <p>We don't tell you what to do. We tell you what the data says &mdash; and we're upfront about what it can't say. That discipline is the whole point. In a niche full of people selling certainty, we'd rather sell you the truth: the odds, and nothing more.</p>
+    <p class="sign"><em>&mdash; Candor</em></p>
+  </div>
+</div></section>
+
+<!-- CLOSE CTA -->
+<section class="close reveal"><div class="wrap">
+  <div class="read gold">Run the numbers before the money moves</div>
+  <h2>Get the <em>honest</em> answer first.</h2>
+  <p>Five minutes and your trade history is all it takes to find out where you stand.</p>
+  <a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app">Run my free RealityCheck <span class="arr">&rarr;</span></a>
+</div></section>
+
+<!-- FOOTER -->
+<footer><div class="wrap">
+  <div class="foot-top">
+    <img class="logo-img" src="candor-logo.webp" alt="Candor RealityCheck" style="height:32px">
+    <div class="foot-links">
+      <a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refund</a><a href="risk-disclaimer.html">Risk Disclaimer</a>
+      <a href="#modes">Modes</a><a href="#finds">What it finds</a><a href="#pricing">Pricing</a><a href="#about">About</a>
+      <a href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app">Launch app</a>
+    </div>
+    <div class="foot-social" style="display:flex;gap:18px;align-items:center;margin-top:4px">
+      <a href="https://x.com/CandorReality" target="_blank" rel="noopener" title="X / Twitter" style="color:var(--muted);transition:color .2s"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+      <a href="https://reddit.com/user/CandorReality" target="_blank" rel="noopener" title="Reddit" style="color:var(--muted);transition:color .2s"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 0-.463.327.327 0 0 0-.462 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.205-.094z"/></svg></a>
+      <a href="https://tiktok.com/@candorrealitycheck.com" target="_blank" rel="noopener" title="TikTok" style="color:var(--muted);transition:color .2s"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
+    </div>
+  </div>
+  <p class="legal" id="terms">
+    <b>Not financial advice.</b> Candor RealityCheck is a statistical simulation and educational tool. It does not provide
+    financial, investment or trading advice, trading signals, or any guaranteed outcome. Pass-odds are statistical estimates
+    derived from the trade history you provide; past performance does not guarantee future results, and no outcome with any
+    prop firm is guaranteed. Candor is independent and is not affiliated with, endorsed by, sponsored by, or approved by any prop firm. Prop firm names, if referenced inside the app or a report, are used only to identify publicly available rule sets for compatibility and statistical simulation purposes. All trademarks and trade names belong to their respective owners. <span id="privacy"><b>Privacy:</b> your trade history is used only to run your simulation and is not
+    sold.</span> <span id="refund"><b>Refunds:</b> reports are generated and delivered instantly as digital goods, so sales
+    are generally final; contact support for issues with a purchase.</span> &copy; 2026 Candor.
+  </p>
+</div></footer>
+
+<script>
+(function(){var t=document.getElementById('tick');if(t)t.innerHTML+=t.innerHTML})();
+</script>
+
+<script>
+/* Legal Gate: logo klonla + checkbox/buton baglantilari */
+(function(){
+  var C=window.__CANDOR_GATE__||{VERSION:'unknown',KEY:'candor_gate_accept'};
+  var g=document.getElementById('legalGate'); if(!g) return;
+  try{var nav=document.querySelector('.logo-img'); if(nav) document.getElementById('gateLogo').src=nav.src;}catch(e){}
+  var a=document.getElementById('gateAdvice'),t=document.getElementById('gateTerms'),p=document.getElementById('gatePrivacy'),btn=document.getElementById('gateEnter');
+  function sync(){var ok=a.checked&&t.checked&&p.checked; btn.disabled=!ok; btn.classList.toggle('ready',ok);}
+  [a,t,p].forEach(function(x){x.addEventListener('change',sync);}); sync();
+  // Label icindeki <a>'ya tiklayinca checkbox toggle olmasin
+  document.querySelectorAll('.gate-check a').forEach(function(lnk){lnk.addEventListener('click',function(e){e.stopPropagation();});});
+  btn.addEventListener('click',function(){
+    if(btn.disabled) return;
+    try{localStorage.setItem(C.KEY,JSON.stringify({v:C.VERSION,t:new Date().toISOString(),advice:true,terms:true,privacy:true}));}catch(e){}
+    g.hidden=true; document.documentElement.style.overflow=''; document.body.style.overflow='';
+  });
+})();
+</script>
+
+<script>
+/* Candor Lantern FX — scroll reveal */
+(function(){
+  var els=document.querySelectorAll('.reveal');
+  if(!els.length) return;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce||!('IntersectionObserver'in window)){
+    els.forEach(function(e){e.classList.add('seen');});
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add('seen');io.unobserve(en.target);}
+    });
+  },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  els.forEach(function(e){io.observe(e);});
+})();
+</script>
+</body>
+</html>
