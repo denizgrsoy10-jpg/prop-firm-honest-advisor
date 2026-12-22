@@ -96,23 +96,115 @@ ss.setdefault("mode", "prop_firm")
 ss.setdefault("paid", False)
 
 # --- PAYMENT RETURN --------------------------------------------------------
-# User returns from LemonSqueezy with ?paid=1 after a successful payment.
-# A full page navigation wipes the uploaded CSV / preview, so we can't show
-# the report immediately. Instead we set a PERSISTENT "paid" flag: for the
-# rest of this session the user is a paying customer, so when they re-upload
-# their CSV the full report is shown directly (no second paywall).
-if _qp.get("paid") == "1":
-    ss["paid"] = True
-    ss["unlocked"] = True
+# After paying, the buyer comes back with ?license_key=<key>. The key is only
+# remembered here; a report opens when LemonSqueezy confirms the key
+# (see payments.redeem). No URL parameter unlocks anything on its own.
+LIVE = payments.is_live()
+ss.setdefault("license_key", "")
+ss.setdefault("license_status", None)
+ss.setdefault("open_reports", {})      # report fingerprint -> activation id
+ss.setdefault("reopen_tried", [])
+if LIVE and payments.clean_key(_qp.get("license_key")):
+    _k = payments.clean_key(_qp.get("license_key"))
+    if _k != ss.license_key:
+        ss.license_key, ss.license_status = _k, None
+
+LICENSE_MESSAGES = {
+    "invalid": "This license key was not recognised. Check that you copied all of it "
+               "from your receipt e-mail.",
+    "used": "All reports on this license key have already been opened. To see one of "
+            "them again, use the link you saved when you opened it and upload the "
+            "same file.",
+    "network": "We could not reach the payment provider, so nothing was used up. "
+               "Please try again in a minute.",
+    "not_configured": "Checkout is not available right now. Your free preview still "
+                      "works.",
+}
+
+
+def _sync_unlock(kind):
+    """Live mode: a report is open only if a paid activation belongs to THIS data."""
+    if not LIVE:
+        return
+    fp = payments.fingerprint(ss.daily_pnls, kind)
+    inst = _qp.get("unlock")
+    if (fp not in ss.open_reports and ss.license_key and inst
+            and [fp, inst] not in ss.reopen_tried):
+        ss.reopen_tried = ss.reopen_tried + [[fp, inst]]
+        if payments.reopen(ss.license_key, inst, fp):
+            ss.open_reports = {**ss.open_reports, fp: inst}
+    ss.unlocked = fp in ss.open_reports
+
+
+def _live_paywall(kind, consent, log_consent, success_event):
+    """Buy, or open the report with a paid license key."""
+    if not payments.live_ready():
+        st.info(LICENSE_MESSAGES["not_configured"])
+        return
+    if ss.license_key and ss.license_status is None:
+        ss.license_status = payments.check_license(ss.license_key)
+    stat = ss.license_status or {}
+    if ss.license_key and stat.get("ok") and stat.get("left") != 0:
+        left = stat.get("left")
+        st.success("Payment confirmed." + ("" if left is None else
+                   f" Reports left on your key: {left}."), icon="✅")
+        if st.button("Open my full report", type="primary", disabled=not consent,
+                     key=f"{kind}_open_report"):
+            log_consent()
+            fp = payments.fingerprint(ss.daily_pnls, kind)
+            res = payments.redeem(ss.license_key, fp)
+            if res["ok"]:
+                ss.open_reports = {**ss.open_reports, fp: res["instance_id"]}
+                ss.license_status = {**stat, "left": res["left"]}
+                ss.unlocked = True
+                st.query_params["license_key"] = ss.license_key
+                st.query_params["unlock"] = res["instance_id"]
+                analytics.log_event(success_event, {"product": kind})
+                st.rerun()
+            if res["reason"] != "network":
+                ss.license_status = res
+            st.error(LICENSE_MESSAGES[res["reason"]])
+        if not consent:
+            st.caption("Tick the box above to open the report.")
+        return
+    if ss.license_key and stat:
+        st.error(LICENSE_MESSAGES.get(stat.get("reason") or "used"))
+        if stat.get("reason") == "network" and st.button("Try again", key=f"{kind}_retry"):
+            ss.license_status = None
+            st.rerun()
+
+    c1, c2 = st.columns(2)
+    if consent:
+        c1.link_button("Get the full report — " + payments.get_price_display("full_report"),
+                       payments.create_checkout("full_report")["checkout_url"], type="primary")
+        c2.link_button("3-report bundle — " + payments.get_price_display("bundle3"),
+                       payments.create_checkout("bundle3")["checkout_url"])
+        log_consent()
+    else:
+        c1.button("Get the full report — " + payments.get_price_display("full_report"),
+                  disabled=True, key=f"{kind}_buy_off")
+        c2.button("3-report bundle — " + payments.get_price_display("bundle3"),
+                  disabled=True, key=f"{kind}_bundle_off")
+    st.caption("Checkout opens in a new tab. After paying, use the button on the "
+               "confirmation or in your receipt e-mail to come back, then upload the "
+               "same file.")
+    with st.expander("Already paid? Enter your license key"):
+        typed = st.text_input("License key", key=f"{kind}_key_input",
+                              placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX")
+        if st.button("Use this key", key=f"{kind}_key_use"):
+            if payments.clean_key(typed):
+                ss.license_key, ss.license_status = payments.clean_key(typed), None
+                st.rerun()
+            st.error(LICENSE_MESSAGES["invalid"])
 
 
 def _reset():
     for k in ("daily_pnls", "meta", "preview", "checkout", "market_label",
               "preview_market", "report_id", "oa_preview", "account_size"):
         ss[k] = None
-    # A paying customer stays unlocked even after "Start over" so they can
-    # re-run on new data without paying again this session.
-    ss["unlocked"] = bool(ss.get("paid"))
+    # Demo mode stays unlocked after "Start over". In live mode each report is
+    # opened with a paid license key, so new data starts locked.
+    ss["unlocked"] = bool(ss.get("paid")) and not LIVE
     ss["logged"] = False
     ss["legal_logged_upload"] = False
     ss["legal_logged_payment"] = False
@@ -232,6 +324,7 @@ def _render_own_account():
                "history; not a forecast. Not trading advice.")
     st.divider()
 
+    _sync_unlock("own_account")
     # --- 4) paywall / locked report -----------------------------------------
     if not ss.unlocked:
         st.subheader("4 · Early access — $9")
@@ -247,16 +340,20 @@ def _render_own_account():
                  "checklist, PDF.")
         _consent_payment = st.checkbox(PAY_CONSENT_TEXT,
                                        key="oa_consent_payment")
-        btn_label = ("Unlock (demo — no charge)" if payments.mode() == "mock"
-                     else "Get early access — $9")
-        if st.button(btn_label, type="primary",
-                     disabled=not _consent_payment, key="oa_unlock"):
-            analytics.log_event("oa_unlock_clicked")
+        def _log_consent():
             if not ss.get("legal_logged_payment"):
                 tracking.log_legal_acceptance(
                     source="payment", consent_text=PAY_CONSENT_TEXT,
                     report_id=rep.get("report_id"))
                 ss["legal_logged_payment"] = True
+
+        if LIVE:
+            _live_paywall("own_account", _consent_payment, _log_consent,
+                          "oa_payment_success")
+        elif st.button("Unlock (demo — no charge)", type="primary",
+                       disabled=not _consent_payment, key="oa_unlock"):
+            analytics.log_event("oa_unlock_clicked")
+            _log_consent()
             ss.checkout = payments.create_checkout("full_report")
         if ss.checkout:
             if ss.checkout["checkout_url"] == "MOCK_CHECKOUT":
@@ -266,11 +363,6 @@ def _render_own_account():
                     analytics.log_event("oa_payment_success",
                                         {"product": "own_account_report"})
                     st.rerun()
-            else:
-                st.link_button("Complete payment",
-                               ss.checkout["checkout_url"])
-                st.caption("Pay in the new tab, then click **“Open my full "
-                           "report”** on the confirmation to return here.")
 
     # --- 5) full report -----------------------------------------------------
     if ss.unlocked:
@@ -286,6 +378,9 @@ def _render_own_account():
             ss.logged = True
 
         st.subheader("Full report")
+        if LIVE:
+            st.caption("To see this report again later, bookmark this page now and "
+                       "upload the same file when you return.")
         st.caption(f"Report ID {rep['report_id']} · {rep['generated']} · "
                    f"Confidence: {rep['confidence']}")
 
@@ -461,6 +556,12 @@ st.markdown(
     unsafe_allow_html=True)
 st.caption(_tagline)
 
+# Buyer back from checkout: the upload is gone after the page change, so say what
+# to do next. The key itself is checked when the report is opened.
+if LIVE and ss.license_key and ss.daily_pnls is None:
+    st.success("**Thank you!** Upload the same trade history CSV below, then press "
+               "**Open my full report**.", icon="✅")
+
 # --- mode branch -------------------------------------------------------------
 if ss.mode == "own_account":
     _render_own_account()
@@ -469,12 +570,6 @@ if ss.mode == "own_account":
 firms = load_firms()
 
 # --- 1) upload ---------------------------------------------------------------
-# Paying customer who returned from checkout: greet them and skip the paywall.
-if ss.get("paid") and ss.daily_pnls is None:
-    st.success("✅ **Payment received — thank you!** Upload your trade history "
-               "CSV below and your full report opens immediately. No second "
-               "payment.", icon="✅")
-
 st.subheader("1 · Upload your trading history")
 st.write("Export a CSV from your platform. Currently supports: **MT4 / MT5 history "
          "export** and **generic CSV** with a profit column. Your file is used only "
@@ -631,7 +726,7 @@ if ss.daily_pnls is not None:
                 fit_label=VERDICT_COPY[p["verdict"]][0],
                 n_trades=_n or 0,
                 blocks=None,
-                url="candor.app",
+                url="candorrealitycheck.com",
             )
             _cc1, _cc2 = st.columns([2, 1])
             _cc1.caption("Share your Risk Card \u2014 \u201cMy killer rule is "
@@ -644,6 +739,7 @@ if ss.daily_pnls is not None:
 
     st.divider()
 
+    _sync_unlock("prop_firm")
     # --- 3) paywall / locked full report ------------------------------------
     if not ss.unlocked:
         st.subheader("3 · Early access — $9")
@@ -669,10 +765,7 @@ if ss.daily_pnls is not None:
             "Digital report. Statistical simulation only. No guaranteed outcome. Sales are generally final after report generation.",
             key="consent_payment")
 
-        btn_label = ("Unlock (demo — no charge)" if payments.mode() == "mock"
-                     else "Get early access — $9")
-        if st.button(btn_label, type="primary", disabled=not _consent_payment):
-            analytics.log_event("unlock_clicked")
+        def _log_consent():
             # Real clickwrap record (payment-time consent)
             if not ss.get("legal_logged_payment"):
                 tracking.log_legal_acceptance(
@@ -681,6 +774,14 @@ if ss.daily_pnls is not None:
                     report_id=ss.get("report_id"),
                 )
                 ss["legal_logged_payment"] = True
+
+        if LIVE:
+            _live_paywall("prop_firm", _consent_payment, _log_consent,
+                          "payment_success")
+        elif st.button("Unlock (demo — no charge)", type="primary",
+                       disabled=not _consent_payment):
+            analytics.log_event("unlock_clicked")
+            _log_consent()
             ss.checkout = payments.create_checkout("full_report")
 
         if ss.checkout:
@@ -690,11 +791,6 @@ if ss.daily_pnls is not None:
                     ss.paid = True
                     analytics.log_event("payment_success", {"product": "full_report"})
                     st.rerun()
-            else:
-                st.link_button("Complete payment", ss.checkout["checkout_url"])
-                st.caption("A secure checkout opens in a new tab. Pay there, then "
-                           "click **“Open my full report”** on the confirmation — "
-                           "you'll return here and your full report opens.")
 
     # --- 4) full report ------------------------------------------------------
     if ss.unlocked:
@@ -712,6 +808,9 @@ if ss.daily_pnls is not None:
             ss.logged = True
 
         st.subheader("Full report")
+        if LIVE:
+            st.caption("To see this report again later, bookmark this page now and "
+                       "upload the same file when you return.")
         st.caption(f"Report ID {full['report_id']} · {full['ruleset_version']} · "
                    f"Confidence: {full['confidence']}")
         st.write(f"Generated {full['generated']} · {full['data']['n_trades']} trades · "
@@ -1070,7 +1169,11 @@ if ss.daily_pnls is not None:
         if cc1.button("Rerun with new data — $9"):
             analytics.log_event("rerun_clicked")
             st.info("Upload a new CSV to compare before / after.")
-        cc2.button("Bundle · 3 reports — $49")
+        _bundle = "Bundle · 3 reports — " + payments.get_price_display("bundle3")
+        if payments.live_ready():
+            cc2.link_button(_bundle, payments.create_checkout("bundle3")["checkout_url"])
+        else:
+            cc2.button(_bundle, disabled=True)
 
         # --- Watchtower waitlist --------------------------------------------
         st.markdown("**Candor Watchtower — get alerted when a firm's rules change**")
