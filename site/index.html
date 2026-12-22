@@ -148,7 +148,8 @@ nav .row{display:flex;align-items:center;justify-content:space-between;height:92
 /* Hero */
 .hero{padding:72px 0 0;position:relative}
 .hero-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
-@media(max-width:960px){.hero-grid{grid-template-columns:1fr;gap:36px}.hero{padding:44px 0 0}}
+@media(max-width:960px){.hero-grid{grid-template-columns:minmax(0,1fr);gap:36px}.hero{padding:44px 0 0}}
+.hero-grid>*{min-width:0}
 h1.head{font-size:clamp(38px,5.5vw,62px);font-weight:700;margin:18px 0;letter-spacing:-.03em}
 h1.head em{font-style:italic;font-weight:600;color:var(--gold)}
 .sub{font-size:17px;color:var(--muted);max-width:30em;margin-bottom:8px}
@@ -552,6 +553,21 @@ section{position:relative}
   .lanternable:hover .fx-sweep{animation:none;opacity:0}
 }
 #about .why .sign{margin-top:22px;text-align:right;color:var(--gold);opacity:.85;font-size:15px}
+/* Phone: keep every table column and number on screen */
+@media(max-width:680px){
+.panel-tbl{overflow-x:auto}
+.panel-tbl table{min-width:0}
+.panel-tbl td,.panel-tbl th{white-space:normal;font-size:12px;line-height:1.35;padding:9px 8px;word-break:normal;overflow-wrap:normal}
+.panel-tbl th{font-size:9.5px;letter-spacing:.06em}
+.panel-tbl td.num,.panel-tbl .vp{white-space:nowrap}
+.panel-tbl .sub2{display:block}
+.tbl-head{padding:12px 14px;gap:10px}
+.fee-row{gap:14px}
+.fee-amount{font-size:20px;white-space:nowrap}
+.term-pct{width:auto;white-space:nowrap}
+.pr>div>div{display:block}
+.pr>div>div>b,.pr>div>div>span{display:block}
+}
 </style>
 </head>
 <body class="notranslate">
