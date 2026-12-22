@@ -10,7 +10,7 @@ Usage in Streamlit:
     png = build_risk_card(killer_rule=p["killer_rule"],
                           fit_label="Strong fit",
                           n_trades=p["data"]["n_trades"],
-                          blocks=None, url="candor.app")
+                          blocks=None, url="candorrealitycheck.com")
     st.download_button("Download your Risk Card", png,
                        file_name="candor-risk-card.png", mime="image/png")
 """
@@ -93,7 +93,7 @@ def build_risk_card(killer_rule="Profit target not reached in window",
                     fit_label="Strong fit",
                     n_trades=292,
                     blocks=None,
-                    url="candor.app") -> bytes:
+                    url="candorrealitycheck.com") -> bytes:
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 

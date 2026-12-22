@@ -1,62 +1,53 @@
-# LemonSqueezy setup — Candor RealityCheck
+# LemonSqueezy: canlıya geçiş adımları
 
-Decision locked: **LemonSqueezy** (merchant of record — handles global VAT/sales tax;
-supports payouts to Türkiye). Start as a sole proprietorship; talk to an accountant
-after the first ~10 sales. (Not legal/tax advice — confirm for your situation.)
+Bu adımları patron yapar. Hiçbir gizli anahtar gerekmez ve depoya yazılmaz.
+**Hepsi bitmeden `PAYMENT_MODE = "live"` yapılmaz.**
 
-## 1. Product listing description (use this — it keeps approval clean)
+## 1. Mağaza onayı
+LemonSqueezy panelinde mağaza "In review" değil, etkin görünmeli.
 
-> **Candor RealityCheck** is a statistical simulation tool for traders. Users upload
-> their trade history, and the app compares it against verified prop firm rules to
-> generate a probability report and downloadable PDF. It does **not** provide financial
-> advice, trading signals, or any guaranteed outcome. Digital report delivered instantly.
+## 2. İki üründe de lisans anahtarını aç
+Ürünü düzenle, **License keys** bölümünü aç:
 
-Avoid these words in the listing: *investment advice, trading signals, guaranteed pass,
-financial consulting.* They trigger review problems.
+| Ürün | Fiyat | Activation limit |
+|---|---|---|
+| Full Report | 9 $ | **1** |
+| 3-Report Bundle | 19 $ | **3** |
 
-## 2. Products to create (one-time, digital)
+Activation limit, müşterinin kaç rapor açabileceğidir. "Unlimited" bırakılırsa tek
+ödemeyle sınırsız rapor açılır.
 
-| Product | Price |
-|---|---|
-| Full Report | $19 |
-| Rerun | $9 |
-| Bundle · 3 Reports | $49 |
-
-## 3. What to collect from LemonSqueezy (you do this — I can't)
-
-1. **API key** — Settings → API → create key
-2. **Store ID** — shown for your store
-3. **Variant ID** for each product (Full Report at minimum)
-
-## 4. Where the keys go — Streamlit "Secrets" (NOT in the repo)
-
-In Streamlit Cloud → your app → **Settings → Secrets**, paste:
+## 3. Dönüş linkini değiştir
+İki üründe de hem **Confirmation modal** hem **Email receipt** bölümündeki buton linki:
 
 ```
-PAYMENT_MODE = "live"
-PAYMENT_PROVIDER = "lemonsqueezy"
-LEMONSQUEEZY_API_KEY = "..."
+https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?license_key=[license_key]
+```
+
+Eski `?paid=1` linki silinmeli, artık bir şey açmıyor.
+
+## 4. Üç numarayı Streamlit'e yaz
+Streamlit Cloud, uygulama, **Settings, Secrets**:
+
+```
 LEMONSQUEEZY_STORE_ID = "..."
 LEMONSQUEEZY_VARIANT_FULL = "..."
-LEMONSQUEEZY_VARIANT_RERUN = "..."     # optional
-LEMONSQUEEZY_VARIANT_BUNDLE = "..."    # optional
+LEMONSQUEEZY_VARIANT_BUNDLE = "..."
+PAYMENT_MODE = "live"
 ```
 
-The moment `PAYMENT_MODE="live"` is set with a valid key, the demo/test banner
-disappears automatically and the $19 is charged for real.
+Numaralar eksikse uygulama satış yapmaz: müşteri ödeyip raporu açamamasın diye.
 
-## 5. Flow (what the user experiences)
+## 5. Kendi üstünde dene
+LemonSqueezy test modunda, test kartıyla bir satın alma yap:
+1. Dönüş linki uygulamayı açıyor mu?
+2. CSV yükleyince "Open my full report" ile rapor açılıyor mu?
+3. Aynı anahtarla ikinci, farklı bir dosya kilitli kalıyor mu?
+4. Paketle üç rapor açılıp dördüncü kilitli kalıyor mu?
 
-free preview → "Unlock Full Report — $19" → LemonSqueezy checkout (card) →
-payment success → back to app → full report + PDF unlock.
-The customer pays LemonSqueezy by card; you never receive an IBAN transfer from them.
-LemonSqueezy takes its fee (~5% + $0.50, plus small intl/PayPal adders) and pays the
-net to your linked bank/PayPal as a periodic payout in USD.
-
-## 6. What I (the code) will do once you have the keys
-
-Fill in the LemonSqueezy adapter in `payments.py`:
-- `create_checkout()` → create a LemonSqueezy checkout for the variant, return its URL
-- `verify_payment()` → confirm the order is paid before unlocking
-
-No key is ever written into the repo — everything is read from the Secrets above at runtime.
+## Bilmen gerekenler
+- Müşteri raporu tekrar görmek isterse, raporu açtığı sayfanın linkini saklamalı ve
+  aynı dosyayı yüklemeli. Linki kaybederse panelden o anahtarın limitini bir artır.
+- İade yaptığın siparişin lisans anahtarını panelden kapat.
+- Ürün listesinde şu sözleri kullanma: investment advice, trading signals,
+  guaranteed pass, financial consulting.
