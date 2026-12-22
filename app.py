@@ -114,7 +114,7 @@ LICENSE_MESSAGES = {
                "from your receipt e-mail.",
     "used": "All reports on this license key have already been opened. To see one of "
             "them again, use the link you saved when you opened it and upload the "
-            "same file.",
+            "same file. Lost the link? Write to support@candorrealitycheck.com.",
     "network": "We could not reach the payment provider, so nothing was used up. "
                "Please try again in a minute.",
     "not_configured": "Checkout is not available right now. Your free preview still "
