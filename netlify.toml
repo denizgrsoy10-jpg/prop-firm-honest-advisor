@@ -2,7 +2,10 @@
 # Candor RealityCheck — Netlify configuration
 # ===================================================================
 
+# The landing site lives in site/. Keeping it apart from the Python app stops
+# Netlify from trying to install the app's requirements.txt.
 [build]
+  base = "site"
   publish = "."
 
 # -------------------------------------------------------------------
