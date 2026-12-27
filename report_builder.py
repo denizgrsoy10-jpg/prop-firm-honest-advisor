@@ -21,7 +21,6 @@ import insights
 import sequence_risk
 import rule_interaction
 import regime_analysis
-import kelly
 import leverage_map as leverage_map_mod
 import payout as payout_mod
 import consistency_risk as consistency_risk_mod
@@ -248,9 +247,6 @@ def build_full_report(preview, daily_pnls, report_id=None):
     # --- Cross-firm leverage map (needs the full firm list from results) ------
     _leverage = leverage_map_mod.leverage_map(results)
 
-    # --- Kelly sizing layer (trader-level edge & growth-optimal fraction) -----
-    _kelly = kelly.kelly_analysis(daily_pnls)
-
     # --- How sharp the range is, and what would sharpen it -------------------
     _n_days = preview["data"].get("n_days") or len(daily_pnls)
     _range = {
@@ -330,20 +326,6 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "headline": _leverage.headline,
             "detail": _leverage.detail,
         } if _leverage else None),
-        "kelly": ({
-            "edge_grade": _kelly.edge_grade,
-            "win_rate": _kelly.win_rate,
-            "payoff_ratio": _kelly.payoff_ratio,
-            "kelly_fraction": _kelly.kelly_fraction,
-            "kelly_low": _kelly.kelly_low,
-            "kelly_high": _kelly.kelly_high,
-            "win_rate_low": _kelly.win_rate_low,
-            "win_rate_high": _kelly.win_rate_high,
-            "recommended_fraction_label": _kelly.recommended_fraction_label,
-            "headline": _kelly.headline,
-            "detail": _kelly.detail,
-            "sizing_note": _kelly.sizing_note,
-        } if _kelly else None),
         "range": _range,
         "regime": _regime,
         "rule_interaction": ({

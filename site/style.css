@@ -53,11 +53,11 @@ section{padding:clamp(3.5rem,8vw,6.5rem) 0}
 .legal .eyebrow{display:none}
 .legal .sub{font-size:1.15rem;margin:.6rem 0 1rem}
 .legal .meta{color:var(--soft);font-size:.9375rem}
-.legal .draft{background:#FCEFC9;border-left:4px solid var(--lamp);padding:1rem 1.2rem;margin:1.5rem 0;font-size:1rem}
-.legal .draft b{display:block}
-.legal .placeholder{color:var(--soft);font-style:italic}
 .legal ul{padding-left:1.2rem;margin:.6rem 0}
 .legal li{margin:.3rem 0}
+.legal .tablewrap{overflow-x:auto;margin:1rem 0}
+.legal-table{border-collapse:collapse;width:100%;min-width:600px;font-size:.9375rem}
+.legal-table th,.legal-table td{text-align:left;vertical-align:top;padding:.6rem .9rem .6rem 0;border-bottom:1px solid var(--line)}
 .legal .back{display:inline-block;margin-top:2.5rem}
 .legal .footer{border-top:1px solid var(--line);margin-top:2.5rem;padding-top:1.5rem;color:var(--soft);font-size:.9375rem}
 .legal .legal-nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin-top:1rem}

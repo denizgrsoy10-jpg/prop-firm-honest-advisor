@@ -13,6 +13,7 @@ Run locally:
 
 from __future__ import annotations
 import os
+import threading
 import streamlit as st
 
 from rules_engine import (load_firms, verified, available_account_sizes,
@@ -24,6 +25,14 @@ import payments
 import analytics
 import tracking
 import own_account
+
+
+@st.cache_resource(ttl=86400, show_spinner=False)
+def _daily_cleanup():
+    """Once a day, in the background: remove records that are past their time."""
+    threading.Thread(target=tracking.delete_expired, daemon=True).start()
+    return True
+
 
 # --- branding assets (robust: never crash if a file is missing) --------------
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
@@ -43,6 +52,8 @@ def _md(text):
 st.set_page_config(page_title="Candor RealityCheck",
                    page_icon=_asset("candor-favicon-32.png"),
                    layout="centered")
+
+_daily_cleanup()
 
 # Ask the browser not to auto-translate the app. Candor's report is English by
 # design; a partial machine translation (e.g. a Turkish-locale browser turning
@@ -285,12 +296,8 @@ def _render_own_account():
     But scoring is band-only (no sharp probabilities), and every output is
     framed as statistical risk diagnostics, not advice.
     """
-    UPLOAD_CONSENT_TEXT = ("I understand this report is a statistical "
-                           "simulation and risk-diagnostics report, not "
-                           "financial, investment, or trading advice.")
-    PAY_CONSENT_TEXT = ("Digital report. Statistical simulation only. "
-                        "No guaranteed outcome. Sales are generally final "
-                        "after report generation.")
+    UPLOAD_CONSENT_TEXT = tracking.UPLOAD_CONSENT
+    PAY_CONSENT_TEXT = tracking.PAY_CONSENT
 
     # --- 1) account inputs ---------------------------------------------------
     st.subheader("1. Your account")
@@ -621,8 +628,7 @@ with st.expander("Where do I get the file?"):
 
 # Pre-upload consent (clickwrap, logged to Supabase on first valid upload)
 _consent_upload = st.checkbox(
-    "I understand this report is a statistical simulation and risk-diagnostics report, not financial, investment, or trading advice.",
-    key="consent_upload")
+    tracking.UPLOAD_CONSENT, key="consent_upload")
 if not _consent_upload:
     st.caption("Tick the box above to enable the upload.")
 
@@ -749,15 +755,14 @@ if ss.daily_pnls is not None:
                     "candor-sample-report.pdf)")
 
         _consent_payment = st.checkbox(
-            "Digital report. Statistical simulation only. No guaranteed outcome. Sales are generally final after report generation.",
-            key="consent_payment")
+            tracking.PAY_CONSENT, key="consent_payment")
 
         def _log_consent():
             # Real clickwrap record (payment-time consent)
             if not ss.get("legal_logged_payment"):
                 tracking.log_legal_acceptance(
                     source="payment",
-                    consent_text="Digital report. Statistical simulation only. No guaranteed outcome. Sales are generally final after report generation.",
+                    consent_text=tracking.PAY_CONSENT,
                     report_id=ss.get("report_id"),
                 )
                 ss["legal_logged_payment"] = True
@@ -925,8 +930,7 @@ if ss.daily_pnls is not None:
 
         _reg = full.get("regime") or {}
         _sh = _reg.get("regime_shift") or {}
-        _kel = full.get("kelly") or {}
-        with st.expander("Has your trading changed, and position size against your edge"):
+        with st.expander("Has your trading changed?"):
             if _sh:
                 g = st.columns(3)
                 for col, k, lab in zip(g, ("early", "middle", "recent"),
@@ -934,12 +938,6 @@ if ss.daily_pnls is not None:
                     col.metric(lab, _md(f"${_sh[k]['mean_pnl']:,.0f} a day"),
                                f"{pct(_sh[k]['win_rate'])} winning days", delta_color="off")
                 st.write(_md(_sh["edge_label"]))
-            if _kel.get("headline"):
-                st.markdown("**Position size against your edge**")
-                st.write(_md(_kel["headline"]))
-                st.write(_md(_kel["detail"]))
-                st.caption("An estimate from your own win rate and average win and loss. Not a "
-                           "size recommendation.")
 
         st.markdown("#### Worth remembering")
         for r in full["danger_rules"]["rules"]:

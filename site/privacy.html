@@ -12,33 +12,34 @@
 <main class="wrap">
   <div class="eyebrow">Privacy</div>
   <h1>Privacy Notice</h1>
-  <p class="sub">What we collect, why, and your rights.</p>
-  <div class="meta">Effective date: <span class="placeholder">to be set on publication</span> &nbsp;&middot;&nbsp; Version: 0.1 (draft)</div>
-  <div class="draft"><b>Draft &middot; Pending legal review</b>This is a working skeleton, not a finalized legal document. It has not been reviewed by counsel and must not be relied upon. Final text, jurisdiction-specific clauses, and binding terms will be issued only after legal review.</div>
-<h2><span class="num">01</span>Who We Are</h2>
-<p>Candor RealityCheck is operated by the data controller identified at the contact section below. We can be reached at <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</p>
-<h2><span class="num">02</span>What We Collect</h2>
-<ul><li><b>Trade history (CSV)</b> &mdash; only what you upload, only to generate your report.</li><li><b>Email address</b> &mdash; only if you choose to provide one (for example, to receive a report or for support).</li><li><b>Report metadata</b> &mdash; report ID, ruleset version, timestamps, summary outputs.</li><li><b>Payment data</b> &mdash; processed by our payment provider; we do not store full card details.</li><li><b>Basic technical data</b> &mdash; browser type, approximate region, and similar information necessary for service operation.</li><li><b>Local browser storage</b> &mdash; we use localStorage to remember that you have accepted the legal gate, so it is not shown to you on every visit.</li></ul>
-<h2><span class="num">03</span>Why We Collect</h2>
-<ul><li>To generate the statistical report you request.</li><li>To deliver the report, provide support, and handle payment and refunds.</li><li>To operate the Honesty Ledger (anonymized outcome tracking, if you choose to submit an outcome).</li><li>To improve service quality and prevent abuse.</li></ul>
-<h2><span class="num">04</span>Legal Basis</h2>
-<p class="placeholder">[To be finalized by counsel based on applicable law (e.g. KVKK in Turkey, GDPR in the EU/UK, applicable U.S. state laws). Typical bases include performance of a contract, legitimate interest, and explicit consent where required.]</p>
-<h2><span class="num">05</span>How Long We Keep Data</h2>
-<p>We retain data only as long as needed for the purposes above, for legal/accounting obligations, and for reasonable backup periods. Specific retention windows will be finalized after legal review.</p>
-<h2><span class="num">06</span>Sharing</h2>
-<p>We share data only with processors strictly necessary to operate the service: our hosting and database provider, our payment provider, and similar infrastructure vendors. We do not sell your data. We do not share your CSV with advertisers.</p>
-<h2><span class="num">07</span>International Transfers</h2>
-<p class="placeholder">[To be detailed once processor list and jurisdictions are finalized.]</p>
-<h2><span class="num">08</span>Your Rights</h2>
-<p>Subject to applicable law, you may request access to, correction of, or deletion of your personal data, restrict or object to certain processing, and withdraw any consent you have given. Contact us at the address above.</p><p>If applicable law gives you the right to lodge a complaint with a supervisory authority (for example KVKK in Turkey), you may do so.</p>
-<h2><span class="num">09</span>Children</h2>
-<p>The service is not intended for, and we do not knowingly collect data from, individuals under 18.</p>
-<h2><span class="num">10</span>Security</h2>
-<p>We use industry-standard measures appropriate to the data we handle. No system is perfectly secure; we will notify users of material breaches as required by law.</p>
-<h2><span class="num">11</span>Changes to this Notice</h2>
-<p>We may update this Privacy Notice. The version number and effective date at the top of the page will change. Material changes may require re-reading the notice through the legal gate.</p>
-<h2><span class="num">12</span>Contact</h2>
-<p>Privacy questions and rights requests: <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</p>
+  <p class="sub">What we store, why, for how long, and what you can ask for.</p>
+  <div class="meta">Version 1.0, in force from 27 December 2026</div>
+<h2><span class="num">1</span>Who is responsible</h2>
+<p>This service is Candor RealityCheck, run from Istanbul, T&uuml;rkiye ("Candor", "we"). Write to <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</p>
+<p>We are the data controller under the Turkish data protection law (KVKK) and, where it applies, the EU and UK GDPR.</p>
+<h2><span class="num">2</span>What we use and why</h2>
+<div class="tablewrap"><table class="legal-table"><tr><th>Data</th><th>Why</th><th>Legal basis</th><th>How long</th></tr>
+<tr><td>Your trade file and the results made from it</td><td>To make your report</td><td>The contract you ask for</td><td>In memory while the page is open. Not saved</td></tr>
+<tr><td>A summary of the report: its ID, date, pass odds and rule sets, without your name</td><td>To support you and to check our own accuracy</td><td>Our legitimate interest in a working product</td><td>24 months</td></tr>
+<tr><td>Which text you accepted, and when</td><td>To prove what was agreed</td><td>Legal duties and legal claims</td><td>36 months</td></tr>
+<tr><td>Your email address, if you type it in</td><td>To write to you about what you asked for</td><td>Your consent</td><td>24 months, or until you ask us to delete it</td></tr>
+<tr><td>How your challenge ended, if you tell us</td><td>To compare our numbers with real results</td><td>Your consent</td><td>24 months, or until you ask us to delete it</td></tr>
+<tr><td>Payment details</td><td>To take the payment</td><td>The contract</td><td>Kept by the payment company. We never see your card</td></tr>
+<tr><td>Technical data such as your IP address</td><td>To run and protect the service</td><td>Our legitimate interest in security</td><td>Kept by the hosting companies under their own rules</td></tr></table></div>
+<p>Your platform's file can contain your name and account number. We do not need them and do not store them. You may delete them before you upload.</p>
+<h2><span class="num">3</span>Cookies and tracking</h2>
+<p>The website sets no advertising cookies and has no visitor tracking script. It remembers in your browser that you accepted the notice before the app. The app needs technical cookies to work.</p>
+<h2><span class="num">4</span>Who else handles it</h2>
+<p>The website runs on Netlify, the app on Streamlit Community Cloud and the database on Supabase. Payments go through the company named at the checkout, which is responsible for its own processing. We do not sell data and do not share it with advertisers or trading firms.</p>
+<h2><span class="num">5</span>Transfers to other countries</h2>
+<p>These companies may process data outside T&uuml;rkiye and outside the EU and UK, including in the United States, where the law may protect your data less. Your file goes to such a server only when you upload it yourself and only because the report cannot be made without it. That transfer is needed to do what you asked for. If you do not want it, please do not upload a file. You can still use the calculators on the website, which work inside your browser.</p>
+<h2><span class="num">6</span>No decisions about you</h2>
+<p>The report is a calculation that you ordered. We make no automated decision that has a legal effect on you.</p>
+<h2><span class="num">7</span>Your rights</h2>
+<p>You can ask whether we hold data about you, get a copy, have it corrected or deleted, object to its use, limit it, and take back a consent at any time. Write to <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>. We answer within 30 days and it is free.</p>
+<p>You can also complain to an authority: in T&uuml;rkiye the Personal Data Protection Authority (KVKK), in the EU or UK the authority where you live.</p>
+<h2><span class="num">8</span>Security and children</h2>
+<p>Connections are encrypted and only we can open the database. No system is perfectly safe. If a breach puts you at risk, we tell you and the authority as the law requires. Candor is not for anyone under 18.</p>
 
   <a class="back" href="index.html">&larr; Back to Candor</a>
   <div class="footer">

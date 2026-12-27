@@ -356,18 +356,15 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
                                     ("recent", "Last third"))], [58 * mm] * 3)
         doc.p(escape(sh.get("edge_label", "")))
 
-    kel = r.get("kelly") or {}
-    if kel.get("headline"):
-        doc.h("Position size against your edge")
-        doc.p(escape(kel["headline"]))
-        doc.p(escape(kel["detail"]))
-        doc.note("An estimate from your own win rate and average win and loss. Not a size "
-                 "recommendation.")
-
     dr = r.get("danger_rules") or {}
     if dr.get("rules"):
         doc.h("Worth remembering")
         doc.bullets([escape(x) for x in dr["rules"]])
+
+    if not public:
+        doc.h("Changed your mind?")
+        doc.p("Write to support@candorrealitycheck.com within 14 days of buying, with the report ID "
+              "above. You get your money back and do not have to give a reason.")
 
     doc.h("Tell us how it ended")
     doc.p(f"When your challenge is over, submit the real result with report ID "

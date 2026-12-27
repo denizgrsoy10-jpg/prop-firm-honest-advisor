@@ -48,7 +48,7 @@ def render_outcome(report_id_default=""):
     if email:
         payload["email"] = email.strip()
     consent = st.checkbox("Allow Candor to use this outcome anonymously to publish "
-                          "calibration stats.", value=True)
+                          "calibration stats.", value=False)
     payload["consent_to_anonymous_use"] = bool(consent)
 
     if st.button("Submit outcome", type="primary"):

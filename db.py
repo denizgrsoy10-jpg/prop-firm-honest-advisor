@@ -88,6 +88,17 @@ class SupabaseStore:
             return 0
 
 
+    def delete_before(self, table, column, iso):
+        """Delete the rows of `table` whose `column` is older than `iso`."""
+        url = f"{self.url}/rest/v1/{table}?" + urllib.parse.urlencode({column: f"lt.{iso}"})
+        req = urllib.request.Request(url, headers=self._headers("return=minimal"), method="DELETE")
+        try:
+            with urllib.request.urlopen(req, timeout=12) as r:
+                return r.status in (200, 204)
+        except Exception:
+            return False
+
+
 class LocalStore:
     backend = "local"
 
@@ -139,6 +150,14 @@ class LocalStore:
 
     def count(self, table, filters=None):
         return len(self.select(table, filters))
+
+    def delete_before(self, table, column, iso):
+        rows = self._all(table)
+        keep = [r for r in rows if not r.get(column) or str(r[column]) >= iso]
+        if len(keep) != len(rows):
+            with open(self._path(table), "w", encoding="utf-8") as fh:
+                fh.writelines(json.dumps(r) + "\n" for r in keep)
+        return True
 
 
 _STORE = None
