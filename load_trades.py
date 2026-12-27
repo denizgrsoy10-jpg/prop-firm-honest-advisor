@@ -14,7 +14,8 @@ What it does with it:
     are used as the account's starting balance.
   - Only the date, type and money columns are read. Names and account numbers in
     the file are never looked at, and the file is not saved.
-  - If the file cannot be read, it says so instead of guessing.
+  - If the file cannot be read, it says so instead of guessing. If the report states a
+    total that is not ours, it stops.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ UNREADABLE = ("We could not read this file. Upload the history report from MT4 o
 class _Tables(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.rows, self._row, self._cell, self._span = [], None, None, 1
+        self.rows, self._row, self._cell, self._span, self._hidden = [], None, None, 1, False
 
     def handle_starttag(self, tag, attrs):
         if tag == "tr":
@@ -60,8 +61,13 @@ class _Tables(HTMLParser):
         elif tag in ("td", "th") and self._row is not None:
             self._close_cell()
             self._cell = []
+            a = dict(attrs)
+            # MT5 writes a hidden comment cell into every trade row. Counting it would
+            # move the money columns: a price would be read as the profit.
+            self._hidden = ("hidden" in (a.get("class") or "").lower().split() or "hidden" in a
+                            or "display:none" in (a.get("style") or "").replace(" ", "").lower())
             try:
-                self._span = max(1, min(40, int(dict(attrs).get("colspan") or 1)))
+                self._span = max(1, min(40, int(a.get("colspan") or 1)))
             except ValueError:
                 self._span = 1
 
@@ -78,7 +84,8 @@ class _Tables(HTMLParser):
     def _close_cell(self):
         if self._cell is not None:
             # keep the text in the last spanned column, where MT5 puts money values
-            self._row += [""] * (self._span - 1) + ["".join(self._cell).strip()]
+            if not self._hidden:
+                self._row += [""] * (self._span - 1) + ["".join(self._cell).strip()]
             self._cell = None
 
     def _close_row(self):
@@ -187,11 +194,28 @@ def _day(cell: str, day_first: bool):
 
 
 # ------------------------------------------------------------------------ parsing
+def _mt5_positions(norm):
+    """MT5 writes its report in the platform's language, but the Positions table always
+    has the same shape: ... Type, Volume, Price, S / L, T / P, Time, Price, Commission,
+    Swap, Profit. Give those columns the English names the reader knows."""
+    if "s / l" not in norm or "t / p" not in norm or _find(norm, PROFIT) is not None:
+        return norm
+    sl, tp = norm.index("s / l"), norm.index("t / p")
+    after = [i for i in range(tp + 1, len(norm)) if norm[i]]
+    if tp != sl + 1 or sl < 3 or len(after) != 5:        # Orders and Open Positions differ
+        return norm
+    out = list(norm)
+    out[sl - 3] = "type"
+    for i, name in zip(after, ("time", "price", "commission", "swap", "profit")):
+        out[i] = name
+    return out
+
+
 def _tables(rows):
     """Yield (header, body) for every table in the file that has a profit column."""
     current = None
     for raw in rows:
-        norm = [_norm(c) for c in raw]
+        norm = _mt5_positions([_norm(c) for c in raw])
         filled = [c for c in norm if c]
         is_header = (_find(norm, PROFIT) is not None and len(filled) >= 1
                      and not any(re.fullmatch(r"[-(]?\d[\d\s.,]*\)?", c) for c in filled))
@@ -231,7 +255,8 @@ def _read_table(header, body):
         sign[i] = -1.0 if any(x > 0 for x in v) and not any(x < 0 for x in v) \
             and header[i] != "swap" else 1.0
 
-    trades, deposits = [], []
+    way = header.index("direction") if "direction" in header and "deal" in header else None
+    trades, deposits, opening = [], [], 0.0
     for r in body:
         x = _number(cell(r, pc), comma)
         if x is None:
@@ -243,10 +268,35 @@ def _read_table(header, body):
                 deposits.append((day, x))
             continue
         cost = sum(sign[i] * (_number(cell(r, i), comma) or 0.0) for i in costs)
+        if way is not None and _norm(cell(r, way)) == "in":
+            opening += cost               # paid when the trade was opened: it belongs to its close
+            continue
+        cost, opening = cost + opening, 0.0
         trades.append((day, x + cost, cost))
     return {"trades": trades, "deposits": deposits, "dated": dc is not None,
             "unclear": unclear, "deals": "deal" in header,
             "entry": sum(1 for r in body if _norm(cell(r, tc)) in ("in",)) if tc is not None else 0}
+
+
+def _check_total(rows, trades):
+    """MT4 and MT5 reports state their own total. If ours is not the same, say so and
+    stop: a wrong history would give a wrong report that looks right."""
+    for raw in rows:
+        cells = [c for c in map(str, raw) if c.strip()]
+        for name, value in zip(cells, cells[1:]):
+            if _norm(name) not in ("total net profit", "beneficio neto"):
+                continue
+            stated = _number(value, False)
+            if stated is None:
+                return
+            ours, costs = sum(t[1] for t in trades), sum(abs(t[2]) for t in trades)
+            size = sum(abs(t[1]) for t in trades)
+            if abs(ours - stated) > 1 + costs + 0.005 * size:
+                raise TradeParseError(
+                    f"This report says its total is {stated:,.2f}, but we read {ours:,.2f}. We "
+                    "stopped here instead of giving you a wrong result. Please try the XLSX "
+                    "version of the report, or write to support@candorrealitycheck.com.")
+            return
 
 
 def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
@@ -281,8 +331,6 @@ def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
     deposits = [d for t, _ in found for d in t["deposits"]]
 
     trades = table["trades"]
-    if table["deals"]:                    # opening deals carry no result of their own
-        trades = [t for t in trades if t[1] - t[2] != 0.0] or trades
     warnings: list[str] = []
     is_mt = any("s / l" in h or "deal" in h or "ticket" in h or "position" in h
                 for _, h in found)
@@ -306,6 +354,7 @@ def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
                         "Add a close time column for a better result.")
         hint = "MT4/MT5 report" if is_mt else "generic CSV"
 
+    _check_total(rows, trades)
     costs = sum(c for _, _, c in trades)
     if abs(costs) >= 0.005:
         warnings.append(f"Commission, swap and fees are included ({costs:+,.2f} in total).")

@@ -107,3 +107,48 @@ def test_bad_files_say_so():
             daily(bad)
     with pytest.raises(TradeParseError):
         load_trades_csv(b"PK\x03\x04 not really a workbook")
+
+
+# ---- the way the platform itself writes HTML: a hidden comment cell in every trade row
+HEAD = ["Time", "Position", "Symbol", "Type", "Volume", "Price", "S / L", "T / P", "Time", "Price",
+        "Commission", "Swap", "Profit"]
+ES = ["Fecha/Hora", "Posición", "Símbolo", "Tipo", "Volumen", "Precio", "S / L", "T / P", "Fecha/Hora",
+      "Precio", "Comisión", "Swap", "Beneficio"]
+
+
+def mt5_html(head=HEAD, total="893.50", label="Total Net Profit:", title="Positions"):
+    def tr(cells, attrs=None):
+        return "<tr>" + "".join(f"<td{(attrs or {}).get(i, '')}>{c}</td>" for i, c in enumerate(cells)) + "</tr>"
+    row = {4: ' class="hidden" colspan="8"', 13: ' colspan="2"'}
+    return ("<!DOCTYPE html><html><body><table>" + tr([title], {0: ' colspan="14"'}) + tr(head, {12: ' colspan="2"'})
+            + tr(["2026.01.05 08:00:00", "1", "XAUUSD", "buy", "my comment", "1.00", "4500.10", "", "",
+                  "2026.01.05 10:00:00", "4512.10", "-5.00", "0.00", "1 200.50"], row)
+            + tr(["2026.01.05 11:00:00", "2", "XAUUSD", "sell", "", "1.00", "4510.00", "", "",
+                  "2026.01.07 10:00:00", "4513.00", "0.00", "-2.00", "-300.00"], row)
+            + tr([label, total, "Gross Profit:", "1 195.50"]) + "</table></body></html>")
+
+
+@pytest.mark.parametrize("enc", ["utf-8", "utf-16"])
+def test_mt5_html_hidden_cell_does_not_move_the_money(enc):
+    d, m = load_trades_csv(mt5_html().encode(enc))
+    assert d == [1195.5, -302.0] and m["n_trades"] == 2
+
+
+def test_mt5_html_in_another_language():
+    d, m = load_trades_csv(mt5_html(ES, label="Beneficio Neto:", title="Posiciones").encode("utf-16"))
+    assert d == [1195.5, -302.0] and m["n_trades"] == 2
+
+
+def test_a_report_that_states_another_total_is_refused():
+    with pytest.raises(TradeParseError, match="stopped here"):
+        load_trades_csv(mt5_html(total="-50.84").encode("utf-8"))
+
+
+def test_deals_only_report_charges_the_opening_commission():
+    d, m = daily("Time,Deal,Symbol,Type,Direction,Volume,Price,Order,Commission,Swap,Profit,Balance\n"
+                 "2026.01.01 00:00:00,1,,balance,,,,,0.00,0.00,1000.00,1000.00\n"
+                 "2026.01.05 08:00:00,2,EURUSD,buy,in,1,1.1,1,-5.00,0.00,0.00,995.00\n"
+                 "2026.01.06 10:00:00,3,EURUSD,sell,out,1,1.2,2,-5.00,-1.00,100.00,1089.00\n"
+                 "2026.01.07 08:00:00,4,EURUSD,sell,in,1,1.1,3,-5.00,0.00,0.00,1084.00\n"
+                 "2026.01.07 10:00:00,5,EURUSD,buy,out,1,1.2,4,-5.00,0.00,0.00,1079.00\n")
+    assert d == [89.0, -10.0] and m["n_trades"] == 2 and m["start_balance"] == 1000
