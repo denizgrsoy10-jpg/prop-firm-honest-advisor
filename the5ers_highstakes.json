@@ -60,5 +60,22 @@
   "profitable_day_pct": 0.5,
   "fee_period": "once",
   "source_url": "https://the5ers.com/high-stakes/",
-  "public_label": "Two-step, 10% then 5%, profitable-day rule"
+  "public_label": "Two-step, 10% then 5%, profitable-day rule",
+  "payout": {
+    "wait_days": 14,
+    "split_pct": 80,
+    "by_size": {
+      "50000": {
+        "min_profit": 300,
+        "cap": 3000
+      },
+      "100000": {
+        "min_profit": 500,
+        "cap": 4000
+      }
+    },
+    "source_url": "https://the5ers.com/faqs/payout-policy-and-hub-credit-in-the-high-stakes-program/",
+    "rule": "Every two weeks, from a minimum profit and up to a cap that depend on the account size. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

@@ -54,5 +54,13 @@
   "funded_consistency_pct": 40.0,
   "fee_period": "once",
   "source_url": "https://e8markets.com/e8-one",
-  "public_label": "One-step, 9%, 6% trailing floor"
+  "public_label": "One-step, 9%, 6% trailing floor",
+  "payout": {
+    "split_pct": 80,
+    "best_day_pct": 40,
+    "min_profit_pct": 2,
+    "source_url": "https://help.e8markets.com/en/articles/9448349-what-is-payout-on-demand",
+    "rule": "Any time, once profit is above half the daily limit (2% of the account) and no day is more than 40% of it. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

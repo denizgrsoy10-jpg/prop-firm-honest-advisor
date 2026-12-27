@@ -9,7 +9,7 @@ synthesised; reads return whatever is really there.
 from __future__ import annotations
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import db
 
@@ -26,6 +26,28 @@ def make_report_id() -> str:
 def confidence_from(meta: dict) -> str:
     from insights import confidence_label
     return confidence_label(int((meta or {}).get("n_days", 0) or 0))
+
+# The two boxes a person ticks. The text that was ticked is stored with the record.
+UPLOAD_CONSENT = (
+    "I understand this is a statistical simulation, not financial, investment or trading advice. "
+    "My file is read on a server that may be outside my country, only to make this report.")
+PAY_CONSENT = (
+    "Open my report right after payment. I agree that my legal right of withdrawal ends when it "
+    "opens. Candor's own 14-day money-back promise still applies. No outcome is guaranteed.")
+
+# How long a record is kept, in days. The privacy notice says the same (test_legal.py checks).
+RETENTION = {"reports": ("created_at", 730), "leads": ("created_at", 730),
+             "watchtower_waitlist": ("created_at", 730), "outcomes": ("submitted_at", 730),
+             "signal_scans": ("created_at", 730), "admin_events": ("created_at", 730),
+             "legal_acceptances": ("created_at", 1095)}
+
+
+def delete_expired() -> None:
+    """Remove every record that is past its time. Runs once a day from app.py."""
+    now = datetime.now(timezone.utc)
+    for table, (column, days) in RETENTION.items():
+        db.get_store().delete_before(table, column, (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
 
 def valid_email(email: str) -> bool:
     email = (email or "").strip()
@@ -144,10 +166,10 @@ def log_legal_acceptance(*, source: str,
                         consent_text: str,
                         report_id: str | None = None,
                         email: str | None = None,
-                        gate_version: str = "2026-06-07",
-                        terms_version: str = "0.1-draft",
-                        privacy_version: str = "0.1-draft",
-                        risk_disclaimer_version: str = "0.1-draft",
+                        gate_version: str = "2026-12-27",
+                        terms_version: str = "1.0",
+                        privacy_version: str = "1.0",
+                        risk_disclaimer_version: str = "1.0",
                         accepted_advice_disclaimer: bool = True,
                         accepted_terms: bool = True,
                         acknowledged_privacy_notice: bool = True,

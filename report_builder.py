@@ -21,9 +21,8 @@ import insights
 import sequence_risk
 import rule_interaction
 import regime_analysis
-import kelly
 import leverage_map as leverage_map_mod
-import funded_survival as funded_survival_mod
+import payout as payout_mod
 import consistency_risk as consistency_risk_mod
 import robustness as robustness_mod
 
@@ -248,9 +247,6 @@ def build_full_report(preview, daily_pnls, report_id=None):
     # --- Cross-firm leverage map (needs the full firm list from results) ------
     _leverage = leverage_map_mod.leverage_map(results)
 
-    # --- Kelly sizing layer (trader-level edge & growth-optimal fraction) -----
-    _kelly = kelly.kelly_analysis(daily_pnls)
-
     # --- How sharp the range is, and what would sharpen it -------------------
     _n_days = preview["data"].get("n_days") or len(daily_pnls)
     _range = {
@@ -279,12 +275,8 @@ def build_full_report(preview, daily_pnls, report_id=None):
     _seq = sequence_risk.sequence_risk(daily_pnls, best.firm, phase_index=0)
     _streak = sequence_risk.streak_profile(daily_pnls)
 
-    # --- Funded survival layer (what happens AFTER the pass) ------------------
-    # Models the funded stage on the best-fit firm: survival curve over time +
-    # first-payout race. The funded account is a separate game with its own
-    # rules, so passing odds alone overstate the real expectation.
-    _funded = funded_survival_mod.best_funded_target(
-        results, {f["firm_name"]: f for f in firms}, daily_pnls)
+    # --- After the pass: the firm's own payout rules, first payout or loss ----
+    _payout = payout_mod.payout_report(results, daily_pnls)
 
     # --- Consistency cap layer (the "made money but still failed" trap) ------
     # Many firms cap how much of total profit a single day can represent.
@@ -334,20 +326,6 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "headline": _leverage.headline,
             "detail": _leverage.detail,
         } if _leverage else None),
-        "kelly": ({
-            "edge_grade": _kelly.edge_grade,
-            "win_rate": _kelly.win_rate,
-            "payoff_ratio": _kelly.payoff_ratio,
-            "kelly_fraction": _kelly.kelly_fraction,
-            "kelly_low": _kelly.kelly_low,
-            "kelly_high": _kelly.kelly_high,
-            "win_rate_low": _kelly.win_rate_low,
-            "win_rate_high": _kelly.win_rate_high,
-            "recommended_fraction_label": _kelly.recommended_fraction_label,
-            "headline": _kelly.headline,
-            "detail": _kelly.detail,
-            "sizing_note": _kelly.sizing_note,
-        } if _kelly else None),
         "range": _range,
         "regime": _regime,
         "rule_interaction": ({
@@ -368,24 +346,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "label": _seq.label,
             "streak": _streak,
         } if _seq else {"streak": _streak, "label": None}),
-        "funded_survival": ({
-            "firm": _funded.firm,
-            "account_size": _funded.account_size,
-            "dd_pct": _funded.dd_pct,
-            "dd_is_trailing": _funded.dd_is_trailing,
-            "horizons": _funded.horizons,
-            "survival_rates": _funded.survival_rates,
-            "median_days_survived": _funded.median_days_survived,
-            "payout_threshold": _funded.payout_threshold,
-            "profit_split": _funded.profit_split,
-            "min_days": _funded.min_days,
-            "reach_payout_rate": _funded.reach_payout_rate,
-            "blow_before_payout_rate": _funded.blow_before_payout_rate,
-            "avg_first_payout": _funded.avg_first_payout,
-            "headline": _funded.headline,
-            "detail": _funded.detail,
-            "label": _funded.label,
-        } if _funded and _funded.available else None),
+        "payout": _payout,
         "consistency_risk": ({
             "firm": _consistency.firm,
             "cap_pct": _consistency.cap_pct,

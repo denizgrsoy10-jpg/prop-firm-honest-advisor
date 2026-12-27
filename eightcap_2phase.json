@@ -58,5 +58,16 @@
   "daily_profit_cap_pct_of_target": 50.0,
   "fee_period": "once",
   "source_url": "https://challenges.eightcap.com/",
-  "public_label": "Two-step, 9% then 5%, daily profit cap"
+  "public_label": "Two-step, 9% then 5%, daily profit cap",
+  "payout": {
+    "wait_days": 14,
+    "split_pct": 80,
+    "min_days": 5,
+    "best_day_pct": 50,
+    "best_day_effect": "exclude",
+    "min_payout": 100,
+    "source_url": "https://challenges.eightcap.com/faq/payouts/",
+    "rule": "After 14 days and five trading days. Whatever one day made above half of the request is left out. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

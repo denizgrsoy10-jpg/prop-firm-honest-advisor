@@ -1,0 +1,26 @@
+# The app on a server that never sleeps (Render). Nothing runs and nothing is charged
+# until someone opens a Render account and creates a Blueprint from this file.
+# Field names and plan ids: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: candor-app
+    runtime: python
+    region: frankfurt
+    plan: 0.5c-512mb            # the app measured about 200 MB
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    healthCheckPath: /_stcore/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: PAYMENT_MODE       # stays "mock" until payments are connected on purpose
+        value: mock
+      - key: SUPABASE_ENABLED
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

@@ -31,3 +31,4 @@ def test_sample_to_full_report(mode, monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     if mode == "prop_firm":
         assert "FTMO" in page and "Earn2Trade" not in page
+        assert "does it pay you?" in page and "Best odds of being paid" in page

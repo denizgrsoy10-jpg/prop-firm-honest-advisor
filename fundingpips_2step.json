@@ -56,5 +56,13 @@
   "size_tiers_verified": false,
   "fee_period": "once",
   "source_url": "https://fundingpips.com/2-step-standard",
-  "public_label": "Two-step, 8% then 5%, three-day minimum"
+  "public_label": "Two-step, 8% then 5%, three-day minimum",
+  "payout": {
+    "wait_days": 14,
+    "split_pct": 80,
+    "min_profit_pct": 1,
+    "source_url": "https://fundingpips.com/blog/fundingpips-vs-breakout-profit-split",
+    "rule": "The two-week option: every 14 days, with at least 1% of the account in profit. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

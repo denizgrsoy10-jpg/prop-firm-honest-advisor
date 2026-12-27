@@ -23,6 +23,24 @@ cannot hide behind eight fresh ones. The website never says a person checked the
 
 Fees that could not be confirmed carry `fee_estimated: true` and are shown with "(est.)".
 
+## Payout rules (the `payout` part of each file)
+
+Read on 27 December 2026. One payout option per firm: the standard one a trader gets without add-ons.
+
+| Rule set | What is simulated for the first payout | Open question |
+|---|---|---|
+| FTMO 2-Step | 14 days after the first trade, any profit, 80% | |
+| FTMO 1-Step | 14 days, best day at most half of total profit, 90% | The older rule (orders before 12 Oct 2026) counted winning days only |
+| FundedNext Stellar 2-Step | 21 days, 80% | The 3-day and on-demand options are not modelled |
+| The5ers New High Stakes | 14 days, minimum profit and cap by size, 80% | Read for 50K and 100K only. Other sizes get no answer. The cap is taken before the split |
+| Eightcap Two Phase | 14 days, 5 trading days, one day fills at most half of the request, 80%, at least $100 | The rules do not say outright that the rest of a big day is only left out; their home page says so for another product |
+| FundingPips 2 Step Standard | 14 days, at least 1% profit, 80% | Weekly (60%) and on-demand (100%) are not modelled |
+| E8 One, 6% drawdown | Profit from 2% of the account, best day at most 40%, 80% | The split is from the product page, not the payout article |
+| Topstep Express Funded, Standard | 5 days of $150 or more, half the balance up to a cap by size, 90% | |
+| Apex end-of-day | 5 days above a minimum by size, best day under half, safety net stays in, cap by size, 100% | |
+
+A size missing from `by_size` gives no answer. Never fill it in with a typical value.
+
 ## What changed on that day
 
 - Apex: drawdown is 2,000 on a 50K account, not 2,500. The daily limit pauses the day and does not fail the evaluation. 30 calendar days.

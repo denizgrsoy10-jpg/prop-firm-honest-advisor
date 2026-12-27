@@ -163,7 +163,7 @@
   whenSeen(pages, .35, () => pages.classList.add("open"));
 
   /* ---- 6. The legal notice, once per browser, before the app opens ---- */
-  var KEY = "candor_gate_accept", VERSION = "2026-06-07", gate = $("legalGate"), next = "";
+  var KEY = "candor_gate_accept", VERSION = "2026-12-27", gate = $("legalGate"), next = "";
   function accepted() { try { return JSON.parse(localStorage.getItem(KEY) || "{}").v === VERSION; } catch (e) { return false; } }
   if (gate && gate.showModal) {
     var boxes = [$("gateAdvice"), $("gateTerms"), $("gatePrivacy")], enter = $("gateEnter");

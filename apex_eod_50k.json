@@ -56,5 +56,38 @@
   "funded_consistency_pct": 50.0,
   "fee_period": "once",
   "source_url": "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-evaluations/",
-  "public_label": "Futures, 6%, 30 days, 4% trailing floor"
+  "public_label": "Futures, 6%, 30 days, 4% trailing floor",
+  "payout": {
+    "split_pct": 100,
+    "qualifying_days": 5,
+    "best_day_pct": 50,
+    "best_day_strict": true,
+    "min_payout": 500,
+    "floor_stops_at": 100,
+    "by_size": {
+      "25000": {
+        "qualifying_min": 100,
+        "keep": 1100,
+        "cap": 1000
+      },
+      "50000": {
+        "qualifying_min": 250,
+        "keep": 2100,
+        "cap": 1500
+      },
+      "100000": {
+        "qualifying_min": 300,
+        "keep": 3100,
+        "cap": 2000
+      },
+      "150000": {
+        "qualifying_min": 350,
+        "keep": 4100,
+        "cap": 2500
+      }
+    },
+    "source_url": "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-payouts/",
+    "rule": "After five days above a minimum, with the best day under half the profit and a safety net left in the account. The first payout is capped by account size. All of it is yours.",
+    "read_on": "2026-12-27"
+  }
 }

@@ -45,5 +45,26 @@
   "consistency_effect": "extend",
   "fee_period": "month",
   "source_url": "https://help.topstep.com/en/articles/8284197-trading-combine-parameters",
-  "public_label": "Futures, 6%, floor locks at the start"
+  "public_label": "Futures, 6%, floor locks at the start",
+  "payout": {
+    "split_pct": 90,
+    "qualifying_days": 5,
+    "qualifying_min": 150,
+    "request_pct": 50,
+    "min_payout": 125,
+    "by_size": {
+      "50000": {
+        "cap": 2000
+      },
+      "100000": {
+        "cap": 3000
+      },
+      "150000": {
+        "cap": 5000
+      }
+    },
+    "source_url": "https://help.topstep.com/en/articles/8284233-topstep-payout-policy",
+    "rule": "After five days of $150 or more. You can ask for half the balance, up to a cap that depends on the account size. 90% is yours.",
+    "read_on": "2026-12-27"
+  }
 }
