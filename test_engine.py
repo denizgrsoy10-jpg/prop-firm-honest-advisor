@@ -128,6 +128,11 @@ def test_reports_build_and_the_public_one_names_no_firm(sample):
     full = build_full_report(build_preview(days, AT50, meta), days, report_id="CND-T")
     for r in full["firm_rows"]:
         assert abs(sum(r["outcomes"].values()) - 1) < 0.01, r["firm"]
+    # one question, one number: every table repeats the headline figure
+    head = full["best_pass_prob"]
+    assert full["robustness"]["full_pass"] == head
+    assert full["what_if"]["rows"][0]["pass_prob"] == head
+    assert full["edge_fade"]["rows"][0]["pass_prob"] == head
     assert build_pdf(full)[:4] == b"%PDF"
     pdf = build_pdf(full, public=True)
     path = os.path.join(HERE, ".candor_data", "t.pdf")

@@ -70,6 +70,7 @@ def robustness_report(
     *,
     trials: int = 2500,
     seed: int = 17,
+    full_pass: float | None = None,
 ) -> Robustness:
     """Build an out-of-sample validation result for one firm.
 
@@ -77,6 +78,9 @@ def robustness_report(
     odds on the first half, tests on the second, and reports how well the two
     agree. A small gap means the headline odds are trustworthy; a large gap
     means the single number is masking a regime split.
+
+    `full_pass` is the full-history figure the report already shows. Passing it
+    in keeps one number for one question instead of two that differ by noise.
     """
     name = firm.get("firm_name", "This firm")
     n = len(daily_pnls)
@@ -95,7 +99,8 @@ def robustness_report(
 
     train_pass = _pass_rate(first_half, firm, trials, seed)
     test_pass = _pass_rate(second_half, firm, trials, seed + 1)
-    full_pass = _pass_rate(daily_pnls, firm, trials, seed + 2)
+    if full_pass is None:
+        full_pass = _pass_rate(daily_pnls, firm, trials, seed + 2)
 
     if train_pass is None or test_pass is None:
         return Robustness(
@@ -178,5 +183,6 @@ def best_robustness(results, daily_pnls: List[float]):
     top = results[0]
     firm = getattr(top, "firm", None)
     if isinstance(firm, dict):
-        return robustness_report(firm, daily_pnls)
+        return robustness_report(firm, daily_pnls,
+                                 full_pass=getattr(top, "pass_prob", None))
     return None

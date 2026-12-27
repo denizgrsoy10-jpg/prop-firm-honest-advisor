@@ -234,6 +234,11 @@ def build_full_report(preview, daily_pnls, report_id=None):
     best = results[0]
     whatif = what_if_table(daily_pnls, best.firm)
     edge_fade = edge_fade_table(daily_pnls, best.firm)
+    # The unchanged history is the same question as the headline, so it gets the
+    # same answer rather than a second estimate that differs by a point.
+    for row in whatif + edge_fade:
+        if row.get("risk_pct") == 100 or row.get("edge_pct") == 100:
+            row["pass_prob"] = best.pass_prob
     firms = [r.firm for r in results]
 
     # --- Wave 1 insight modules (all honest diagnostics, never advice) -------
