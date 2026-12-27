@@ -1,113 +1,328 @@
 """
 load_trades.py
 --------------
-Parses a broker CSV into a list of daily net P/L values.
+Turns a trade history file into a list of daily net P/L values.
 
-Supported (V1):
-  - MT4 / MT5 history exports (looks for profit + close-time columns)
-  - Generic CSV with a 'profit'/'pnl' column and optional date column
+Reads:
+  - MT5 history report as saved by the platform (.xlsx or .html) or turned into CSV
+  - MT4 account history report (.htm / .html) or turned into CSV
+  - any CSV with a profit column: comma, semicolon or tab, 1,234.56 or 1.234,56
 
-Design choices:
-  - We do NOT persist the file. Parsing happens in memory.
-  - Account number / name-like columns are dropped before anything else.
-  - If we cannot parse it, we say so plainly instead of guessing.
+What it does with it:
+  - Profit is taken after commission, swap and fees when those columns exist.
+  - Deposits, withdrawals and cancelled orders are not trades. The first deposits
+    are used as the account's starting balance.
+  - Only the date, type and money columns are read. Names and account numbers in
+    the file are never looked at, and the file is not saved.
+  - If the file cannot be read, it says so instead of guessing.
 """
 
 from __future__ import annotations
+import csv
 import io
-import pandas as pd
+import re
+from collections import defaultdict
+from datetime import datetime
+from html.parser import HTMLParser
 
-PROFIT_COLS = ["profit", "pnl", "p/l", "net", "netprofit", "net_profit", "result"]
-DATE_COLS = ["close time", "close_time", "closetime", "date", "time", "closed",
-             "close date", "open time"]
-SENSITIVE_COLS = ["account", "account_number", "accountnumber", "login", "name",
-                  "client", "email", "phone"]
+PROFIT = ["net profit", "net p&l", "net p/l", "net pnl", "netprofit", "net_profit",
+          "profit", "p/l", "p&l", "pnl", "pl", "realized pnl", "realized p&l",
+          "realised pnl", "profit/loss", "profit & loss", "gain", "result", "net"]
+CLOSE = ["close time", "close_time", "closetime", "close date", "closing time", "exit time",
+         "exit date", "closed", "closed at", "date closed", "time", "date", "datetime",
+         "trade date", "day", "open time", "entry time"]
+COSTS = ["commission", "commissions", "swap", "fee", "fees", "taxes"]
+TYPE = ["type", "side", "direction", "action"]
+NOT_TRADES = {"balance", "credit", "deposit", "withdrawal", "correction", "bonus", "charge",
+              "commission", "interest", "dividend", "buy limit", "sell limit", "buy stop",
+              "sell stop", "buy stop limit", "sell stop limit"}
+MAX_BYTES = 25_000_000
 
 
 class TradeParseError(Exception):
     """Raised when a file cannot be parsed. Message is user-safe."""
 
 
-def _find_col(columns, candidates):
-    low = {c.lower().strip(): c for c in columns}
-    for cand in candidates:
-        if cand in low:
-            return low[cand]
-    # loose contains-match
-    for cand in candidates:
-        for lc, orig in low.items():
-            if cand in lc:
-                return orig
+UNREADABLE = ("We could not read this file. Upload the history report from MT4 or MT5 "
+              "(XLSX or HTML), or a CSV with one row per trade.")
+
+
+# ------------------------------------------------------------------ file -> rows
+class _Tables(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows, self._row, self._cell, self._span = [], None, None, 1
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._close_row()
+            self._row = []
+        elif tag in ("td", "th") and self._row is not None:
+            self._close_cell()
+            self._cell = []
+            try:
+                self._span = max(1, min(40, int(dict(attrs).get("colspan") or 1)))
+            except ValueError:
+                self._span = 1
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self._close_cell()
+        elif tag in ("tr", "table"):
+            self._close_row()
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+    def _close_cell(self):
+        if self._cell is not None:
+            # keep the text in the last spanned column, where MT5 puts money values
+            self._row += [""] * (self._span - 1) + ["".join(self._cell).strip()]
+            self._cell = None
+
+    def _close_row(self):
+        self._close_cell()
+        if self._row:
+            self.rows.append(self._row)
+        self._row = None
+
+
+def _decode(data: bytes) -> str:
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
+    if data[1:2] == b"\x00":
+        return data.decode("utf-16-le", errors="replace")
+    for enc in ("utf-8-sig", "cp1252"):
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1")
+
+
+def _rows(data: bytes) -> list[list[str]]:
+    if data[:2] == b"PK":
+        try:
+            from openpyxl import load_workbook
+            ws = load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0]
+            out = []
+            for r in ws.iter_rows(values_only=True):
+                out.append([c.isoformat(sep=" ") if isinstance(c, datetime)
+                            else "" if c is None else str(c) for c in r])
+            return out
+        except Exception:
+            raise TradeParseError(UNREADABLE)
+    text = _decode(data)
+    head = text[:4000].lower()
+    if "<html" in head or "<table" in head or "<!doctype" in head:
+        p = _Tables()
+        p.feed(text)
+        p.close()
+        return p.rows
+    lines = [ln for ln in text.splitlines() if ln.strip()][:60]
+    if not lines:
+        raise TradeParseError("This file is empty.")
+    sep = max(",;\t|", key=lambda s: sorted(ln.count(s) for ln in lines)[len(lines) // 2]
+              + 0.01 * max(ln.count(s) for ln in lines))
+    return [r for r in csv.reader(io.StringIO(text), delimiter=sep)]
+
+
+# -------------------------------------------------------------------- cell values
+def _norm(cell: str) -> str:
+    return re.sub(r"\s+", " ", str(cell).replace("\xa0", " ")).strip().strip(":").lower()
+
+
+def _find(header: list[str], names: list[str]) -> int | None:
+    for n in names:
+        hits = [i for i, h in enumerate(header) if h == n]
+        if hits:
+            return hits[-1]          # MT reports repeat "Time": the last one is the close
+    for n in ("profit", "p&l", "pnl", "p/l") if names is PROFIT else ():
+        for i, h in enumerate(header):   # "Profit (USD)", "Realized PnL $"
+            if n in h and "take" not in h and "factor" not in h:
+                return i
     return None
+
+
+def _decimal_comma(cells: list[str]) -> bool:
+    comma = sum(bool(re.search(r",\d{1,2}$", c)) for c in cells)
+    point = sum(bool(re.search(r"\.\d{1,2}$", c)) for c in cells)
+    return comma > point
+
+
+def _number(cell: str, comma: bool) -> float | None:
+    s = re.sub(r"[\s\xa0'’$€£]", "", str(cell)).replace("−", "-")
+    if s.startswith("(") and s.endswith(")"):
+        s = "-" + s[1:-1]
+    s = s.replace(".", "").replace(",", ".") if comma else s.replace(",", "")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def _day(cell: str, day_first: bool):
+    s = str(cell).strip().replace("T", " ")
+    m = re.match(r"(\d{4})[./-](\d{1,2})[./-](\d{1,2})", s)
+    if m:
+        y, a, b = map(int, m.groups())
+    else:
+        m = re.match(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})", s)
+        if m:
+            p, q, y = map(int, m.groups())
+            y += 2000 if y < 100 else 0
+            a, b = (q, p) if day_first else (p, q)
+        else:
+            for fmt in ("%b %d, %Y", "%d %b %Y", "%B %d, %Y"):
+                try:
+                    return datetime.strptime(" ".join(s.split()[:3]), fmt).date()
+                except ValueError:
+                    continue
+            return None
+    try:
+        return datetime(y, a, b).date()
+    except ValueError:
+        return None
+
+
+# ------------------------------------------------------------------------ parsing
+def _tables(rows):
+    """Yield (header, body) for every table in the file that has a profit column."""
+    current = None
+    for raw in rows:
+        norm = [_norm(c) for c in raw]
+        filled = [c for c in norm if c]
+        is_header = (_find(norm, PROFIT) is not None and len(filled) >= 1
+                     and not any(re.fullmatch(r"[-(]?\d[\d\s.,]*\)?", c) for c in filled))
+        if is_header:
+            if current:
+                yield current
+            current = (norm, [])
+        elif current is not None:
+            if len(filled) <= 1 and len(current[0]) > 2:     # section title or gap
+                if current[1]:
+                    yield current
+                    current = None
+                continue
+            current[1].append([str(c) for c in raw])
+    if current:
+        yield current
+
+
+def _read_table(header, body):
+    pc, dc, tc = _find(header, PROFIT), _find(header, CLOSE), _find(header, TYPE)
+    net = header[pc].startswith("net")
+    costs = [] if net else [i for i, h in enumerate(header) if h in COSTS]
+
+    def cell(r, i):
+        return r[i].strip() if i is not None and i < len(r) else ""
+
+    comma = _decimal_comma([cell(r, pc) for r in body])
+    first = [re.match(r"(\d{1,2})[./-](\d{1,2})[./-]\d{2,4}", cell(r, dc)) for r in body]
+    day_first = any(m and int(m.group(1)) > 12 for m in first)
+    unclear = (any(first) and not day_first
+               and not any(m and int(m.group(2)) > 12 for m in first))
+
+    # A cost column with only positive numbers lists what was paid.
+    sign = {}
+    for i in costs:
+        v = [_number(cell(r, i), comma) or 0.0 for r in body]
+        sign[i] = -1.0 if any(x > 0 for x in v) and not any(x < 0 for x in v) \
+            and header[i] != "swap" else 1.0
+
+    trades, deposits = [], []
+    for r in body:
+        x = _number(cell(r, pc), comma)
+        if x is None:
+            continue
+        kind = _norm(cell(r, tc)) if tc is not None else ""
+        day = _day(cell(r, dc), day_first) if dc is not None else None
+        if kind in NOT_TRADES:
+            if kind in ("balance", "deposit") and x > 0:
+                deposits.append((day, x))
+            continue
+        cost = sum(sign[i] * (_number(cell(r, i), comma) or 0.0) for i in costs)
+        trades.append((day, x + cost, cost))
+    return {"trades": trades, "deposits": deposits, "dated": dc is not None,
+            "unclear": unclear, "deals": "deal" in header,
+            "entry": sum(1 for r in body if _norm(cell(r, tc)) in ("in",)) if tc is not None else 0}
 
 
 def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
     """
-    Returns (daily_pnls, meta).
-    meta = {n_trades, n_days, profitable_days, source_hint, warnings:[...]}
-    Raises TradeParseError with a friendly message if unparseable.
+    Returns (daily_pnls, meta). Raises TradeParseError with a friendly message.
+    meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings}
     """
-    warnings: list[str] = []
+    data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
+        else file_or_bytes.read()
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if len(data) > MAX_BYTES:
+        raise TradeParseError("This file is larger than 25 MB. Export a shorter period.")
+
     try:
-        if isinstance(file_or_bytes, (bytes, bytearray)):
-            df = pd.read_csv(io.BytesIO(file_or_bytes))
-        else:
-            df = pd.read_csv(file_or_bytes)
+        rows = _rows(bytes(data))
+    except TradeParseError:
+        raise
     except Exception:
+        raise TradeParseError(UNREADABLE)
+    found = [(_read_table(h, b), h) for h, b in _tables(rows)]
+    if not found:
         raise TradeParseError(
-            "We could not parse this file. Export a standard CSV from your "
-            "platform (MT4/MT5 history or a generic CSV) and try again — or "
-            "send it for manual review.")
+            "We could not find a profit column in this file. It needs one row per trade "
+            "with a column called Profit or P/L.")
 
-    # privacy first: drop anything that looks identifying
-    drop = [c for c in df.columns if any(s in c.lower() for s in SENSITIVE_COLS)]
-    if drop:
-        df = df.drop(columns=drop)
-        warnings.append(f"Masked {len(drop)} identifying column(s) before processing.")
+    # An MT5 report holds the same trades twice (Positions and Deals): use Positions.
+    usable = [(t, h) for t, h in found if t["trades"]]
+    if not usable:
+        raise TradeParseError("We found a profit column but no closed trades under it.")
+    table, header = min(usable, key=lambda th: (th[0]["deals"], -len(th[0]["trades"])))
+    deposits = [d for t, _ in found for d in t["deposits"]]
 
-    profit_col = _find_col(df.columns, PROFIT_COLS)
-    if profit_col is None:
-        raise TradeParseError(
-            "We could not find a profit/P&L column in this file. Make sure your "
-            "export includes a per-trade profit column, or send it for manual review.")
+    trades = table["trades"]
+    if table["deals"]:                    # opening deals carry no result of their own
+        trades = [t for t in trades if t[1] - t[2] != 0.0] or trades
+    warnings: list[str] = []
+    is_mt = any("s / l" in h or "deal" in h or "ticket" in h or "position" in h
+                for _, h in found)
 
-    df[profit_col] = pd.to_numeric(df[profit_col], errors="coerce")
-    df = df.dropna(subset=[profit_col])
-    if len(df) == 0:
-        raise TradeParseError("No numeric trade results were found in this file.")
-
-    date_col = _find_col(df.columns, DATE_COLS)
-    source_hint = "generic CSV"
-    if date_col is not None:
-        parsed = pd.to_datetime(df[date_col], errors="coerce")
-        if parsed.notna().sum() >= max(2, int(0.5 * len(df))):
-            df["_day"] = parsed.dt.date
-            daily = df.groupby("_day")[profit_col].sum()
-            gaps = parsed.isna().sum()
-            if gaps:
-                warnings.append(f"{gaps} row(s) had unreadable dates and were grouped loosely.")
-            daily_pnls = [float(x) for x in daily.tolist()]
-            source_hint = "MT4/MT5 or dated CSV"
-            n_days = len(daily_pnls)
-        else:
-            daily_pnls = [float(x) for x in df[profit_col].tolist()]
-            n_days = len(daily_pnls)
-            warnings.append("Dates were unreadable — treated each trade as its own day.")
+    dated = [t for t in trades if t[0] is not None]
+    if table["dated"] and len(dated) >= max(2, 0.5 * len(trades)):
+        if len(dated) < len(trades):
+            warnings.append(f"{len(trades) - len(dated)} row(s) without a readable date were left out.")
+        trades = dated
+        by_day = defaultdict(float)
+        for day, x, _ in trades:
+            by_day[day] += x
+        daily = [by_day[d] for d in sorted(by_day)]
+        if table["unclear"]:
+            warnings.append("The dates could be month/day or day/month. We read them as "
+                            "month/day. Dates like 2026-01-31 avoid the question.")
+        hint = "MT4/MT5 or dated CSV"
     else:
-        daily_pnls = [float(x) for x in df[profit_col].tolist()]
-        n_days = len(daily_pnls)
-        warnings.append("No date column found — treated each trade as its own day.")
+        daily = [x for _, x, _ in trades]
+        warnings.append("No readable dates, so each trade was treated as its own day. "
+                        "Add a close time column for a better result.")
+        hint = "MT4/MT5 report" if is_mt else "generic CSV"
 
-    if n_days < 10:
-        warnings.append(
-            "Fewer than 10 trading days of data — the estimate will be rough. "
-            "More history means a sharper result.")
+    costs = sum(c for _, _, c in trades)
+    if abs(costs) >= 0.005:
+        warnings.append(f"Commission, swap and fees are included ({costs:+,.2f} in total).")
+    if len(daily) < 10:
+        warnings.append("Fewer than 10 trading days, so the result will be rough.")
 
-    meta = {
-        "n_trades": int(len(df)),
-        "n_days": int(n_days),
-        "profitable_days": int(sum(1 for p in daily_pnls if p > 0)),
-        "source_hint": source_hint,
+    start = None
+    if deposits:
+        t0 = min((d for d, *_ in trades if d is not None), default=None)
+        early = [x for d, x in deposits if t0 is None or d is None or d <= t0]
+        start = sum(early) or None
+
+    return [float(x) for x in daily], {
+        "n_trades": len(trades),
+        "n_days": len(daily),
+        "profitable_days": sum(1 for p in daily if p > 0),
+        "source_hint": hint,
+        "start_balance": start,
         "warnings": warnings,
     }
-    return daily_pnls, meta

@@ -69,11 +69,7 @@ def _band_for_ratio(r):
 
 
 def _confidence(n_days):
-    if n_days >= 60:
-        return "High"
-    if n_days >= 30:
-        return "Medium"
-    return "Limited"
+    return insights.confidence_label(n_days)
 
 
 # --- survival score ---------------------------------------------------------
@@ -239,36 +235,25 @@ def what_if_scenarios(daily_pnls, start_balance):
 # --- personal risk-control checklist ----------------------------------------
 
 def risk_control_checklist(killer_behav, dd_bands):
-    """Pattern-note style. No imperatives. No 'reduce X' or 'avoid Y'."""
+    """Only what was measured in this history. No imperatives."""
     items = []
     obs_band = dd_bands.get("observed_max_dd_band", "Medium")
-
     if obs_band in ("High", "Severe"):
-        items.append(
-            f"Pattern note: observed historical drawdown band is {obs_band}; "
-            "scenarios that scale per-trade risk down shift this band "
-            "downward in this sample.")
-
+        items.append(f"The deepest drop in this history falls in the {obs_band.lower()} band. The "
+                     "table of smaller positions shows where it would have been.")
     if killer_behav.get("available"):
         m = killer_behav["metrics"]
         if m.get("longest_loss_streak", 0) >= 4:
-            items.append(
-                "Pattern note: extended losing streaks detected "
-                f"({m['longest_loss_streak']} days). Weekly loss caps are "
-                "commonly used to manage exposure to this pattern.")
-        if str(m.get("concentration_label", "")).lower().startswith("high"):
-            items.append(
-                "Pattern note: profit is concentrated in a small number of "
-                "sessions; removing a single best day would materially shift "
-                "the equity curve in this sample.")
-        if str(m.get("drift_label", "")).lower() in ("high", "medium"):
-            items.append(
-                "Pattern note: per-trade risk drifts upward across the "
-                "sample.")
-
-    items.append(
-        "Re-run RealityCheck after ~30 more trades to refresh these "
-        "diagnostics.")
+            items.append(f"You had a run of {m['longest_loss_streak']} losing days. The account has "
+                         "to survive one of those.")
+        if str(m.get("concentration_label", "")).lower() == "high":
+            items.append("Much of your gain came from very few days. Without the best one, this "
+                         "history looks different.")
+        if str(m.get("drift_label", "")).lower() == "high":
+            items.append("Your daily swings were larger in the second half of this history than in "
+                         "the first.")
+    items.append("Run this again when you have more trading days. More history is the only thing "
+                 "that sharpens it.")
 
     # dedup + cap
     seen, final = set(), []

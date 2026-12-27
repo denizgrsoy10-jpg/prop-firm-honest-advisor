@@ -24,9 +24,8 @@ def make_report_id() -> str:
 
 
 def confidence_from(meta: dict) -> str:
-    n = (meta or {}).get("n_days", 0)
-    return "High" if n >= 30 else ("Medium" if n >= 15 else "Low")
-
+    from insights import confidence_label
+    return confidence_label(int((meta or {}).get("n_days", 0) or 0))
 
 def valid_email(email: str) -> bool:
     email = (email or "").strip()

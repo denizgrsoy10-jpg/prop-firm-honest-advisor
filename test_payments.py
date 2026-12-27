@@ -110,7 +110,7 @@ def _app(mode="prop_firm", **q):
 def _upload_demo(at):
     at.checkbox(key="oa_consent_upload" if at.session_state["mode"] == "own_account"
                 else "consent_upload").check().run()
-    [b for b in at.button if b.label == "Use demo data"][0].click().run()
+    [b for b in at.button if "invented sample" in b.label][0].click().run()
     assert not at.exception, at.exception
     return at
 
@@ -155,4 +155,4 @@ def test_demo_mode_still_works(ls, monkeypatch):
     at = _upload_demo(_app())
     assert not _open(at)
     at.checkbox(key="consent_payment").check().run()
-    assert _open(_press(at, "Unlock (demo — no charge)"))
+    assert _open(_press(at, "Open the full report (no charge)"))

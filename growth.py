@@ -304,7 +304,7 @@ def list_schedule(limit=200):
 # UTM Generator
 # ----------------------------------------------------------------------------
 
-BASE_URL = "https://prop-firm-honest-advisor-u4r6drscbs7qrdfk5jqmea.streamlit.app"
+BASE_URL = "https://candorrealitycheck.com"
 
 
 def make_utm(source, medium, campaign, content="") -> dict:

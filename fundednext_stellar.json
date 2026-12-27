@@ -3,7 +3,7 @@
   "firm_name": "FundedNext",
   "product": "Stellar 2-Step",
   "instrument_class": "cfd_forex",
-  "account_size": 100000,
+  "account_size": 50000,
   "currency": "USD",
   "phases": [
     {
@@ -18,44 +18,43 @@
   "daily_loss_limit_pct": 5.0,
   "max_drawdown_pct": 10.0,
   "drawdown_type": "static",
-  "min_trading_days": 0,
+  "min_trading_days": 5,
   "min_profitable_days": 0,
   "consistency_rule_pct": null,
   "news_rule": "allowed",
-  "fee": 549,
+  "fee": 300,
   "fee_currency": "USD",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified vs fundednext.com terms (Apr 2026) + reviews. Stellar 2-Step (CFD): targets 8%/5%, daily loss 5% of initial balance (expands with intraday profit, resets 00:00 server), max loss 10% of initial balance STATIC/balance-based. News trading allowed. FundedNext removed fixed minimum trading days on Stellar (set to 0) - verify current wording. Fee approximate for 100K (range ~USD60-1100 across sizes) - verify at checkout.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on help.fundednext.com 27 Dec 2026. Targets 8% then 5%, daily loss 5% and max loss 10% of the initial balance, at least 5 trading days per phase, no time limit, no best-day rule in the challenge. Fees rounded from the listed prices (299.99 for 50K).",
   "verification_status": "verified",
   "size_tiers": [
     {
-      "size": 5000,
-      "fee": 66
+      "size": 6000,
+      "fee": 60
     },
     {
-      "size": 10000,
-      "fee": 121
+      "size": 15000,
+      "fee": 120
     },
     {
       "size": 25000,
-      "fee": 231
+      "fee": 200
     },
     {
       "size": 50000,
-      "fee": 318
+      "fee": 300
     },
     {
       "size": 100000,
-      "fee": 549
+      "fee": 550
     },
     {
       "size": 200000,
-      "fee": 933
+      "fee": 1000
     }
   ],
-  "size_tiers_verified": false,
-  "size_tiers_note": "Only the 100K fee ($549) is verified. Other sizes ESTIMATED from typical CFD prop-firm price ratios (needs per-size verification at the firm's checkout).",
-  "needs_verification": [
-    "size_tiers: only 100K fee confirmed; other sizes estimated"
-  ]
+  "size_tiers_verified": true,
+  "fee_period": "once",
+  "source_url": "https://help.fundednext.com/en/articles/17255124-stellar-2-step-challenge",
+  "public_label": "Two-step, 8% then 5%, five-day minimum"
 }

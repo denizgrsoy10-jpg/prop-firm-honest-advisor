@@ -26,15 +26,14 @@ dominant failure mode per firm, then aggregates:
      drawdown) at different firm groups, which is the single most important
      thing a multi-firm view can reveal and a single-firm tool never will.
 
-Pure analysis on top of evaluate_phase - no new rule logic. Diagnostic only.
+Pure analysis on top of the simulation results - no new rule logic. Diagnostic only.
 """
 
 from __future__ import annotations
-import random
 from collections import Counter
 from dataclasses import dataclass
 
-from rules_engine import evaluate_phase, BREACH_LABELS
+from rules_engine import BREACH_LABELS
 
 
 # Group breach reasons into the two strategic directions they imply.
@@ -67,30 +66,22 @@ class LeverageMap:
                        "Diagnostic only - not financial advice.")
 
 
-def leverage_map(daily_pnls, firms, phase_index: int = 0,
-                 iters: int = 1500, seed: int = 42):
-    """Attribute the dominant failure mode per firm and find the leverage point."""
-    if len(daily_pnls) < 6 or len(firms) < 2:
+def leverage_map(results):
+    """Find the rule that stops the trader at the most firms.
+
+    `results` is what simulate_all returned, so this section always agrees with
+    the table of pass odds next to it.
+    """
+    if len(results) < 2:
         return None
 
-    rng = random.Random(seed)
-    dominant_by_firm = {}        # firm_name -> dominant breach key
-    horizon = min(len(daily_pnls), 28)
-
-    for f in firms:
-        breaches = {}
-        passes = 0
-        for _ in range(iters):
-            path = [rng.choice(daily_pnls) for _ in range(horizon)]
-            res = evaluate_phase(path, f, phase_index)
-            if res.passed:
-                passes += 1
-            elif res.breach_reason:
-                breaches[res.breach_reason] = breaches.get(res.breach_reason, 0) + 1
+    firms = [r.firm for r in results]
+    dominant_by_firm = {}        # firm label -> dominant breach key
+    for r in results:
         # Only attribute a blocker if the firm fails meaningfully often
-        if breaches and passes < iters * 0.85:
-            dominant_by_firm[f["firm_name"] + " - " + f.get("product", "")] = \
-                max(breaches, key=breaches.get)
+        if r.breach_breakdown and r.pass_prob < 0.85:
+            dominant_by_firm[r.firm["firm_name"] + " - " + r.firm.get("product", "")] = \
+                r.killer_rule_key
 
     if not dominant_by_firm:
         return LeverageMap(
@@ -102,11 +93,8 @@ def leverage_map(daily_pnls, firms, phase_index: int = 0,
             contradiction=False,
             aggression_firms=[],
             caution_firms=[],
-            headline=("No firm blocks you often enough to flag a single leverage "
-                      "point - your pass odds are broadly healthy."),
-            detail=("Across these firms there's no one rule doing most of the "
-                    "damage. That's a good sign: there isn't a single wall to "
-                    "climb."))
+            headline=("No rule set stops this history often enough to single one out."),
+            detail=("That describes the uploaded history only, not what comes next."))
 
     # Which blocker dominates across the most firms?
     blocker_counts = Counter(dominant_by_firm.values())
@@ -124,34 +112,26 @@ def leverage_map(daily_pnls, firms, phase_index: int = 0,
 
     # --- Headlines ----------------------------------------------------------
     if dom_count >= 2 and dom_count >= len(dominant_by_firm) * 0.5:
-        headline = (f"Single leverage point: '{dom_label}' is the dominant blocker "
-                    f"at {dom_count} of {len(dominant_by_firm)} firms that challenge "
-                    f"you. In this simulation it has the broadest cross-ruleset impact.")
+        headline = (f"{dom_label} ends the most attempts at {dom_count} of "
+                    f"{len(dominant_by_firm)} rule sets.")
     else:
-        headline = (f"No single dominant blocker - different firms stop you for "
-                    f"different reasons, so there's no one quick fix across all of "
-                    f"them.")
+        headline = "Different rule sets stop you for different reasons."
 
     if contradiction:
         detail = (
-            f"The simulation shows opposite pressure across rulesets. At "
+            f"Your attempts fail in opposite ways. At "
             f"{len(caution_firms)} firm(s), failures come from breaching a risk "
             f"limit ({', '.join(_short(n) for n in caution_firms[:3])}"
             f"{'...' if len(caution_firms) > 3 else ''}). At "
             f"{len(aggression_firms)} firm(s), failures come from not reaching the "
-            f"target within the window "
+            f"target in the days simulated "
             f"({', '.join(_short(n) for n in aggression_firms[:3])}"
-            f"{'...' if len(aggression_firms) > 3 else ''}). These are opposite "
-            f"failure modes: a single behavioral change would not improve both "
-            f"groups equally. Which group matters depends on the rulesets you are "
-            f"actually targeting.")
+            f"{'...' if len(aggression_firms) > 3 else ''}). A change that helps with one "
+            f"would hurt with the other.")
     else:
-        only_dir = ("not reaching the target within the window" if aggression_firms
+        only_dir = ("not reaching the target in the days simulated" if aggression_firms
                     else "breaching a risk limit")
-        detail = (f"The firms that block you mostly point the same way: failures "
-                  f"cluster around {only_dir}. There's no cross-ruleset "
-                  f"contradiction in this simulation, so the failure mode is "
-                  f"consistent rather than conflicting.")
+        detail = (f"They all point the same way: attempts end by {only_dir}.")
 
     return LeverageMap(
         dominant_blocker_key=dom_key,

@@ -1,38 +1,46 @@
-# Ruleset verification checklist
+# Rule sets
 
-**Do NOT enable real (live) payments while any firm below is `needs_verified`.**
-Every ruleset in `firms/` is currently **seed data**. Before charging anyone,
-open each firm's official site, confirm every field, then set
-`verification_status: "verified"` and update `last_verified_date` in the JSON.
+Only rule sets with `verification_status: "verified"` are scored. Everything else is
+loaded but never shown (`rules_engine.verified`).
 
-For each firm, verify these fields against the official site:
+`last_verified_date` is the day the rule file was compared with **the firm's own
+pages**. The stamp on a report is the oldest of those dates, so one stale rule set
+cannot hide behind eight fresh ones. The website never says a person checked them.
 
-- account_size, currency
-- phases / profit_target_pct (per phase)
-- daily_loss_limit_pct (and what it's measured against: balance vs equity, prev close vs initial)
-- max_drawdown_pct **and** drawdown_type (static | trailing_eod | trailing_intraday)
-- min_trading_days, min_profitable_days
-- consistency_rule_pct (best-day / consistency cap)
-- news_rule (allowed | restricted | not_allowed) + region restrictions
-- fee (and the exact account tier the fee maps to)
+## Last comparison: 27 December 2026
 
-## Status
+| Rule set | Source | Not confirmed there |
+|---|---|---|
+| FTMO 2-Step | ftmo.com/en/trading-objectives | Swing accounts with a 3% daily loss are not modelled |
+| FTMO 1-Step | ftmo.com/en/trading-objectives | Fee for 200K |
+| FundedNext Stellar 2-Step | help.fundednext.com | |
+| The5ers New High Stakes | the5ers.com | Fees for 25K and larger |
+| Eightcap Two Phase | Rules and Conditions, 22 Oct 2026 | |
+| FundingPips 2 Step Standard | fundingpips.com | Fees other than 50K |
+| E8 One, 6% drawdown | e8markets.com, help.e8markets.com | |
+| Topstep Trading Combine | help.topstep.com | |
+| Apex end-of-day evaluation | apextraderfunding.com | Fees change with every offer |
 
-| Firm / product | Source to check | Verified? | Date | By |
-|---|---|---|---|---|
-| FTMO — 2-Step Challenge | ftmo.com / ftmo.oanda.com | ✅ verified | 2026-06-05 | Candor |
-| FTMO — 1-Step Challenge | ftmo.com / ftmo.oanda.com | ✅ verified | 2026-06-05 | Candor |
-| FundedNext — Stellar 2-Step | fundednext.com | ✅ verified | 2026-06-05 | Candor |
-| The5ers — New High Stakes | the5ers.com | ✅ verified | 2026-06-05 | Candor |
-| E8 Markets — E8 One | e8markets.com | ✅ verified | 2026-06-05 | Candor |
-| Apex — EOD 50K (Futures) | apextraderfunding.com | ✅ verified | 2026-06-05 | Candor |
+Fees that could not be confirmed carry `fee_estimated: true` and are shown with "(est.)".
 
-## Known approximations to resolve or keep disclosed
-- Trailing/intraday drawdown is estimated from end-of-day balances (no intraday data).
-- Apex futures **$** thresholds are approximated as a **%** of account size — confirm exact $ figures.
-- Daily-loss basis (balance vs equity, which reference point) varies by firm — confirm each.
+## What changed on that day
 
-## Rule
-Flip `verification_status` to `verified` in the JSON only after a real person has
-checked the firm's live rules. The brand is "honest" — shipping unverified
-numbers as if certain breaks it on day one.
+- Apex: drawdown is 2,000 on a 50K account, not 2,500. The daily limit pauses the day and does not fail the evaluation. 30 calendar days.
+- Topstep: the floor follows the end-of-day balance and locks at the start. Best day 55%, and going over raises the target instead of failing.
+- The5ers New: first target is 10%, not 8%.
+- Eightcap: targets are 9% and 5%. One day counts for at most half the target.
+- FundedNext: at least 5 trading days per phase.
+- E8 One: the option preselected at checkout is 6% drawdown with a 9% target.
+- FTMO 1-Step: the best-day rule extends the challenge, it does not end it.
+
+## After changing a rule file
+
+    python3 -m pytest -q
+    python3 build_site_data.py     # the numbers and the sample PDF on the website
+    node test_site.js
+
+## Known limits, shown to the user
+
+- Only daily closed results are known. Lows inside the day are not, so real odds are likely lower.
+- News, weekend and banned-strategy rules are not simulated.
+- Where a firm sets no time limit, a phase stops after 250 trading days.

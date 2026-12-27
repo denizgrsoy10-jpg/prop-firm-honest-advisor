@@ -1,7 +1,7 @@
 {
   "id": "apex_eod_50k",
   "firm_name": "Apex",
-  "product": "EOD 50K Evaluation (Futures)",
+  "product": "End-of-day evaluation (Futures)",
   "instrument_class": "futures",
   "account_size": 50000,
   "currency": "USD",
@@ -12,35 +12,47 @@
     }
   ],
   "daily_loss_limit_pct": 2.0,
-  "max_drawdown_pct": 5.0,
+  "max_drawdown_pct": 4.0,
   "drawdown_type": "trailing_eod",
   "min_trading_days": 0,
   "min_profitable_days": 0,
   "consistency_rule_pct": null,
   "news_rule": "allowed",
-  "fee": 167,
+  "fee": 99,
   "fee_currency": "USD",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified vs Apex help center + multiple 2026 reviews (post-'4.0', Mar 2026). 50K EOD: profit target $3,000 (6%), EOD trailing drawdown $2,500 (5%), Daily Loss Limit $1,000 (2%), NO minimum trading days, 30-day access. EOD trailing LOCKS at the profit-target balance ($53k) on Rithmic/WealthCharts but trails indefinitely on Tradovate - engine uses the non-locking (conservative) version, so real Rithmic odds may be slightly better. The 30% consistency rule applies to FUNDED payouts, not to passing the eval. Fee approximate: 4.0 uses one-time eval (~$20 promo) + $99 PA activation; list varies - verify at checkout.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on apextraderfunding.com 27 Dec 2026. 50K: target 3,000, end-of-day trailing drawdown 2,000, 30 calendar days, no minimum days. The 1,000 daily limit pauses trading for the day and does not fail the evaluation. The 50% best-day rule applies to funded payouts only. Fees vary by offer and are estimates.",
   "verification_status": "verified",
   "size_tiers": [
     {
       "size": 25000,
-      "fee": 89
+      "fee": 89,
+      "fee_estimated": true
     },
     {
       "size": 50000,
-      "fee": 99
+      "fee": 99,
+      "fee_estimated": true
     },
     {
       "size": 100000,
-      "fee": 119
+      "fee": 119,
+      "fee_estimated": true,
+      "max_drawdown_pct": 3.0
     },
     {
       "size": 150000,
-      "fee": 149
+      "fee": 149,
+      "fee_estimated": true,
+      "max_drawdown_pct": 2.6667
     }
   ],
-  "size_tiers_verified": true,
-  "size_tiers_note": "Apex 4.0 (Mar 2026) EOD eval fees, retail. 250K/300K sizes retired. Activation fee ($99 EOD) charged separately on funding. Promo codes 70-90% off common."
+  "size_tiers_verified": false,
+  "daily_loss_effect": "pause",
+  "drawdown_lock": null,
+  "time_limit_calendar_days": 30,
+  "funded_consistency_pct": 50.0,
+  "fee_period": "once",
+  "source_url": "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-evaluations/",
+  "public_label": "Futures, 6%, 30 days, 4% trailing floor"
 }

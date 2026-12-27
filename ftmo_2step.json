@@ -3,7 +3,7 @@
   "firm_name": "FTMO",
   "product": "2-Step Challenge",
   "instrument_class": "cfd_forex",
-  "account_size": 100000,
+  "account_size": 50000,
   "currency": "USD",
   "phases": [
     {
@@ -22,27 +22,23 @@
   "min_profitable_days": 0,
   "consistency_rule_pct": null,
   "news_rule": "allowed",
-  "fee": 540,
+  "fee": 345,
   "fee_currency": "EUR",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified against FTMO official comparison table (ftmo.oanda.com) and multiple 2026 reviews. Targets 10%/5%, daily loss 5% of start-of-day balance, max loss 10% STATIC of initial, min 4 trading days/phase, unlimited time, no consistency rule. News restriction applies to FUNDED standard accounts, not the Challenge/Verification, so evaluation = allowed. Fee ~EUR540 list price for the 100K tier; USD site/promos differ (display shows a $ sign) - treat fee as approximate.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on ftmo.com 27 Dec 2026. Targets 10% then 5%, daily loss 5% of the initial balance, max loss 10% static, at least 4 trading days per phase, no time limit. List fees in EUR from FTMO's own offer pages. Swing accounts bought from 17 Dec 2026 in some countries have a 3% daily loss instead; not modelled.",
   "verification_status": "verified",
   "size_tiers": [
     {
-      "size": 5000,
-      "fee": 65
-    },
-    {
       "size": 10000,
-      "fee": 119
+      "fee": 89
     },
     {
       "size": 25000,
-      "fee": 227
+      "fee": 250
     },
     {
       "size": 50000,
-      "fee": 313
+      "fee": 345
     },
     {
       "size": 100000,
@@ -50,12 +46,11 @@
     },
     {
       "size": 200000,
-      "fee": 918
+      "fee": 1080
     }
   ],
-  "size_tiers_verified": false,
-  "size_tiers_note": "Only the 100K fee ($540) is verified. Other sizes ESTIMATED from typical CFD prop-firm price ratios (needs per-size verification at the firm's checkout).",
-  "needs_verification": [
-    "size_tiers: only 100K fee confirmed; other sizes estimated"
-  ]
+  "size_tiers_verified": true,
+  "fee_period": "once",
+  "source_url": "https://ftmo.com/en/trading-objectives/",
+  "public_label": "Two-step, 10% then 5%, four-day minimum"
 }

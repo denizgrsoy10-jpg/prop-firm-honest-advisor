@@ -24,8 +24,6 @@ Masking note (showroom name, mechanism hidden):
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
-import random
-import statistics
 
 
 # ---------------------------------------------------------------------------
@@ -54,44 +52,13 @@ class Robustness:
 
 
 # ---------------------------------------------------------------------------
-# Core: a lightweight pass simulation shared by both halves
+# Core: the same engine as the headline odds, run on one part of the history
 # ---------------------------------------------------------------------------
-def _pass_rate(
-    pnls: List[float],
-    account: float,
-    target: float,
-    dd_amount: float,
-    dd_is_trailing: bool,
-    window: int,
-    trials: int,
-    seed: int,
-) -> Optional[float]:
-    """Probability of clearing `target` before touching the drawdown floor,
-    resampling `window` days from `pnls` (preserves the half's own distribution).
-    Returns None if the half is too small to simulate.
-    """
+def _pass_rate(pnls: List[float], firm: dict, trials: int, seed: int) -> Optional[float]:
     if not pnls or len(pnls) < 3:
         return None
-    rng = random.Random(seed)
-    passed = 0
-    for _ in range(trials):
-        bal = account
-        peak = account
-        floor = account - dd_amount
-        ok = False
-        for _d in range(window):
-            bal += rng.choice(pnls)
-            if dd_is_trailing and bal > peak:
-                peak = bal
-                floor = peak - dd_amount
-            if bal <= floor:
-                break
-            if bal - account >= target:
-                ok = True
-                break
-        if ok:
-            passed += 1
-    return passed / trials
+    from simulator import simulate_firm
+    return simulate_firm(pnls, firm, iters=trials, seed=seed, with_range=False).pass_prob
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +68,6 @@ def robustness_report(
     firm: dict,
     daily_pnls: List[float],
     *,
-    window: int = 20,
     trials: int = 2500,
     seed: int = 17,
 ) -> Robustness:
@@ -123,23 +89,13 @@ def robustness_report(
                    "this check needs a longer record to split into train/test."),
         )
 
-    account = float(firm.get("account_size", 50000) or 50000)
-    phases = firm.get("phases") or []
-    target_pct = float(phases[0].get("target_pct", 8)) if phases else 8.0
-    target = account * target_pct / 100.0
-    dd_amount = account * float(firm.get("max_drawdown_pct", 5) or 5) / 100.0
-    dd_is_trailing = bool(firm.get("trailing_drawdown", True))
-
     mid = n // 2
     first_half = daily_pnls[:mid]
     second_half = daily_pnls[mid:]
 
-    train_pass = _pass_rate(first_half, account, target, dd_amount,
-                            dd_is_trailing, window, trials, seed)
-    test_pass = _pass_rate(second_half, account, target, dd_amount,
-                           dd_is_trailing, window, trials, seed + 1)
-    full_pass = _pass_rate(daily_pnls, account, target, dd_amount,
-                           dd_is_trailing, window, trials, seed + 2)
+    train_pass = _pass_rate(first_half, firm, trials, seed)
+    test_pass = _pass_rate(second_half, firm, trials, seed + 1)
+    full_pass = _pass_rate(daily_pnls, firm, trials, seed + 2)
 
     if train_pass is None or test_pass is None:
         return Robustness(
@@ -175,7 +131,7 @@ def robustness_report(
     if stability == "stable":
         detail = (
             f"Your pattern reproduces across both halves, so the full-history "
-            f"self-validation figure ({full_pass*100:.0f}%) is a fair summary rather than an artifact of "
+            f"figure ({full_pass*100:.0f}%) is a fair summary rather than an artifact of "
             f"one lucky stretch. This is the strongest case the data can make "
             f"for treating the odds as real."
         )
@@ -190,8 +146,8 @@ def robustness_report(
             f"Your two halves tell very different stories, so the single "
             f"{full_pass*100:.0f}% figure is averaging a weak stretch and a "
             f"strong one. That pattern is the fingerprint of a hot-or-cold run "
-            f"rather than a stable edge — the honest move is more data before "
-            f"trusting any single number."
+            f"rather than a stable edge. More history is needed before any single "
+            f"number means much."
         )
 
     label = (

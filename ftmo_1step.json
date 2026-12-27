@@ -3,7 +3,7 @@
   "firm_name": "FTMO",
   "product": "1-Step Challenge",
   "instrument_class": "cfd_forex",
-  "account_size": 100000,
+  "account_size": 50000,
   "currency": "USD",
   "phases": [
     {
@@ -18,40 +18,38 @@
   "min_profitable_days": 0,
   "consistency_rule_pct": 50.0,
   "news_rule": "allowed",
-  "fee": 540,
+  "fee": 319,
   "fee_currency": "EUR",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified against FTMO official comparison table (ftmo.oanda.com), launched Feb 2026. Target 10%, daily loss 3% (vs higher of equity/balance EOD), max loss 10% END-OF-DAY TRAILING, no minimum trading days, Best Day Rule = a single day max 50% of total profit (consistency 50%), unlimited time, not refundable. Engine approximates EOD trailing from end-of-day balances. Fee approximate (~EUR; 1-step may be slightly cheaper than 2-step) - verify exact 100K price at checkout.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on ftmo.com 27 Dec 2026. Target 10%, daily loss 3% of the initial balance, max loss 10% trailing the highest end-of-day balance and not locking at the start balance. Best day may be at most 50% of total profit; going over is not a breach, you keep trading until it is met. No minimum days, no time limit. Fee is not refundable. List fees in EUR.",
   "verification_status": "verified",
   "size_tiers": [
     {
-      "size": 5000,
-      "fee": 65
-    },
-    {
       "size": 10000,
-      "fee": 119
+      "fee": 79
     },
     {
       "size": 25000,
-      "fee": 227
+      "fee": 199
     },
     {
       "size": 50000,
-      "fee": 313
+      "fee": 319
     },
     {
       "size": 100000,
-      "fee": 540
+      "fee": 499
     },
     {
       "size": 200000,
-      "fee": 918
+      "fee": 999,
+      "fee_estimated": true
     }
   ],
-  "size_tiers_verified": false,
-  "size_tiers_note": "Only the 100K fee ($540) is verified. Other sizes ESTIMATED from typical CFD prop-firm price ratios (needs per-size verification at the firm's checkout).",
-  "needs_verification": [
-    "size_tiers: only 100K fee confirmed; other sizes estimated"
-  ]
+  "size_tiers_verified": true,
+  "fee_period": "once",
+  "consistency_effect": "extend",
+  "drawdown_lock": null,
+  "source_url": "https://ftmo.com/en/trading-objectives/",
+  "public_label": "One-step, 10%, 3% daily limit"
 }

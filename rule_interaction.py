@@ -52,7 +52,7 @@ def _has_daily_limit(firm: dict) -> bool:
 
 
 def _has_time_limit(firm: dict) -> bool:
-    return (firm.get("time_limit_days") or 0) > 0
+    return (firm.get("time_limit_calendar_days") or 0) > 0
 
 
 def _spike_exposure(daily_pnls: list[float], firm: dict) -> float:
@@ -99,12 +99,14 @@ def rule_interaction_analysis(
         return None
 
     rng = random.Random(seed)
-    horizon = min(len(daily_pnls), 28)
+    from engine import phase_days
+    horizon = phase_days(firm)
     account = float(firm["account_size"])
 
     dd_pct   = firm.get("max_drawdown_pct") or 0
     cons_pct = firm.get("consistency_rule_pct") or 0
-    dl_pct   = firm.get("daily_loss_limit_pct") or 0
+    dl_pct   = (firm.get("daily_loss_limit_pct") or 0) \
+        if firm.get("daily_loss_effect", "breach") == "breach" else 0
     dd_type  = firm.get("drawdown_type", "static")
 
     dd_amt = account * dd_pct / 100.0
@@ -118,7 +120,7 @@ def rule_interaction_analysis(
     if dl_pct:
         active_rules.append(f"Daily loss limit ({dl_pct}%)")
     if _has_time_limit(firm):
-        active_rules.append(f"Time limit ({firm['time_limit_days']} days)")
+        active_rules.append(f"Time limit ({firm['time_limit_calendar_days']} calendar days)")
 
     total_failures = 0
     solo_breaches = 0
@@ -142,7 +144,7 @@ def rule_interaction_analysis(
         spike_day: int | None = None   # day when equity hit a new peak > +1 DD unit
         daily_limit_days: list[int] = []
 
-        for i, pnl in enumerate(path):
+        for i, pnl in enumerate(path[:res.days_used or horizon]):
             # Detect spike: a single day gain that lifts peak by ≥ 50% of DD allowance
             if pnl > 0 and dd_amt > 0 and pnl >= dd_amt * 0.5:
                 spike_day = i
@@ -218,7 +220,7 @@ def rule_interaction_analysis(
         trap_labels.append(
             f"Spike-then-floor trap ({stf_pct*100:.0f}% of failures): a big winning "
             f"day raises the trailing floor, then a normal pullback breaches it. "
-            f"The same loss that would be fine on Day 1 kills the account on Day 3.")
+            f"The same loss that would be fine on day 1 can end the attempt on day 3.")
 
     if cons_pct_r >= 0.10 and _has_consistency(firm):
         trap_labels.append(
@@ -229,8 +231,8 @@ def rule_interaction_analysis(
     if dw_pct >= 0.10 and _has_daily_limit(firm) and _has_trailing(firm):
         trap_labels.append(
             f"Double-breach window ({dw_pct*100:.0f}% of failures): daily loss limit "
-            f"and drawdown breach fire within 3 trading days of each other. The soft "
-            f"daily close prevents recovery while the trailing floor stays elevated.")
+            f"and drawdown breach fire within 3 trading days of each other. One bad "
+            f"day uses up most of the room the other rule needed.")
 
     if not trap_labels and compound_pct >= 0.20:
         trap_labels.append(

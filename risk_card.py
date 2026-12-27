@@ -1,145 +1,91 @@
 """
-risk_card.py — Candor shareable "Risk Card" generator (PIL, headless, no browser).
-Produces a 1080x1080 PNG for social sharing.
+risk_card.py: a 1080x1080 picture a trader can share. Drawn with PIL, no browser.
 
-Fonts are BUNDLED in ./fonts next to this file, so the card looks identical on any
-server (Streamlit Cloud included) even with no system fonts. Ship the ./fonts folder.
-
-Usage in Streamlit:
     from risk_card import build_risk_card
-    png = build_risk_card(killer_rule=p["killer_rule"],
-                          fit_label="Strong fit",
-                          n_trades=p["data"]["n_trades"],
-                          blocks=None, url="candorrealitycheck.com")
-    st.download_button("Download your Risk Card", png,
-                       file_name="candor-risk-card.png", mime="image/png")
+    png = build_risk_card(killer_rule="Maximum drawdown", n_trades=292)
 """
 from __future__ import annotations
-import io, os
+import io
+import os
+import random
+
 from PIL import Image, ImageDraw, ImageFont
 
-BG    = (11, 17, 23)
-PANEL = (15, 22, 32)
-GOLD  = (217, 163, 50)
-CREAM = (247, 243, 234)
-MUTED = (150, 160, 172)
-DARK  = (11, 17, 23)
-
+HERE = os.path.dirname(os.path.abspath(__file__))
+MIST, LOAM, SOFT = (221, 232, 224), (43, 30, 22), (95, 83, 72)
+TOPSOIL, SUBSOIL, ROCK = (91, 65, 49), (72, 50, 31), (44, 38, 34)
+MOSS, LAMP, FLOOR = (46, 94, 62), (244, 182, 44), (201, 139, 46)
 W = H = 1080
-M = 70
+M = 72
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-# Bundled fonts FIRST so the card renders identically everywhere.
-_FONT_DIRS = [
-    os.path.join(_HERE, "fonts"),
-    _HERE,
-    "/usr/share/fonts/truetype/google-fonts",
-    "/usr/share/fonts/truetype/dejavu",
-    "/Library/Fonts", "/System/Library/Fonts",
-]
 
-def _find(*names):
-    for n in names:
-        if os.path.isabs(n) and os.path.exists(n):
-            return n
-        for d in _FONT_DIRS:
-            p = os.path.join(d, n)
-            if os.path.exists(p):
-                return p
-    return None
-
-def _font(kind, size):
-    if kind in ("bold", "semibold"):
-        path = _find("Poppins-Bold.ttf", "DejaVuSans-Bold.ttf")
-    else:
-        path = _find("Poppins-Regular.ttf", "DejaVuSans.ttf")
-    if path:
-        try:
-            return ImageFont.truetype(path, size)
-        except Exception:
-            pass
+def _font(name: str, size: int):
     try:
-        return ImageFont.load_default(size)   # PIL >= 10
+        return ImageFont.truetype(os.path.join(HERE, "fonts", name), size)
     except Exception:
-        return ImageFont.load_default()
+        return ImageFont.load_default(size)
 
-def _w(draw, text, font):
-    return draw.textlength(text, font=font)
 
-def _center(draw, y, text, font, fill, spacing=0):
-    if spacing:
-        total = sum(_w(draw, ch, font) + spacing for ch in text) - spacing
-        x = (W - total) / 2
-        for ch in text:
-            draw.text((x, y), ch, font=font, fill=fill)
-            x += _w(draw, ch, font) + spacing
-    else:
-        x = (W - _w(draw, text, font)) / 2
-        draw.text((x, y), text, font=font, fill=fill)
-
-def _wrap(draw, text, font, max_w):
-    words, lines, cur = text.split(), [], ""
-    for wd in words:
-        t = (cur + " " + wd).strip()
-        if _w(draw, t, font) <= max_w:
+def _wrap(d, text, font, width):
+    lines, cur = [], ""
+    for word in text.split():
+        t = (cur + " " + word).strip()
+        if d.textlength(t, font=font) <= width or not cur:
             cur = t
         else:
-            if cur: lines.append(cur)
-            cur = wd
-    if cur: lines.append(cur)
-    return lines
+            lines.append(cur)
+            cur = word
+    return lines + [cur]
 
-def build_risk_card(killer_rule="Profit target not reached in window",
-                    fit_label="Strong fit",
-                    n_trades=292,
-                    blocks=None,
-                    url="candorrealitycheck.com") -> bytes:
-    img = Image.new("RGB", (W, H), BG)
+
+def build_risk_card(killer_rule: str = "Maximum drawdown", fit_label: str = "",
+                    n_trades: int = 0, blocks=None, url: str = "candorrealitycheck.com") -> bytes:
+    img = Image.new("RGB", (W, H), MIST)
     d = ImageDraw.Draw(img)
+    r = random.Random(7)
 
-    d.rounded_rectangle([M//2, M//2, W-M//2, H-M//2], radius=34, outline=GOLD, width=2)
-    d.rectangle([M//2, M//2, W-M//2, M//2+5], fill=GOLD)
+    ground, floor = 690, 900
+    d.rectangle([0, ground, W, H], fill=TOPSOIL)
+    d.rectangle([0, ground + 105, W, H], fill=SUBSOIL)
+    for _ in range(70):
+        x, y, q = r.uniform(0, W), r.uniform(ground + 14, floor - 10), r.uniform(2, 6)
+        d.ellipse([x, y, x + q * 2.6, y + q * 1.6], fill=(122, 91, 69) if r.random() > .5 else (53, 37, 26))
+    d.rectangle([0, floor, W, H], fill=ROCK)
+    for x in range(0, W, 9):
+        d.line([x, ground + 2, x + r.uniform(-4, 4), ground - r.uniform(6, 17)], fill=MOSS, width=3)
+    for x in range(0, W, 34):
+        d.line([x, floor, x + 20, floor], fill=FLOOR, width=5)
 
-    d.text((M+14, M+18), "CANDOR", font=_font("bold", 34), fill=GOLD)
-    rc = "RISK CARD"; f = _font("reg", 24)
-    d.text((W-M-14-_w(d, rc, f), M+24), rc, font=f, fill=MUTED)
-    d.line([M+14, M+82, W-M-14, M+82], fill=(38, 48, 59), width=2)
+    logo = os.path.join(HERE, "assets", "candor-logo-primary-light.png")
+    if os.path.exists(logo):
+        im = Image.open(logo).convert("RGBA")
+        im = im.resize((300, round(300 * im.height / im.width)), Image.LANCZOS)
+        img.paste(im, (M - 8, 56), im)
 
-    _center(d, 250, "MY KILLER RULE", _font("reg", 28), (200, 205, 212), spacing=10)
+    d.text((M, 224), "The rule that ends my challenges:", font=_font("NationalPark-Regular.ttf", 44), fill=LOAM)
+    size = 128
+    while size > 60:
+        f = _font("Besley-ExtraBold.ttf", size)
+        lines = _wrap(d, killer_rule, f, W - 2 * M)
+        if len(lines) <= 2 and max(d.textlength(x, font=f) for x in lines) <= W - 2 * M:
+            break
+        size -= 6
+    y = 292
+    for line in lines:
+        d.text((M, y), line, font=f, fill=LOAM)
+        y += int(size * 1.08)
+    if n_trades:
+        d.text((M, ground - 74), f"From my own {n_trades} trades, replayed thousands of times",
+               font=_font("NationalPark-Regular.ttf", 34), fill=SOFT)
 
-    fb = _font("bold", 92)
-    lines = _wrap(d, killer_rule, fb, W - 2*(M+40))
-    if len(lines) > 2:
-        fb = _font("bold", 62); lines = _wrap(d, killer_rule, fb, W - 2*(M+40))
-    y = 330
-    for ln in lines:
-        _center(d, y, ln, fb, GOLD); y += fb.size + 6
+    icon = os.path.join(HERE, "assets", "candor-icon-dark.png")
+    if os.path.exists(icon):
+        im = Image.open(icon).convert("RGBA").resize((176, 184), Image.LANCZOS)
+        img.paste(im, (W - M - 176, ground + 14), im)
 
-    y += 22
-    _center(d, y, "The rule most likely to end my prop challenge.",
-            _font("reg", 30), (183, 192, 203)); y += 52
+    d.text((M, floor + 34), "What is yours?", font=_font("Besley-ExtraBold.ttf", 52), fill=(246, 239, 230))
+    d.text((M, floor + 104), url, font=_font("NationalPark-Bold.ttf", 34), fill=LAMP)
 
-    chip = (f"Blocks {blocks} rulesets   ·   {n_trades}-trade scan" if blocks
-            else f"{n_trades}-trade honest scan")
-    cf = _font("reg", 27); cw = _w(d, chip, cf)
-    d.rounded_rectangle([(W-cw)/2-30, y+6, (W+cw)/2+30, y+64], radius=29, outline=GOLD, width=2)
-    d.text(((W-cw)/2, y+21), chip, font=cf, fill=GOLD); y += 116
-
-    d.rounded_rectangle([M+14, y, W-M-14, y+120], radius=18, fill=PANEL, outline=(51,64,77), width=2)
-    lx, ly = M+52, y+40
-    d.rounded_rectangle([lx, ly+16, lx+34, ly+52], radius=6, outline=MUTED, width=3)
-    d.arc([lx+5, ly-6, lx+29, ly+28], 180, 360, fill=MUTED, width=3)
-    d.text((lx+66, y+30), "Best-fit firm   ·   pass-odds   ·   fee burn",
-           font=_font("semibold", 30), fill=(199,208,219))
-    d.text((lx+66, y+72), "Unlocked in the full report", font=_font("reg", 26), fill=MUTED)
-    y += 152
-
-    d.rounded_rectangle([M+14, y, W-M-14, y+98], radius=18, fill=GOLD)
-    _center(d, y+18, "What's YOUR killer rule?", _font("bold", 34), DARK)
-    _center(d, y+60, f"Run your free RealityCheck    {url}", _font("semibold", 26), DARK)
-
-    buf = io.BytesIO(); img.save(buf, format="PNG"); return buf.getvalue()
-
-if __name__ == "__main__":
-    open("risk_card_sample.png", "wb").write(build_risk_card())
-    print("wrote risk_card_sample.png")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
