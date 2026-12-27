@@ -1,17 +1,18 @@
 /* Candor RealityCheck, home page. Numbers come from sample.js, written by the engine. */
 (function () {
   "use strict";
-  var S = window.SAMPLE, $ = function (id) { return document.getElementById(id); };
-  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var money = function (x) { return "$" + Math.round(Math.abs(x)).toLocaleString("en-US"); };
-  var NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-  var word = function (n) { return n <= 10 ? NUM[n] : String(n); };
+  const S = window.SAMPLE, $ = (id) => document.getElementById(id);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const money = (x) => "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
+  const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const word = (n) => (n <= 10 ? NUM[n] : String(n));
+  const clamp = (v) => Math.min(1, Math.max(0, v)), ease = (t) => t * t * (3 - 2 * t);
 
-  /* ---- 1. The mole: one futures evaluation, bought on a day you choose ---- */
-  var TARGET = 3000, ROOM = 2000, WINDOW = 21;
+  /* ---- 1. One futures evaluation, bought on a day you choose ---- */
+  const TARGET = 3000, ROOM = 2000, WINDOW = 21;
   function attempt(day) {
-    var up = 0, top = 0, pts = [{ d: 0, depth: 0, up: 0 }], i;
-    for (i = 0; i < WINDOW; i++) {
+    let up = 0, top = 0; const pts = [{ d: 0, depth: 0, up: 0 }];
+    for (let i = 0; i < WINDOW; i++) {
       up += S.days[day - 1 + i];
       top = Math.max(top, up);
       pts.push({ d: i + 1, depth: top - up, up: up });
@@ -23,151 +24,145 @@
   window.CANDOR_ATTEMPT = attempt;               // used by the test that compares it with the engine
 
   function sentence(day, a) {
-    var n = a.pts.length - 1, days = word(n) + (n === 1 ? " trading day" : " trading days");
-    var head = "Bought on day " + day + ", ";
+    const n = a.pts.length - 1, days = word(n) + (n === 1 ? " trading day" : " trading days"), head = "Bought on day " + day + ", ";
     if (a.end === "P") return head + "it passes in " + days + ".";
     if (a.end === "O") return head + "it runs out of time, " + (a.up >= 0 ? money(a.up) + " up and short of the goal." : money(a.up) + " down.");
     return head + "it is over after " + days + (a.up > 0 ? ", with the account still " + money(a.up) + " up." : ", " + money(a.up) + " down.");
   }
+  window.CANDOR = { attempt: attempt, sentence: sentence, money: money };
 
-  var scene = $("scene"), slider = $("start"), raf = 0;
-  var W, H, wide, sky, floor, pad, right, CW;
-  function x(d) { return pad + d * (W - pad - right) / WINDOW; }
-  function y(v) { return sky + 18 + Math.min(v, ROOM * 1.1) * (floor - sky - 18) / ROOM; }
-  function pile(px, s) {                          // a new best close: a small pile of data
-    var out = "", r, c;
-    for (r = 0; r < 3; r++) for (c = 0; c < 3 - r; c++)
-      out += '<rect x="' + (px + (c - (3 - r) / 2) * s * 1.16).toFixed(1) + '" y="' + (sky - (r + 1) * s * 1.16).toFixed(1) + '" width="' + s + '" height="' + s + '" fill="#2E5E3E"/>';
-    return out;
+  function whenSeen(el, share, run) {
+    if (!el) return;
+    if (!window.IntersectionObserver || still.matches) { run(true); return; }
+    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); run(false); } }, { threshold: share });
+    o.observe(el);
   }
 
-  /* The ground is the trader's own history: every closed trade, in order, row by row. */
-  function ground() {
-    W = Math.max(320, scene.clientWidth); H = scene.clientHeight; wide = W > 760;
-    sky = wide ? 112 : 96; floor = H - (wide ? 84 : 74);
-    pad = wide ? Math.max(40, (W - 1120) / 2 + 20) : 26; right = wide ? pad + 60 : 46;
-    var rh = wide ? 25 : 21, cols = wide ? Math.round(W / 118) : 6, cw = W / cols, k = 0, s = "", dim = "", rows = Math.ceil((floor - sky) / rh), r, c;
-    CW = cw;
-    s += '<rect width="' + W + '" height="' + sky + '" fill="#DDE8E0"/>';
-    for (r = 0; r < rows; r++) {
-      var top = sky + r * rh, h = Math.min(rh, floor - top);
-      s += '<rect y="' + top + '" width="' + W + '" height="' + (h + .5) + '" fill="' + (r % 2 ? "#122A20" : "#163126") + '"/>';
-      if (h < rh * .8) continue;
-      for (c = 0; c < cols; c++, k++) {
-        var t = k % S.results.length, v = S.results[t], sym = S.symbols[+S.book[t]];
-        dim += '<text x="' + (c * cw + 10).toFixed(0) + '" y="' + (top + rh * .69).toFixed(1) + '">' + (wide ? '<tspan class="sy">' + sym + "</tspan>" : "") +
-          '<tspan x="' + ((c + 1) * cw - 10).toFixed(0) + '" text-anchor="end" class="' + (v < 0 ? "ng" : "ps") + '">' + (v < 0 ? "\u2212" : "+") + Math.abs(v) + "</tspan></text>";
-      }
-    }
-    s += '<rect y="' + floor + '" width="' + W + '" height="' + (H - floor) + '" fill="#0E2119"/>';
-    var defs = '<defs><radialGradient id="glow"><stop offset="0" stop-color="#FFE19A" stop-opacity=".5"/><stop offset=".5" stop-color="#F4B62C" stop-opacity=".16"/><stop offset="1" stop-color="#F4B62C" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="beam"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
-      '<mask id="lit" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '"><circle id="beam-c" r="' + (wide ? 190 : 120) + '" fill="url(#beam)"/></mask></defs>';
-    var days = "", d;
-    for (d = 1; d <= WINDOW; d++) if (d === 1 || d % 5 === 0) days += '<path d="M' + x(d).toFixed(0) + " " + floor + 'v7" stroke="#F4B62C" stroke-width="2"/><text class="day" x="' + x(d).toFixed(0) + '" y="' + (floor + 22) + '">' + (d === 1 ? "Day 1" : d) + "</text>";
-    scene.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none">' + defs + s +
-      '<g class="nums">' + dim + '</g><g class="nums lit" mask="url(#lit)">' + dim + "</g>" +
-      '<path d="M0 ' + sky + "H" + W + '" stroke="#16241D" stroke-width="3"/>' +
-      '<path d="M0 ' + floor + "H" + W + '" stroke="#F4B62C" stroke-width="3" stroke-dasharray="14 8"/>' + days + '<g id="dyn"></g>' +
-      '<text class="note" x="' + (wide ? pad : 16) + '" y="' + (floor + (wide ? 54 : 48)) + '">The floor: $2,000 below the best close</text>' +
-      '<text class="head" x="' + (wide ? pad : 16) + '" y="20">' + (wide ? "The top line is the best close so far. Each pile marks a new one." : "Top line: the best close so far") + "</text></svg>";
-  }
-
-  function draw(day, animate) {
-    var a = attempt(day), p = a.pts, big = wide ? 25 : 19, i, s = "", m = wide ? 92 : 68;
-    for (i = 1; i < p.length; i++) if (p[i].depth === 0 && !(a.end === "P" && i === p.length - 1)) s += '<g class="pile" data-d="' + p[i].d + '">' + pile(x(p[i].d), wide ? 8 : 5.5) + "</g>";
-    var t = p.map(function (k, n) { return (n ? "L" : "M") + x(k.d).toFixed(1) + " " + y(k.depth).toFixed(1); }).join("");
-    s += '<path d="' + t + '" class="tun" fill="none" stroke="#050F0A" stroke-width="' + big + '" stroke-linejoin="round" stroke-linecap="round"/><g id="digger"></g>';
-    $("dyn").innerHTML = s;
-    scene.setAttribute("aria-label", "A mole digs through a trade history. " + sentence(day, a));
-
-    var tun = scene.querySelector(".tun"), len = tun.getTotalLength(), dig = $("digger"), beam = $("beam-c"), piles = scene.querySelectorAll(".pile");
-    tun.style.strokeDasharray = len;
-    function at(f) {
-      var q = tun.getPointAtLength(len * f), done = f >= 1, last = p[p.length - 1], n;
-      tun.style.strokeDashoffset = len * (1 - f);
-      for (n = 0; n < piles.length; n++) piles[n].style.opacity = x(+piles[n].dataset.d) <= q.x + 1 ? 1 : 0;
-      var out = done && a.end === "P", top = out ? sky - m * .8 : Math.min(q.y - m * .56, floor + big * .4 - m * .8);
-      var lx = q.x + m * .30, ly = top + m * .62;
-      beam.setAttribute("cx", lx); beam.setAttribute("cy", ly);
-      dig.innerHTML = '<circle cx="' + lx + '" cy="' + ly + '" r="' + (m * 1.9) + '" fill="url(#glow)"/>' +
-        '<svg x="' + (q.x - m * .55) + '" y="' + top + '" width="' + m + '" height="' + m * .9 + '" viewBox="30 38 168 150" style="--eye:' + (out ? "#DDE8E0;--fur:#16241D;--iron:#16241D" : "#050F0A;--fur:#EAF1EC;--iron:#EAF1EC") + '"><use href="#mole"/></svg>';
-      if (done) {
-        var txt = (last.up >= 0 ? "+" : "\u2212") + money(last.up), tw = txt.length * 9.6 + 18, tx = q.x + m * .55, ty = out ? sky - 62 : Math.max(sky + 12, top - 6);
-        if (tx > W - tw - 6) { tx = W - tw - 6; ty = Math.max(sky + 6, top - 34); }
-        dig.innerHTML += '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="28" rx="3" fill="#F4B62C"/><text x="' + (tx + tw / 2) + '" y="' + (ty + 19.500) + '" class="tag">' + txt + "</text>";
-      }
-    }
-    cancelAnimationFrame(raf);
-    if (!animate || still.matches) at(1);
-    else {
-      var t0 = performance.now(), dur = 350 + 55 * p.length;
-      (function step(now) { var f = Math.min(1, Math.max(0, (now - t0) / dur)); at(1 - Math.pow(1 - f, 2)); if (f < 1) raf = requestAnimationFrame(step); })(t0);
-    }
-    $("verdict").textContent = sentence(day, a);
-    slider.setAttribute("aria-valuetext", "Day " + day);
-    $("earlier").disabled = day <= +slider.min; $("later").disabled = day >= +slider.max;
-  }
-
-  if (S && scene) {
-    var n = S.scene.length, c = { P: 0, T: 0, O: 0 };
-    slider.max = n;
-    $("ticks").innerHTML = S.scene.split("").map(function (k) { c[k]++; return '<i class="' + k + '"></i>'; }).join("");
-    $("scene-keys").innerHTML = '<span><i style="background:#86C08F"></i>' + c.P + " of " + n + " days pass</span><span><i style=\"background:var(--trailing)\"></i>" + c.T + ' hit the floor</span><span><i style="background:var(--time)"></i>' + c.O + " run out of time</span>";
-    var go = function (d, an) { slider.value = d; draw(+slider.value, an); };
-    slider.addEventListener("input", function () { draw(+slider.value, false); });
-    slider.addEventListener("change", function () { draw(+slider.value, true); });
-    $("later").addEventListener("click", function () { go(+slider.value + 1, true); });
-    $("earlier").addEventListener("click", function () { go(+slider.value - 1, true); });
-    var w = 0;
-    window.addEventListener("resize", function () { if (scene.clientWidth !== w) { w = scene.clientWidth; ground(); draw(+slider.value, false); } });
-    w = scene.clientWidth; ground(); draw(+slider.value, false);
-  }
-
-  /* ---- 2. A hundred attempts per rule set ---- */
-  var KINDS = [["passed", "Passed"], ["trailing_drawdown", "Trailing floor"], ["max_drawdown", "Maximum drawdown"],
-    ["daily_loss_limit", "Daily loss limit"], ["target_not_reached", "Ran out of days"]];
+  /* ---- 2. A hundred attempts per rule set: they pour in as they happen, then sort themselves ---- */
+  const KINDS = [["passed", "Passed", "#4F8A5B"], ["trailing_drawdown", "Trailing floor", "#D9962B"], ["max_drawdown", "Maximum drawdown", "#40566A"],
+    ["daily_loss_limit", "Daily loss limit", "#B5412C"], ["target_not_reached", "Ran out of days", "#AEB9B1"]];
   if (S && $("cores")) {
-    $("core-keys").innerHTML = KINDS.map(function (k) { return '<span><i class="i-' + k[0] + '"></i>' + k[1] + "</span>"; }).join("");
-    $("cores").innerHTML = S.rows.map(function (r) {
-      var sh = KINDS.map(function (k) { var v = (r.o[k[0]] || 0) * 100; return { k: k, n: Math.floor(v), rest: v % 1 }; });
-      var left = 100 - sh.reduce(function (n, q) { return n + q.n; }, 0);
-      sh.slice().sort(function (p, q) { return q.rest - p.rest; }).slice(0, left).forEach(function (q) { q.n++; });
-      var told = sh.filter(function (q) { return q.n; });
-      return '<div class="core"><div class="pct">' + r.p + '%</div><div class="tube" role="img" aria-label="' +
-        told.map(function (q) { return q.k[1] + " " + q.n + " of 100"; }).join(", ") + '">' +
-        told.map(function (q) { return new Array(q.n + 1).join('<i class="i-' + q.k[0] + '"></i>'); }).join("") +
-        '</div><div class="rng">Range ' + r.range + '</div><div class="nm">' + r.name + "</div></div>";
-    }).join("");
-    var d = new Date(S.checked + "T00:00:00Z");
+    const tubes = []; let only = -1;
+    S.rows.forEach((r, ri) => {
+      const sh = KINDS.map((k, i) => { const v = (r.o[k[0]] || 0) * 100; return { i: i, n: Math.floor(v), rest: v % 1 }; });
+      const left = 100 - sh.reduce((n, q) => n + q.n, 0);
+      sh.slice().sort((p, q) => q.rest - p.rest).slice(0, left).forEach((q) => q.n++);
+      const told = sh.filter((q) => q.n), box = document.createElement("div");
+      box.className = "core";
+      box.innerHTML = '<div class="pct">' + r.p + '%</div><canvas class="tube" role="img" aria-label="' + told.map((q) => KINDS[q.i][1] + " " + q.n + " of 100").join(", ") +
+        '"></canvas><div class="rng">Range ' + r.range + '</div><div class="nm">' + r.name + "</div>";
+      $("cores").appendChild(box);
+      const list = []; told.forEach((q) => { for (let n = 0; n < q.n; n++) list.push(q.i); });
+      // The order they arrive in is a fixed shuffle: the outcome of one attempt says nothing about the next.
+      let seed = 97 + ri * 31; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, order = list.map((_, i) => i);
+      for (let i = 99; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = order[i]; order[i] = order[j]; order[j] = t; }
+      tubes.push({ p: r.p, kind: list, order: order, cv: box.querySelector("canvas"), pct: box.querySelector(".pct"), t: 1e9, began: 0 });
+    });
+    const FALL = 430, GAP = 11, POUR = 99 * GAP + FALL, REST = 320, SORT = 620, SPREAD = 260, DONE = POUR + REST + SORT + SPREAD;
+    const paint = (u) => {
+      const w = u.cv.clientWidth, h = u.cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w) return;
+      if (u.cv.width !== Math.round(w * d)) { u.cv.width = Math.round(w * d); u.cv.height = Math.round(h * d); }
+      const c = u.cv.getContext("2d"), cols = w > h ? 25 : 5, rows = 100 / cols, gap = cols === 5 ? 3 : 2, z = (w - gap * (cols - 1)) / cols, st = z + gap;
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+      let landed = 0;
+      for (let k = 0; k < 100; k++) {              // k: order of arrival
+        const i = u.order[k], slot = 99 - k, ax = (slot % cols) * st, ay = ((slot / cols) | 0) * st, bx = (i % cols) * st, by = ((i / cols) | 0) * st;
+        const f = clamp((u.t - k * GAP) / FALL); if (f <= 0) continue;
+        const go = ease(clamp((u.t - POUR - REST - (i / 99) * SPREAD) / SORT));
+        const x = ax + (bx - ax) * go, y = (ay - (1 - f * f) * (ay + z * 2)) * (1 - go) + by * go;
+        if (f === 1 && u.kind[i] === 0) landed++;
+        c.globalAlpha = only < 0 || only === u.kind[i] ? 1 : .16;
+        c.fillStyle = KINDS[u.kind[i]][2]; c.fillRect(x, y, z, z);
+      }
+      u.pct.textContent = (u.t >= POUR ? u.p : landed) + "%";
+    };
+    let raf = 0;
+    const run = (now) => { raf = 0; let more = false; tubes.forEach((u) => { if (u.began && u.t < DONE) { u.t = now - u.began; paint(u); more = more || u.t < DONE; } }); if (more) raf = requestAnimationFrame(run); };
+    tubes.forEach((u, i) => {
+      if (!still.matches && window.IntersectionObserver) u.t = 0;
+      paint(u);
+      whenSeen(u.cv, .3, (now) => { if (now) return; u.began = performance.now() + (u.cv.clientWidth > u.cv.clientHeight ? 0 : i * 90); if (!raf) raf = requestAnimationFrame(run); });
+    });
+    window.addEventListener("resize", () => tubes.forEach(paint));
+    $("core-keys").innerHTML = KINDS.map((k, i) => '<button type="button" aria-pressed="false" data-k="' + i + '"><i style="background:' + k[2] + '"></i>' + k[1] + "</button>").join("");
+    $("core-keys").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      only = only === +b.dataset.k ? -1 : +b.dataset.k;
+      $("core-keys").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(only === +x.dataset.k)));
+      tubes.forEach(paint);
+    });
+    const d = new Date(S.checked + "T00:00:00Z");
     $("checked").textContent = "All nine rule sets were checked against the firms' own pages on " +
       d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) + ".";
-    var LAB = { 100: "As in the history", 50: "With half the edge", 0: "With no edge at all" };
-    $("edge").innerHTML = S.edge.map(function (e) {
-      return "<div><span>" + LAB[e.k] + "</span><b>" + e.p + '%</b><span class="bar"><i class="i-passed" style="width:' + e.p + '%"></i></span></div>';
-    }).join("");
   }
 
-  /* ---- 3. What one pass costs ---- */
-  var fee = $("fee"), odds = $("odds");
+  /* ---- 3. The edge: 129 days, moved sideways by their own average ---- */
+  if (S && $("edge") && $("swarm").getContext) {
+    const cv = $("swarm"), LAB = { 100: "As it happened", 50: "Half the edge", 0: "No edge at all" }, avg = S.days.reduce((a, b) => a + b, 0) / S.days.length;
+    let keep = 1, shown = S.edge[0].p, goal = S.edge[0], raf = 0, was = 0, play = [];
+    $("edge").innerHTML = S.edge.map((e, i) => '<button type="button" aria-pressed="' + !i + '" data-i="' + i + '">' + LAB[e.k] + "</button>").join("");
+    const draw = () => {
+      const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w) return;
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      const c = cv.getContext("2d"), r = w > 480 ? 6 : 3.6, X = (v) => w / 2 + v / 2150 * (w / 2 - r), ground = h - 34, seat = {}, step = (r * 2 + 1.4) * 2150 / (w / 2 - r);
+      c.setTransform(d, 0, 0, d, 0, 0);
+      c.fillStyle = "#16241D"; c.fillRect(0, ground + 2, w, 2);
+      const m = X(avg * keep);
+      c.fillStyle = "#4F6057"; c.font = "500 14px 'National Park', sans-serif"; c.textAlign = "left"; c.fillText("Worst day", 0, h - 10); c.textAlign = "right"; c.fillText("Best day", w, h - 10);
+      S.days.forEach((v) => {
+        const bin = Math.round(v / step), n = seat[bin] = (seat[bin] || 0) + 1, x = X(bin * step - avg * (1 - keep)), y = ground - r - (n - 1) * (r * 2 + 1.4);
+        c.fillStyle = v - avg * (1 - keep) < 0 ? "#B5412C" : "#4F8A5B"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      });
+      c.fillStyle = "#16241D"; c.fillRect(m - 1.5, 22, 3, ground - 20); c.font = "700 15px 'National Park', sans-serif"; c.textAlign = "center";
+      c.fillText("Average day " + (Math.round(avg * keep) ? "+" : "") + money(avg * keep), m, 14);
+    };
+    const tick = (now) => {
+      const dt = Math.min(.05, (now - was) / 1000 || .016), k = 1 - Math.exp(-dt * 6); was = now; raf = 0;
+      keep += (goal.k / 100 - keep) * k; shown += (goal.p - shown) * k;
+      if (Math.abs(goal.k / 100 - keep) < .002) { keep = goal.k / 100; shown = goal.p; }
+      $("edge-n").textContent = Math.round(shown) + "%"; draw(); if (keep !== goal.k / 100) raf = requestAnimationFrame(tick);
+    };
+    const pick = (i) => {
+      goal = S.edge[i]; $("edge").querySelectorAll("button").forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+      if (still.matches) { keep = goal.k / 100; shown = goal.p; $("edge-n").textContent = shown + "%"; draw(); } else if (!raf) { was = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+    $("edge").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { play.forEach(clearTimeout); pick(+b.dataset.i); } });
+    draw(); window.addEventListener("resize", draw); if (document.fonts) document.fonts.ready.then(draw);
+    whenSeen(cv, .9, (now) => { if (now) pick(2); else play = [setTimeout(() => pick(1), 900), setTimeout(() => pick(2), 2300)]; });
+  }
+
+  /* ---- 4. What one pass costs: every failed attempt prints another slip ---- */
+  const fee = $("fee"), odds = $("odds"), slips = $("slips");
+  let printed = false, roll = 0, rollFrom = 0, rollTo = 0, rollAt = 0;
+  function slip(won, f) {
+    const g = won ? ["#2E5E3E", "#2E5E3E", "#8DB69A", "#fff"] : ["#fff", "#AEB9B1", "#C9D2C6", "#16241D"];
+    return '<svg viewBox="0 0 58 70"><path d="M2 2h54v62l-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6 5-6-5z" fill="' + g[0] + '" stroke="' + g[1] + '" stroke-width="2"/><path d="M12 16h34M12 24h20" stroke="' + g[2] +
+      '" stroke-width="3"/><text x="29" y="46" fill="' + g[3] + '">' + money(f) + "</text></svg>";
+  }
   function bill() {
-    var f = Math.min(5000, Math.max(0, +fee.value || 0)), p = +odds.value / 100, k = 1 / p, whole = Math.max(1, Math.round(k));
+    const f = Math.min(5000, Math.max(0, +fee.value || 0)), p = +odds.value / 100, k = 1 / p, whole = Math.max(1, Math.round(k)), few = Math.min(whole, 24);
     $("odds-v").textContent = odds.value + "%";
-    $("bill-n").textContent = money(f * k);
-    var a = k >= 10 ? String(Math.round(k)) : String(Math.round(k * 10) / 10);
+    const a = k >= 10 ? String(Math.round(k)) : String(Math.round(k * 10) / 10);
     $("bill-t").textContent = a + (a === "1" ? " attempt" : " attempts") + " at " + money(f) + " each, on average, up to and including the first pass.";
-    var no = Math.round(Math.pow(1 - p, whole) * 100);
-    $("bill-r").textContent = "After " + whole + (whole === 1 ? " attempt" : " attempts") + " there is still a " + no + "% chance of no pass at all.";
-    var h = "", i, few = Math.min(whole, 24);
-    for (i = 0; i < few; i++) {
-      var won = i === whole - 1;
-      h += '<svg viewBox="0 0 58 70"><path d="M2 2h54v62l-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6 5-6-5z" fill="' + (won ? "#2E5E3E" : "#fff") + '" stroke="' + (won ? "#2E5E3E" : "#AEB9B1") + '" stroke-width="2"/><path d="M12 16h34M12 24h20" stroke="' + (won ? "#8DB69A" : "#C9D2C6") + '" stroke-width="3"/><text x="29" y="46" fill="' + (won ? "#fff" : "#16241D") + '">' + money(f) + "</text></svg>";
+    $("bill-r").textContent = "After " + whole + (whole === 1 ? " attempt" : " attempts") + " there is still a " + Math.round(Math.pow(1 - p, whole) * 100) + "% chance of no pass at all.";
+    while (slips.children.length > (printed ? few : 0)) slips.lastChild.remove();
+    for (let i = 0, fresh = 0; printed && i < few; i++) {
+      let s = slips.children[i];
+      if (!s) { s = document.createElement("span"); s.style.animationDelay = fresh++ * 90 + "ms"; slips.appendChild(s); }
+      s.innerHTML = slip(i === whole - 1, f);
     }
-    $("slips").innerHTML = h;
+    rollTo = f * k; if (still.matches || !printed) { rollFrom = rollTo; $("bill-n").textContent = money(rollTo); return; }
+    rollAt = performance.now(); const from = rollFrom;
+    cancelAnimationFrame(roll);
+    (function step(now) { const t = clamp((now - rollAt) / 420); rollFrom = from + (rollTo - from) * ease(t); $("bill-n").textContent = money(rollFrom); if (t < 1) roll = requestAnimationFrame(step); })(rollAt);
   }
-  if (fee) { fee.addEventListener("input", bill); odds.addEventListener("input", bill); bill(); }
+  if (fee) { fee.addEventListener("input", bill); odds.addEventListener("input", bill); bill(); whenSeen(slips, .5, () => { printed = true; bill(); }); }
 
-  /* ---- 4. The legal notice, once per browser, before the app opens ---- */
+  /* ---- 5. The report opens like a report ---- */
+  const pages = document.querySelector(".pages");
+  whenSeen(pages, .35, () => pages.classList.add("open"));
+
+  /* ---- 6. The legal notice, once per browser, before the app opens ---- */
   var KEY = "candor_gate_accept", VERSION = "2026-06-07", gate = $("legalGate"), next = "";
   function accepted() { try { return JSON.parse(localStorage.getItem(KEY) || "{}").v === VERSION; } catch (e) { return false; } }
   if (gate && gate.showModal) {

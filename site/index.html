@@ -21,6 +21,8 @@
 <meta name="twitter:site" content="@CandorReality">
 <meta name="twitter:image" content="https://candorrealitycheck.com/candor-og-image.png">
 <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<script src="start.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
 </head>
@@ -45,40 +47,51 @@
   <p class="small">The preview is free and needs no card.</p>
 </div></div>
 
-<section class="dig" aria-labelledby="dig-h">
-  <div id="scene" class="scene" role="img" aria-label="A mole digs through a trade history. The tunnel shows how far the account falls below its best close."></div>
-  <div class="in dig-text">
-    <div>
-      <h2 id="dig-h">The same trades, bought one day earlier</h2>
-      <p>The rows are an invented trader's own trades. The mole digs through them, and it goes deeper as the account falls below its best close.</p>
-      <p>The trader buys a $50,000 futures evaluation. The goal is $3,000 in 21 trading days. The floor follows the best close, $2,000 below it. Hit the floor and it is over.</p>
-    </div>
-    <div class="dig-tool">
+<section class="dig" id="dig" aria-labelledby="dig-h">
+  <div class="track" id="track"><div class="stage" id="stage">
+    <canvas id="scene" role="img" aria-label="A mole with a lantern digs down through 316 trade results, then through one evaluation. The tunnel shows how far the account falls below its best close."></canvas>
+    <div class="panel" id="panel-1"><h2>This is a trading history</h2><p>316 trades over 129 trading days. The trader is invented, so nobody's account is on show.</p></div>
+    <div class="panel" id="panel-2"><h2>Candor reads every trade</h2><p>Yours comes from a file you export from MT4 or MT5. Never from a login.</p></div>
+    <div class="room" id="room"><div class="in">
+      <div class="cap on"><h2>Buy an evaluation on day 10</h2><p>A $50,000 account. The goal is $3,000 in 21 trading days. The floor follows the best close, $2,000 below it.</p></div>
+      <div class="cap"><h2>Over after 19 trading days</h2><p>The account was still $482 up. The floor had climbed with every new best close.</p></div>
+      <div class="cap"><h2 id="dig-h">The same trades, bought one day earlier</h2><p>Not one result has changed. The evaluation just starts a day sooner.</p></div>
+      <div class="cap"><h2>Passed in ten trading days</h2><p>Up $3,446, past the $3,000 goal.</p></div>
+      <div class="cap"><h2>Now buy on every day there is</h2><p class="keys" id="scene-keys">28 of 101 starts pass. 63 hit the floor. 10 run out of time.</p></div>
+    </div></div>
+    <div class="tool" id="tool"><div class="in">
       <p id="verdict" class="verdict" aria-live="polite">Bought on day 10, it is over after 19 trading days, with the account still $482 up.</p>
-      <label for="start">Day the evaluation is bought</label>
-      <div class="strip"><div id="ticks" aria-hidden="true"></div><input id="start" type="range" min="1" max="101" value="10" step="1"></div>
-      <p class="dig-btns"><button class="btn" id="earlier" type="button">Buy one day earlier</button><button class="btn plain light" id="later" type="button">One day later</button></p>
-      <p class="keys light" id="scene-keys"></p>
-    </div>
-  </div>
-  <div class="in"><p class="lead after">Nothing about the trading changed, only the day it started. One attempt tells you about your luck. Thousands tell you about your odds, and that is what Candor simulates.</p></div>
+      <div class="pick">
+        <button id="earlier" type="button" aria-label="Buy one day earlier"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+        <div class="strip"><div id="ticks" aria-hidden="true"></div><input id="start" type="range" min="1" max="101" value="10" step="1" aria-label="Day the evaluation is bought"></div>
+        <button id="later" type="button" aria-label="Buy one day later"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7 3 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      </div>
+    </div></div>
+    <i id="svh" aria-hidden="true"></i>
+  </div></div>
+  <div class="after"><div class="in"><p>Nothing about the trading changed, only the day it started. One attempt tells you about your luck. Thousands tell you about your odds, and that is what Candor simulates.</p></div></div>
 </section>
 
 <section id="rule-sets"><div class="in">
   <h2>Nine rule sets, one history</h2>
-  <p class="lead">The same invented trader, simulated against every rule set Candor checks. Each square is one attempt out of a hundred, coloured by the way it ended.</p>
-  <p class="keys" id="core-keys"></p>
+  <p class="lead">The same invented trader, simulated against every rule set Candor checks. Each square is one attempt out of a hundred, coloured by the way it ended. Tap an ending to pick it out.</p>
+  <div class="keys picks" id="core-keys"></div>
   <div class="cores" id="cores"></div>
   <p class="small wide">The larger number is the share of attempts that passed. The range below it is the middle 80% of results when this trader's 129 days are redrawn many times. It is wide on purpose: that is all 129 days can tell you, and a tool that shows you less doubt is hiding it. <span id="checked"></span> Your own report names the firms.</p>
 </div></section>
 
-<section class="mist"><div class="in split">
+<section class="mist" id="edge-s"><div class="in split">
   <div>
     <h2>A pass is not proof</h2>
-    <p>Take this trader's best rule set and remove the edge. Keep every swing, but make the average day worth nothing. It still passes 38 times in 100.</p>
-    <p>Some of what looks like skill is luck and the shape of the rules. Your report shows all three numbers for your own history.</p>
+    <p>Each dot is one trading day. Take the edge away and every dot moves left by the same $65, which is all this trader's average day is worth. The swings stay as they were.</p>
+    <p>With nothing left but luck and the shape of the rules, the best rule set still passes 38 times in 100. Your report shows all three numbers for your own history.</p>
   </div>
-  <div class="edge" id="edge"></div>
+  <div class="proof">
+    <p class="big" id="edge-n">67%</p>
+    <p>of attempts pass at this trader's best rule set</p>
+    <canvas id="swarm" role="img" aria-label="129 trading days as dots, from the worst to the best. The average day is worth $65, a small step next to the size of the swings."></canvas>
+    <div class="tabs" id="edge"></div>
+  </div>
 </div></section>
 
 <section id="cost"><div class="in split">
@@ -99,7 +112,7 @@
 </div></section>
 
 <section id="report" class="mist"><div class="in split rev">
-  <a class="pages" href="candor-sample-report.pdf"><img src="sample-page-1.webp" width="620" height="877" loading="lazy" alt="First page of a sample report: nine rule sets, each with a bar that shows how the simulated attempts ended"><span>Open the full sample (PDF)</span></a>
+  <a class="pages" href="candor-sample-report.pdf"><b class="sheets"><img src="sample-page-3.webp" width="620" height="877" loading="lazy" alt=""><img src="sample-page-2.webp" width="620" height="877" loading="lazy" alt=""><img src="sample-page-1.webp" width="620" height="877" loading="lazy" alt="First page of a sample report: nine rule sets, each with a bar that shows how the simulated attempts ended"></b><span>Open the full sample (PDF)</span></a>
   <div>
     <h2>What you get for $9</h2>
     <ul class="plain">
@@ -169,8 +182,7 @@
   </div>
 </div></section>
 
-<section class="last"><div class="in">
-  <svg class="mole" viewBox="30 38 168 150" aria-hidden="true"><use href="#mole"/></svg>
+<section class="last" id="last"><canvas id="last-scene" aria-hidden="true"></canvas><div class="in">
   <h2>Turn the light on before the money moves</h2>
   <p><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></p>
 </div></section>
@@ -207,5 +219,6 @@
 </defs></svg>
 <script src="sample.js"></script>
 <script src="home.js"></script>
+<script src="dig.js"></script>
 </body>
 </html>
