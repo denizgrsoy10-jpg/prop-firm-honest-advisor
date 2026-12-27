@@ -3,12 +3,12 @@
   "firm_name": "The5ers",
   "product": "New High Stakes (2-Step)",
   "instrument_class": "cfd_forex",
-  "account_size": 100000,
+  "account_size": 50000,
   "currency": "USD",
   "phases": [
     {
       "name": "Phase 1",
-      "target_pct": 8.0
+      "target_pct": 10.0
     },
     {
       "name": "Phase 2",
@@ -22,40 +22,43 @@
   "min_profitable_days": 3,
   "consistency_rule_pct": null,
   "news_rule": "not_allowed",
-  "fee": 595,
+  "fee": 345,
   "fee_currency": "USD",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified vs The5ers help center (help.the5ers.com) + 2026 reviews. High Stakes 2-step: targets 8%/5%, max loss 10% ABSOLUTE/static from initial balance, daily loss 5% from previous day's higher of closing equity/balance at 00:00 server, min 3 PROFITABLE trading days, no time limit (30-day inactivity expiry). News trading, HFT, hedging, arbitrage, copy trading PROHIBITED. USA traders restricted. Fee ~USD for 100K tier - verify exact at checkout.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on the5ers.com 27 Dec 2026. New version: targets 10% then 5% (Classic asks 8% in step 1), daily loss 5%, max loss 10%, at least 3 profitable days per step, each at least 0.5% of the initial balance, no time limit. Fees for 25K and larger could not be read on the firm's site and are estimates.",
   "verification_status": "verified",
   "size_tiers": [
     {
+      "size": 2500,
+      "fee": 19
+    },
+    {
       "size": 5000,
-      "fee": 71
+      "fee": 35
     },
     {
       "size": 10000,
-      "fee": 131
+      "fee": 69
     },
     {
       "size": 25000,
-      "fee": 250
+      "fee": 250,
+      "fee_estimated": true
     },
     {
       "size": 50000,
-      "fee": 345
+      "fee": 345,
+      "fee_estimated": true
     },
     {
       "size": 100000,
-      "fee": 595
-    },
-    {
-      "size": 200000,
-      "fee": 1012
+      "fee": 595,
+      "fee_estimated": true
     }
   ],
   "size_tiers_verified": false,
-  "size_tiers_note": "Only the 100K fee ($595) is verified. Other sizes ESTIMATED from typical CFD prop-firm price ratios (needs per-size verification at the firm's checkout).",
-  "needs_verification": [
-    "size_tiers: only 100K fee confirmed; other sizes estimated"
-  ]
+  "profitable_day_pct": 0.5,
+  "fee_period": "once",
+  "source_url": "https://the5ers.com/high-stakes/",
+  "public_label": "Two-step, 10% then 5%, profitable-day rule"
 }

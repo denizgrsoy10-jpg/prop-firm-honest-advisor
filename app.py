@@ -15,7 +15,8 @@ from __future__ import annotations
 import os
 import streamlit as st
 
-from rules_engine import load_firms, available_account_sizes, apply_account_size
+from rules_engine import (load_firms, verified, available_account_sizes,
+                          apply_account_size, scale_history)
 from load_trades import load_trades_csv, TradeParseError
 from report_builder import build_preview, build_full_report
 from pdf_export import build_pdf, build_own_account_pdf
@@ -40,7 +41,7 @@ def _md(text):
     return text.replace("$", "\\$") if isinstance(text, str) else text
 
 st.set_page_config(page_title="Candor RealityCheck",
-                   page_icon=_asset("candor-favicon-32.png") or "🔦",
+                   page_icon=_asset("candor-favicon-32.png"),
                    layout="centered")
 
 # Ask the browser not to auto-translate the app. Candor's report is English by
@@ -49,7 +50,26 @@ st.set_page_config(page_title="Candor RealityCheck",
 # produce a confusing mixed-language screen. This keeps the surface consistent.
 st.markdown(
     '<meta name="google" content="notranslate">'
-    '<style>html{-webkit-translate:no;}</style>',
+    '<style>html{-webkit-translate:no;}'
+    '[data-testid=stMetricValue]{font-size:1.5rem;white-space:normal;line-height:1.25}'
+    '[data-testid=stMetricValue]>div{white-space:normal;overflow:visible}'
+    '.cores{width:100%;border-collapse:collapse;margin:.4rem 0 1rem}'
+    '.cores th{text-align:left;font-weight:700;font-size:.9rem;padding:.4rem .6rem .4rem 0;'
+    'border:0;border-bottom:2px solid #16241D}'
+    '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #D5DBD0;'
+    'vertical-align:middle;font-size:.95rem;line-height:1.3}'
+    '.cores td:nth-child(2){width:38%;min-width:110px}'
+    '.core{display:flex;height:16px;border-radius:2px;overflow:hidden;background:#D5DBD0}'
+    '.core i{display:block;height:100%}'
+    '.keys{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.9rem;margin:.2rem 0}'
+    '.keys span{display:inline-flex;align-items:center;gap:.4rem}'
+    '.keys i{width:12px;height:12px;border-radius:2px}'
+    '@media(max-width:560px){.cores,.cores tbody,.cores tr,.cores td{display:block}'
+    '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #D5DBD0}'
+    '.cores td{border:0;padding:.12rem 0}.cores td:nth-child(2){width:100%;padding:.35rem 0}'
+    '.cores td[data-l]{display:inline-block;margin-right:1.1rem}h1{font-size:2.1rem!important}'
+    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4F6057}}'
+    '</style>',
     unsafe_allow_html=True,
 )
 
@@ -147,7 +167,7 @@ def _live_paywall(kind, consent, log_consent, success_event):
     if ss.license_key and stat.get("ok") and stat.get("left") != 0:
         left = stat.get("left")
         st.success("Payment confirmed." + ("" if left is None else
-                   f" Reports left on your key: {left}."), icon="✅")
+                   f" Reports left on your key: {left}."))
         if st.button("Open my full report", type="primary", disabled=not consent,
                      key=f"{kind}_open_report"):
             log_consent()
@@ -175,15 +195,15 @@ def _live_paywall(kind, consent, log_consent, success_event):
 
     c1, c2 = st.columns(2)
     if consent:
-        c1.link_button("Get the full report — " + payments.get_price_display("full_report"),
+        c1.link_button("Full report, " + payments.get_price_display("full_report"),
                        payments.create_checkout("full_report")["checkout_url"], type="primary")
-        c2.link_button("3-report bundle — " + payments.get_price_display("bundle3"),
+        c2.link_button("Three reports, " + payments.get_price_display("bundle3"),
                        payments.create_checkout("bundle3")["checkout_url"])
         log_consent()
     else:
-        c1.button("Get the full report — " + payments.get_price_display("full_report"),
+        c1.button("Full report, " + payments.get_price_display("full_report"),
                   disabled=True, key=f"{kind}_buy_off")
-        c2.button("3-report bundle — " + payments.get_price_display("bundle3"),
+        c2.button("Three reports, " + payments.get_price_display("bundle3"),
                   disabled=True, key=f"{kind}_bundle_off")
     st.caption("Checkout opens in a new tab. After paying, use the button on the "
                "confirmation or in your receipt e-mail to come back, then upload the "
@@ -218,6 +238,40 @@ def _demo_path():
         if os.path.exists(p):
             return p
     return None
+UPLOAD_TYPES = ["csv", "xlsx", "html", "htm"]
+UPLOAD_HELP = ("The history report from **MT4 or MT5** as you saved it, or any **CSV** with "
+               "one row per trade. Your file is used only for this simulation and is not "
+               "stored.")
+
+OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#D9962B"),
+            ("max_drawdown", "Maximum drawdown", "#40566A"),
+            ("daily_loss_limit", "Daily loss limit", "#B5412C"),
+            ("target_not_reached", "Ran out of days", "#AEB9B1"),
+            ("other", "Other rule", "#7C8790")]
+
+
+def _cores_html(rows):
+    """Every rule set as one bar: how its simulated attempts ended."""
+    from html import escape
+    known = {k for k, _, _ in OUTCOMES}
+    used, body = set(), ""
+    for r in rows:
+        o = dict(r["outcomes"])
+        o["other"] = sum(v for k, v in r["outcomes"].items() if k not in known)
+        bar = ""
+        for k, lab, col in OUTCOMES:
+            if o.get(k, 0) > 0.002:
+                used.add(k)
+                bar += f'<i style="width:{o[k]*100:.2f}%;background:{col}" title="{lab} {o[k]*100:.0f}%"></i>'
+        body += (f'<tr><td>{escape(r["firm"])}</td><td><div class="core" role="img" aria-label="'
+                 f'{o.get("passed", 0)*100:.0f}% passed">{bar}</div></td>'
+                 f'<td data-l="Passed"><b>{r["pass_prob"]*100:.0f}%</b></td>'
+                 f'<td data-l="Range">{r["range"]}</td><td data-l="Fee">{escape(r["fee_text"])}</td></tr>')
+    keys = "".join(f'<span><i style="background:{c}"></i>{l}</span>' for k, l, c in OUTCOMES if k in used)
+    return (f'<div class="keys">{keys}</div><table class="cores"><tr class="hd"><th>Rule set</th><th>How attempts '
+            f'ended</th><th>Passed</th><th>Range</th><th>Fee</th></tr>{body}</table>')
+
+
 # ============================================================================
 # Own Account RealityCheck — full mode flow
 # ============================================================================
@@ -239,10 +293,13 @@ def _render_own_account():
                         "after report generation.")
 
     # --- 1) account inputs ---------------------------------------------------
-    st.subheader("1 · Your account")
+    st.subheader("1. Your account")
+    ss.setdefault("oa_balance", 10000.0)
+    if ss.get("oa_found_balance"):        # a deposit read from the file just uploaded
+        ss["oa_balance"] = max(100.0, float(ss.pop("oa_found_balance")))
     c1, c2, c3 = st.columns(3)
-    start_balance = c1.number_input("Starting balance (USD)",
-                                    min_value=100.0, value=10000.0, step=500.0)
+    start_balance = c1.number_input("Starting balance (USD)", min_value=100.0,
+                                    step=500.0, key="oa_balance")
     leverage = c2.number_input("Leverage (e.g. 30 for 1:30)",
                                min_value=1.0, value=30.0, step=1.0)
     stop_out_pct = c3.number_input("Broker stop-out % (optional)",
@@ -252,21 +309,18 @@ def _render_own_account():
                "uploaded history; not a forecast.")
 
     # --- 2) upload (with consent) -------------------------------------------
-    st.subheader("2 · Upload your trade history")
-    st.write("Same CSV format as Prop Firm mode. **MT4 / MT5 history export** "
-             "or **generic CSV** with a profit column. Your file is used "
-             "only for this simulation and is not stored.")
+    st.subheader("2. Upload your trade history")
+    st.write(UPLOAD_HELP)
 
     _consent_upload = st.checkbox(UPLOAD_CONSENT_TEXT, key="oa_consent_upload")
     if not _consent_upload:
         st.caption("Tick the box above to enable the upload.")
 
-    up = st.file_uploader("Trade history (.csv)", type=["csv"],
+    up = st.file_uploader("Trade history", type=UPLOAD_TYPES,
                           key="oa_uploader",
                           disabled=not _consent_upload)
-    col_a, col_b = st.columns([1, 1])
-    use_demo = col_b.button("Use demo data", key="oa_demo",
-                            disabled=not _consent_upload)
+    use_demo = st.button("No file at hand? Try the invented sample", key="oa_demo",
+                         disabled=not _consent_upload)
 
     if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
         analytics.log_event("oa_upload_started", {"demo": bool(use_demo)})
@@ -286,6 +340,9 @@ def _render_own_account():
             ss.daily_pnls, ss.meta = daily, meta
             ss.used_demo = bool(use_demo)
             analytics.log_event("oa_parse_success", {"n_days": meta["n_days"]})
+            if meta.get("start_balance"):
+                ss["oa_found_balance"] = meta["start_balance"]
+                st.rerun()
         except TradeParseError as e:
             analytics.log_event("oa_parse_failed")
             st.error(str(e))
@@ -295,7 +352,9 @@ def _render_own_account():
         return
 
     # --- 3) free preview ----------------------------------------------------
-    if not ss.get("oa_preview"):
+    _inputs = (float(start_balance), float(leverage), float(stop_out_pct))
+    if not ss.get("oa_preview") or ss.get("oa_inputs") != _inputs:
+        ss["oa_inputs"] = _inputs
         ss["oa_preview"] = own_account.build_own_account_report(
             ss.daily_pnls, ss.meta,
             start_balance=float(start_balance),
@@ -305,36 +364,34 @@ def _render_own_account():
     rep = ss["oa_preview"]
 
     for w in (ss.meta or {}).get("warnings", []):
-        st.info(w, icon="ℹ️")
+        st.caption(w)
 
-    st.subheader("3 · Free preview")
+    st.subheader("3. Free preview")
     ss_score = rep.get("survival_score") or {}
     bands = rep.get("drawdown_bands") or {}
     kb = rep.get("killer_behavior") or {}
     pc1, pc2, pc3 = st.columns(3)
     score_val = ss_score.get("score")
     pc1.metric("Account Survival Score",
-               "—" if score_val is None else f"{score_val}/100",
-               ss_score.get("confidence", "Limited"))
+               "—" if score_val is None else f"{score_val} of 100")
     pc2.metric("Observed drawdown band",
                bands.get("observed_max_dd_band", "—"))
-    pc3.metric("Killer behavior",
+    pc3.metric("How you lose most",
                kb.get("behavior", "—") if kb.get("available") else "—")
-    st.caption("Bands are coarse on purpose. Estimated from uploaded "
-               "history; not a forecast. Not trading advice.")
+    st.caption(f"Data confidence: {str(ss_score.get('confidence', 'Low')).lower()}. Bands are "
+               "coarse on purpose. Estimated from uploaded history; not a forecast. Not "
+               "trading advice.")
     st.divider()
 
     _sync_unlock("own_account")
     # --- 4) paywall / locked report -----------------------------------------
     if not ss.unlocked:
-        st.subheader("4 · Early access — $9")
-        st.info("**Candor is in early access.** The engine works, reports are real. "
-                "$9 gets you a full report now + locked-in pricing when monitoring "
-                "launches. Early access pricing won\u2019t last forever, but "
-                "there\u2019s no fake countdown.", icon="🔦")
+        st.subheader("4. Full report, $9")
+        st.write("Candor is in early access. The engine works and the reports are real. "
+                 "\\$9 is the early price for one full report.")
         if payments.mode() == "mock":
-            st.warning("DEMO / TEST MODE — clicking below does **not** "
-                       "charge anything. Live payments are not connected yet.", icon="⚠️")
+            st.warning("Test mode: the button below does **not** charge anything. "
+                       "Payments are not connected yet.")
         st.write("Locked: drawdown-band table, killer behavior detail, "
                  "margin pressure, what-if lab, personal risk-control "
                  "checklist, PDF.")
@@ -350,7 +407,7 @@ def _render_own_account():
         if LIVE:
             _live_paywall("own_account", _consent_payment, _log_consent,
                           "oa_payment_success")
-        elif st.button("Unlock (demo — no charge)", type="primary",
+        elif st.button("Open the full report (no charge)", type="primary",
                        disabled=not _consent_payment, key="oa_unlock"):
             analytics.log_event("oa_unlock_clicked")
             _log_consent()
@@ -405,7 +462,7 @@ def _render_own_account():
                    "Estimated from uploaded history; not a forecast.")
 
         # Killer behavior detail
-        st.markdown("**🧬 Killer behavior**")
+        st.markdown("**How you lose**")
         if kb.get("available"):
             st.write(f"- Most dangerous behavior: **{kb['behavior']}** — "
                      f"{kb['note']}")
@@ -420,7 +477,7 @@ def _render_own_account():
                               "Not enough data for a behavioral read."))
 
         # Margin pressure
-        st.markdown("**⚖️ Margin pressure**")
+        st.markdown("**Margin pressure**")
         mp = rep["margin_pressure"]
         if mp.get("available"):
             st.write(f"- Observed equity floor: **{mp['observed_floor_pct']}%** "
@@ -433,7 +490,7 @@ def _render_own_account():
             st.caption(mp.get("note", ""))
 
         # What-if
-        st.markdown("**🔬 What-if lab**")
+        st.markdown("**If every position were smaller**")
         wif = rep["what_if"]
         st.table([{
             "Historical risk scaled to": f"{r['risk_pct']}%",
@@ -441,14 +498,8 @@ def _render_own_account():
         } for r in wif["rows"]])
         st.caption(wif["label"])
 
-        # Instrument & session (V0: graceful)
-        st.markdown("**📊 Instrument fit**")
-        st.caption(rep["instrument_fit"]["note"])
-        st.markdown("**🕐 Session risk**")
-        st.caption(rep["session_risk"]["note"])
-
         # Checklist
-        st.markdown("**🛡️ Personal risk-control checklist**")
+        st.markdown("**Worth remembering**")
         for it in rep["checklist"]["items"]:
             st.write(f"- {it}")
         st.caption(rep["checklist"]["label"])
@@ -476,54 +527,30 @@ def _render_own_account():
 
 
 def pct(p):
-    return f"{p * 100:.1f}%"
-
-
-def pct_range(p, n_trades=None):
-    """Display a pass-odds credible interval (Bayesian Beta-Binomial posterior).
-    Presentation only — does NOT change the engine's computed probability.
-    Uses a Jeffreys prior; smaller samples widen the band automatically, and the
-    band is asymmetric and bounded in [0,1] near the extremes (never 0% or 100%).
-    """
-    import bayesian
-    return bayesian.credible_interval_pct(p, n_trades, cred=0.80)
+    return f"{p * 100:.0f}%"
 
 
 MARKET_OPTIONS = {
-    "Forex / CFD firms": "cfd_forex",
-    "Futures firms": "futures",
-    "All firms": "all",
+    "Forex and CFD": "cfd_forex",
+    "Futures": "futures",
+    "All": "all",
 }
 
 
 def _market_match(firm, market_class):
-    if market_class == "all":
-        return True
-    return firm.get("instrument_class") == market_class
-
-
-def _default_market_label(meta):
-    """If the upload looks like MT4/MT5 (forex), default to Forex and keep
-    futures firms off, so Apex doesn't pop up as a confusing 'best match'."""
-    hint = (meta or {}).get("source_hint", "").lower()
-    if "mt4" in hint or "mt5" in hint:
-        return "Forex / CFD firms"
-    return "All firms"
+    return market_class == "all" or firm.get("instrument_class") == market_class
 
 
 VERDICT_COPY = {
-    "go":   ("Strong fit",
-             "Historical pattern aligns well with this firm's published rules."),
-    "wait": ("Borderline",
-             "Historical pattern sits on the edge of this firm's published rules."),
-    "skip": ("High mismatch",
-             "Historical pattern shows a low fit with this firm's published rules."),
+    "go": ("Strong fit", "Even the low end of your range holds up against at least one rule set."),
+    "wait": ("Borderline", "Your closest rule set could go either way on this history."),
+    "skip": ("High mismatch", "This history rarely passes, even against the closest rule set."),
 }
 
 # --- header ------------------------------------------------------------------
-_logo = _asset("candor-logo-primary-dark.png")
+_logo = _asset("candor-logo-primary-light.png")
 if _logo:
-    st.image(_logo, width=300)
+    st.image(_logo, width=230)
 else:
     st.title("Candor")
 
@@ -534,8 +561,8 @@ _mode_label = st.radio(
     ["Prop Firm RealityCheck", "Own Account RealityCheck"],
     horizontal=True,
     index=(0 if ss.mode == "prop_firm" else 1),
-    help=("Prop Firm: 'Can I pass this challenge?' · "
-          "Own Account: 'Can my own account survive my trading?'"),
+    help=("Prop Firm: can I pass this challenge? "
+          "Own Account: can my own account survive my trading?"),
 )
 _new_mode = "own_account" if _mode_label.startswith("Own") else "prop_firm"
 if _new_mode != ss.mode:
@@ -543,70 +570,54 @@ if _new_mode != ss.mode:
     _reset()
     ss.mode = _new_mode
 
-_sub_text = ("Own Account RealityCheck" if ss.mode == "own_account"
-             else "Prop Firm RealityCheck")
-_tagline = ("Candor · We don't sell guarantees — we tell you the odds. "
-            "Statistical simulation only, not financial advice."
-            if ss.mode == "prop_firm" else
-            "Candor · Statistical risk diagnostics for your own MT4/MT5 "
-            "account. No signals, no guarantees, no trading advice.")
-st.markdown(
-    "<div style='font-family:Georgia,serif;font-size:1.18rem;letter-spacing:.01em;"
-    f"color:#D9A332;margin:.4rem 0 .15rem'>{_sub_text}</div>",
-    unsafe_allow_html=True)
-st.caption(_tagline)
+st.title("Which rule ends your challenge?" if ss.mode == "prop_firm"
+         else "Would your own account survive your trading?")
+st.caption("Statistical simulation of your own history. No signals, no guarantees, not "
+           "financial advice.")
 
 # Buyer back from checkout: the upload is gone after the page change, so say what
 # to do next. The key itself is checked when the report is opened.
 if LIVE and ss.license_key and ss.daily_pnls is None:
     st.success("**Thank you!** Upload the same trade history CSV below, then press "
-               "**Open my full report**.", icon="✅")
+               "**Open my full report**.")
 
 # --- mode branch -------------------------------------------------------------
 if ss.mode == "own_account":
     _render_own_account()
     st.stop()
 
-firms = load_firms()
+firms = verified(load_firms())      # unchecked rule sets are never scored
 
 # --- 1) upload ---------------------------------------------------------------
-st.subheader("1 · Upload your trading history")
-st.write("Export a CSV from your platform. Currently supports: **MT4 / MT5 history "
-         "export** and **generic CSV** with a profit column. Your file is used only "
-         "for this simulation and is not stored.")
+st.subheader("1. Upload your trading history")
+st.write(UPLOAD_HELP)
 
-# --- upload helper: what & how to upload (top-of-funnel friction killer) ---
-with st.expander("📥 What do I upload, and how? (MT4 / MT5 → CSV)"):
+with st.expander("Where do I get the file?"):
     st.markdown(
-        "**All the engine needs is a CSV with a `Profit` column** — one row per "
-        "trade showing that trade's profit/loss. A close-time or date column makes "
-        "the read sharper but is not required. Extra columns (Symbol, Type, Size, "
-        "prices) are fine — they are simply ignored.\n\n"
-        "**MetaTrader 5** — Toolbox (Ctrl+T) → **History** tab → right-click → "
-        "**Report** (or **Save as Detailed Report**). If it saves as HTML or XLSX, "
-        "open it in Excel / Google Sheets and **Save As / Download → CSV**.\n\n"
-        "**MetaTrader 4** — Terminal (Ctrl+T) → **Account History** tab → right-click "
-        "→ **Save as Report**. Open the saved file in Excel / Google Sheets and "
-        "**Save As → CSV**.\n\n"
-        "**No MT4/MT5?** Any spreadsheet works — just export a CSV that has a "
-        "**Profit** (or P/L) column. Account numbers, names and emails are removed "
-        "automatically before anything is processed.\n\n"
-        "Not sure about the format? Download the sample below to see exactly what a "
-        "valid file looks like, or hit **Use demo data** for a full report instantly "
-        "— no upload needed."
+        "**MetaTrader 5**\n"
+        "1. Press Ctrl+T to open the Toolbox and go to **History**.\n"
+        "2. Right-click anywhere in the list and choose the period you want.\n"
+        "3. Right-click again, **Report**, then **Open XML** or **HTML**.\n"
+        "4. Upload the file it saves. No need to convert it.\n\n"
+        "**MetaTrader 4**\n"
+        "1. Press Ctrl+T to open the Terminal and go to **Account History**.\n"
+        "2. Right-click, choose the period, then **Save as Report**.\n"
+        "3. Upload the .htm file it saves.\n\n"
+        "**Anything else**\n\n"
+        "A CSV with one row per trade and a **Profit** column. Add a close time column so "
+        "trades can be grouped by day. Commission and swap columns are included when "
+        "they are there."
     )
     _sample_csv = (
-        "Ticket,Open Time,Type,Size,Symbol,Open Price,Close Time,Close Price,Commission,Swap,Profit\n"
-        "10482913,2026-01-05 09:14,buy,0.50,XAUUSD,2032.10,2026-01-05 14:32,2035.05,-3.20,-0.80,125.40\n"
-        "10482914,2026-01-05 15:02,sell,0.30,EURUSD,1.09120,2026-01-05 16:10,1.09300,-1.90,0.00,-60.20\n"
-        "10482915,2026-01-06 08:47,buy,0.20,NAS100,17240.0,2026-01-06 11:05,17284.0,-1.10,-0.40,88.00\n"
-        "10482916,2026-01-07 07:33,sell,0.40,GBPUSD,1.27410,2026-01-07 09:48,1.27520,-2.40,0.00,-42.10\n"
-        "10482917,2026-01-07 13:05,buy,0.60,XAUUSD,2041.30,2026-01-07 15:20,2045.90,-3.80,-1.20,210.75\n"
-        "10482918,2026-01-08 08:20,buy,0.25,USDJPY,148.10,2026-01-08 10:15,148.42,-1.30,-0.30,64.30\n"
-        "10482919,2026-01-08 12:41,sell,0.35,US30,38210.0,2026-01-08 16:03,38150.0,-2.10,0.00,151.20\n"
+        "Open Time,Symbol,Type,Volume,Close Time,Commission,Swap,Profit\n"
+        "2026-01-05 09:14,XAUUSD,buy,0.50,2026-01-05 14:32,-3.20,-0.80,125.40\n"
+        "2026-01-05 15:02,EURUSD,sell,0.30,2026-01-05 16:10,-1.90,0.00,-60.20\n"
+        "2026-01-06 08:47,NAS100,buy,0.20,2026-01-06 11:05,-1.10,-0.40,88.00\n"
+        "2026-01-07 07:33,GBPUSD,sell,0.40,2026-01-07 09:48,-2.40,0.00,-42.10\n"
+        "2026-01-07 13:05,XAUUSD,buy,0.60,2026-01-07 15:20,-3.80,-1.20,210.75\n"
     )
-    st.download_button("⬇ Download sample CSV", _sample_csv,
-                       file_name="candor-sample-trades.csv", mime="text/csv")
+    st.download_button("Download an example file", _sample_csv,
+                       file_name="candor-example-trades.csv", mime="text/csv")
 
 # Pre-upload consent (clickwrap, logged to Supabase on first valid upload)
 _consent_upload = st.checkbox(
@@ -615,10 +626,8 @@ _consent_upload = st.checkbox(
 if not _consent_upload:
     st.caption("Tick the box above to enable the upload.")
 
-up = st.file_uploader("Trade history (.csv)", type=["csv"],
-                       disabled=not _consent_upload)
-col_a, col_b = st.columns([1, 1])
-use_demo = col_b.button("Use demo data", disabled=not _consent_upload)
+up = st.file_uploader("Trade history", type=UPLOAD_TYPES, disabled=not _consent_upload)
+use_demo = st.button("No file at hand? Try the invented sample", disabled=not _consent_upload)
 
 if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
     analytics.log_event("upload_started", {"demo": bool(use_demo)})
@@ -640,82 +649,62 @@ if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
             daily, meta = load_trades_csv(up.getvalue())
         ss.daily_pnls, ss.meta = daily, meta
         ss.used_demo = bool(use_demo)
-        ss.market_label = "All firms" if use_demo else _default_market_label(meta)
+        ss.market_label = "All"
         analytics.log_event("parse_success", {"n_days": meta["n_days"]})
     except TradeParseError as e:
         analytics.log_event("parse_failed")
         st.error(str(e))
 
-# --- 2) market filter + build preview ----------------------------------------
+# --- 2) set up the comparison -------------------------------------------------
 if ss.daily_pnls is not None:
-    labels = list(MARKET_OPTIONS.keys())
-    idx = labels.index(ss.market_label) if ss.market_label in labels else len(labels) - 1
-    chosen = st.radio("Which firms to test?", labels, index=idx, horizontal=True,
-                      help="MT4/MT5 (forex) uploads default to Forex/CFD firms so "
-                           "futures firms like Apex don't show as a confusing best match.")
-    if chosen != ss.market_label:
-        ss.market_label = chosen
-        ss.preview = None  # market changed -> recompute
+    for w in (ss.meta or {}).get("warnings", []):
+        st.caption(w)
+    st.subheader("2. Set up the comparison")
+    labels = list(MARKET_OPTIONS)
+    chosen = st.radio("Challenges to test", labels, horizontal=True,
+                      index=labels.index(ss.market_label) if ss.market_label in labels else 2)
+    in_market = [f for f in firms if _market_match(f, MARKET_OPTIONS[chosen])]
 
-    market_class = MARKET_OPTIONS[ss.market_label]
-    filtered = [f for f in firms if _market_match(f, market_class)]
+    _sizes = available_account_sizes(in_market)
+    _size = st.selectbox("Challenge size", _sizes, format_func=lambda s_: f"${s_:,.0f}",
+                         index=_sizes.index(50000) if 50000 in _sizes else 0)
+    _found = (ss.meta or {}).get("start_balance")
+    _bal = st.number_input(
+        "Balance of the account these trades come from (USD)", min_value=0.0,
+        value=float(_found or 0.0), step=1000.0,
+        help="Used to keep your risk the same. If you made 1% a day on a 10,000 account, we "
+             "test 1% a day on the challenge.")
+    if _bal > 0:
+        st.caption(("Read from the deposits in your file. " if _found and _bal == _found else "")
+                   + f"Your results are resized by {_size / _bal:.2g}x to fit a "
+                     f"\\${_size:,.0f} challenge.")
+    else:
+        st.caption("Leave it at 0 to test the same dollar amounts as in your file.")
 
-    # --- account-size selector (presentation only; odds are % based) --------
-    _sizes = available_account_sizes(filtered)
-    if _sizes:
-        _size_labels = [f"${s_//1000}K" for s_ in _sizes]
-        # default to 50K if available, else the middle option
-        if ss.account_size in _sizes:
-            _sidx = _sizes.index(ss.account_size)
-        elif 50000 in _sizes:
-            _sidx = _sizes.index(50000)
-        else:
-            _sidx = len(_sizes) // 2
-        _chosen_label = st.radio("Account size to simulate", _size_labels,
-                                 index=_sidx, horizontal=True,
-                                 help="Your trade history is fixed in dollars, but targets and "
-                                      "limits are percentages — so a smaller account usually means "
-                                      "your same dollar P/L clears the target more easily. Size "
-                                      "changes both your pass-odds and the challenge fee.")
-        _chosen_size = _sizes[_size_labels.index(_chosen_label)]
-        if _chosen_size != ss.account_size:
-            ss.account_size = _chosen_size
-            ss.preview = None  # size changed -> recompute
-        # rebase every firm to the chosen size
-        filtered = [apply_account_size(f, ss.account_size) for f in filtered]
-        # honesty: warn if any shown firm's fee at this size is estimated
-        if any(f.get("_fee_estimated") and f.get("_selected_size") == ss.account_size
-               for f in filtered):
-            st.caption("ⓘ Some fees at this size are estimated from typical pricing and "
-                       "marked pending verification. Pass-odds are unaffected.")
+    filtered = [g for g in (apply_account_size(f, _size) for f in in_market) if g]
+    _left_out = len(in_market) - len(filtered)
+    if _left_out:
+        st.caption(f"{_left_out} rule set(s) are not sold at this size, so they are left out.")
+    pnls = scale_history(ss.daily_pnls, _bal, _size)
 
-    if not filtered:
-        st.warning("No firms in this category yet.")
-    elif ss.preview is None or ss.preview_market != ss.market_label:
-        ss.preview = build_preview(ss.daily_pnls, filtered, ss.meta)
-        ss.preview_market = ss.market_label
+    _key = f"{chosen}|{_size}|{_bal}"
+    if ss.preview is None or ss.preview_market != _key:
+        with st.spinner("Simulating thousands of attempts"):
+            ss.preview = build_preview(pnls, filtered, ss.meta)
+        ss.preview_market, ss.market_label, ss.account_size = _key, chosen, _size
         analytics.log_event("preview_viewed")
-    if ss.preview is None:
-        st.button("Start over", on_click=_reset)
-        st.stop()
     p = ss.preview
-    for w in p["data"].get("warnings", []):
-        st.info(w, icon="ℹ️")
 
-    st.subheader("2 · Your free preview")
+    st.subheader("3. Your free preview")
     _n = p["data"].get("n_trades")
+    _killer_name = p.get("killer_rule") or "None"
     _killer_found = bool(p.get("killer_rule"))
-    _killer_name = p.get("killer_rule") or "None flagged"
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Your killer rule", _killer_name if _killer_found else "None flagged")
-    c2.metric("Highest historical fit", VERDICT_COPY[p["verdict"]][0])
-    c3.metric("Pass-odds ranges", "🔒 Locked")
-
     vlabel, vmsg = VERDICT_COPY[p["verdict"]]
-    st.markdown(f"**Your highest historical fit:** {vlabel} — {vmsg}")
-    st.info("🔦 Your **killer rule** is shown above — the rule most likely to end your "
-            "challenge. **Which ruleset triggers it, your pass-odds ranges, and the fix** "
-            "are in the full report.", icon="🔦")
+    c1, c2 = st.columns(2)
+    c1.metric("Rule that ends most attempts", _killer_name)
+    c2.metric("Closest fit", vlabel)
+    st.write(f"{vmsg} The full report shows which rule set that is, how often each one "
+             f"passes, and what the retries would cost.")
 
     # --- shareable Risk Card (viral loop) --------------------------------
     if _killer_found:
@@ -723,15 +712,15 @@ if ss.daily_pnls is not None:
             from risk_card import build_risk_card
             _card_png = build_risk_card(
                 killer_rule=_killer_name,
-                fit_label=VERDICT_COPY[p["verdict"]][0],
+                fit_label=vlabel,
                 n_trades=_n or 0,
                 blocks=None,
                 url="candorrealitycheck.com",
             )
             _cc1, _cc2 = st.columns([2, 1])
-            _cc1.caption("Share your Risk Card \u2014 \u201cMy killer rule is "
-                         f"{_killer_name}. What\u2019s yours?\u201d")
-            _cc2.download_button("\u2b07 Download Risk Card", _card_png,
+            _cc1.caption(f"A picture to share: the rule that ends my challenges is "
+                         f"{_killer_name.lower()}. What is yours?")
+            _cc2.download_button("Download picture", _card_png,
                                  file_name="candor-risk-card.png",
                                  mime="image/png", use_container_width=True)
         except Exception:
@@ -742,24 +731,22 @@ if ss.daily_pnls is not None:
     _sync_unlock("prop_firm")
     # --- 3) paywall / locked full report ------------------------------------
     if not ss.unlocked:
-        st.subheader("3 · Early access — $9")
-        st.info("**Candor is in early access.** The engine works, reports are real. "
-                "$9 gets you a full report now + locked-in pricing when monitoring "
-                "launches. Early access pricing won\u2019t last forever, but "
-                "there\u2019s no fake countdown.", icon="🔦")
+        st.subheader("4. Full report, $9")
+        st.write("Candor is in early access. The engine works and the reports are real. "
+                 "\\$9 is the early price for one full report.")
         if payments.mode() == "mock":
-            st.warning("DEMO / TEST MODE — clicking below does **not** charge "
-                       "anything. Live payments are not connected yet.", icon="⚠️")
-        st.write("Locked: every firm scored · killer rule per firm · expected fee burn "
-                 "· **what-if simulator** · daily breakdown · equity curve · PDF.")
-        # blurred teaser (ranges, no single-point numbers, no real firm names)
-        st.markdown(
-            "<div style='filter:blur(5px);opacity:.55;pointer-events:none;"
-            "border:1px solid #ddd4c3;border-radius:6px;padding:14px'>"
-            "Ruleset A 55–70% · Ruleset B 20–35% · Ruleset C 2–9% &nbsp;|&nbsp; "
-            "what-if: 100%→55–70%, 80%→48–63%, 65%→38–54% · fee burn per ruleset · equity curve</div>",
-            unsafe_allow_html=True)
-        st.write("")
+            st.warning("Test mode: the button below does **not** charge anything. "
+                       "Payments are not connected yet.")
+        st.markdown("In the full report:\n"
+                    f"- All {len(filtered)} rule sets by name, with how often each one passes\n"
+                    "- The rule that ends most attempts at each firm\n"
+                    "- What the retries would cost\n"
+                    "- What changes with smaller positions, and with half your edge\n"
+                    "- A check of the odds on days the model has not seen\n"
+                    "- What happens after you pass\n"
+                    "- A PDF to keep")
+        st.markdown("[See a finished sample report](https://candorrealitycheck.com/"
+                    "candor-sample-report.pdf)")
 
         _consent_payment = st.checkbox(
             "Digital report. Statistical simulation only. No guaranteed outcome. Sales are generally final after report generation.",
@@ -778,7 +765,7 @@ if ss.daily_pnls is not None:
         if LIVE:
             _live_paywall("prop_firm", _consent_payment, _log_consent,
                           "payment_success")
-        elif st.button("Unlock (demo — no charge)", type="primary",
+        elif st.button("Open the full report (no charge)", type="primary",
                        disabled=not _consent_payment):
             analytics.log_event("unlock_clicked")
             _log_consent()
@@ -797,11 +784,11 @@ if ss.daily_pnls is not None:
         analytics.log_event("full_report_viewed")
         if not ss.report_id:
             ss.report_id = tracking.make_report_id()
-        full = build_full_report(p, ss.daily_pnls, report_id=ss.report_id)
+        full = build_full_report(p, pnls, report_id=ss.report_id)
 
         # persist the report once (Supabase if configured, else local fallback)
         if not ss.logged:
-            is_demo = (ss.market_label == "All firms" and ss.get("used_demo", False))
+            is_demo = bool(ss.get("used_demo", False))
             pay_status = ("demo" if is_demo else
                           ("mock" if payments.mode() == "mock" else "paid"))
             tracking.log_report(full, ss.market_label, pay_status, is_demo)
@@ -811,351 +798,138 @@ if ss.daily_pnls is not None:
         if LIVE:
             st.caption("To see this report again later, bookmark this page now and "
                        "upload the same file when you return.")
-        st.caption(f"Report ID {full['report_id']} · {full['ruleset_version']} · "
-                   f"Confidence: {full['confidence']}")
-        st.write(f"Generated {full['generated']} · {full['data']['n_trades']} trades · "
-                 f"{full['data']['n_days']} trading days")
+        rows, rg = full["firm_rows"], full["range"]
+        st.write(f"{full['data']['n_trades']} trades over {full['data']['n_days']} trading days. "
+                 f"Report {full['report_id']}. Rules last checked "
+                 f"{full['ruleset_version'].replace('RULESET-', '')}.")
+        st.markdown(_md(f"**Closest fit:** {rows[0]['firm']}, {rows[0]['range']} "
+                        f"({VERDICT_COPY[rows[0]['verdict']][0].lower()}). "
+                        f"**Data confidence:** {full['confidence'].lower()}."))
 
-        # --- Reality Summary (shareable first screen) -----------------------
-        _rs = full.get("reality_summary")
-        if _rs:
-            st.markdown("### 📋 Reality Summary")
-            rsa, rsb = st.columns(2)
-            if _rs.get("highest_fit"):
-                _hf = _rs["highest_fit"]
-                rsa.metric(f"Highest fit · {_hf['firm']}",
-                           _hf["range"])
-            if _rs.get("severe_mismatch"):
-                _sm = _rs["severe_mismatch"]
-                rsb.metric(f"Severe mismatch · {_sm['firm']}",
-                           _sm["range"])
-            _summary_lines = []
-            if _rs.get("dominant_blocker"):
-                _summary_lines.append(
-                    f"- **Dominant blocker:** {_rs['dominant_blocker']} "
-                    f"({_rs['dominant_blocker_count']} firms)")
-            _summary_lines.append(f"- **Killer rule:** {_rs['killer_rule']}")
-            _summary_lines.append(f"- **Data confidence:** {_rs['data_confidence']}")
-            if _rs.get("stability_trust_label"):
-                _summary_lines.append(
-                    f"- **Stability trust:** {_rs['stability_trust_label']}")
-            _summary_lines.append(f"- **Main finding:** {_rs['main_warning']}")
-            st.markdown(_md("\n".join(_summary_lines)))
-            st.caption(_rs["disclaimer"])
+        st.markdown("#### How each challenge ended")
+        st.write("Every row is your history, simulated thousands of times against one rule set.")
+        st.markdown(_cores_html(rows), unsafe_allow_html=True)
+        st.caption(f"Range: the middle 80% of results when your {rg['n_days']} trading days are "
+                   f"redrawn many times. About {rg['days_to_halve']} more trading days would "
+                   "roughly halve it.")
+        st.warning("Candor only knows each day's closed result. A day that dipped below a limit "
+                   "and recovered looks fine here, so real odds are likely to be lower than these.")
+        _sw = (full.get("reality_summary") or {}).get("stability_warning")
+        if _sw:
+            st.warning(f"**{_sw['headline'].replace(' · ', ', ')}.** {_sw['body']}")
 
-            # Stability warning — reconciles strong fit vs low stability trust
-            _sw = _rs.get("stability_warning")
-            if _sw:
-                st.warning(f"**{_sw['headline']}** — {_sw['body']}")
-            st.divider()
-
-        _dq = full["data_audit"]
-        with st.expander(f"Data quality — confidence: {_dq['confidence']}", expanded=False):
-            st.write(f"- Trades detected: {_dq['n_trades']}")
-            st.write(f"- Trading days: {_dq['n_days']}")
-            st.write(f"- Profitable days: {_dq['profitable_days']}")
-            st.write(f"- Large outliers: {_dq['outliers']}")
-            st.caption(_dq["confidence_why"])
-
-        _nt = full["data"]["n_trades"]
-        st.markdown("**All firms** — pass odds shown as 80% confidence ranges")
-        st.table([{
-            "Firm": r["firm"], "Pass odds": pct_range(r["pass_prob"], _nt),
-            "Risk label": VERDICT_COPY.get(r["verdict"], ("—",""))[0], "Killer rule": r["killer_rule"],
-            "Fee": f"${r['fee']:,}",
-        } for r in full["firm_rows"]])
-        _bayes = full.get("bayesian") or {}
-        _tth = _bayes.get("trades_to_halve")
-        _cap = (f"Ranges are 80% adaptive confidence intervals from {_nt} trades "
-                f"— asymmetric and bounded, never 0% or 100%, and they sharpen as "
-                f"you add data.")
-        if _tth:
-            _cap += f" About +{_tth} more trades would roughly halve the band width."
-        st.caption(_cap)
-        if any(r.get("verification_status") == "needs_verification"
-               for r in full["firm_rows"]):
-            st.caption("⚠️ Some rulesets are seed data pending verification. "
-                       "Treat numbers as estimates until each firm's rules are confirmed.")
-
-        # --- Cross-firm leverage map ----------------------------------------
-        _lev = full.get("leverage_map") or {}
-        if _lev and _lev.get("headline"):
-            st.markdown("**🗺️ Leverage map — broadest blocker across rulesets**")
-            if _lev.get("firms_blocked_by_dominant", 0) >= 2:
-                lv1, lv2 = st.columns(2)
-                lv1.metric("Dominant blocker",
-                           _lev["dominant_blocker_label"])
-                lv2.metric("Firms it blocks",
-                           f"{_lev['firms_blocked_by_dominant']} of {_lev['total_firms']}")
-            st.write(_md(f"- {_lev['headline']}"))
-            if _lev.get("contradiction"):
-                st.warning("⚠️ The simulation shows **opposite failure modes** "
-                           "across rulesets — see below. They don't share a single "
-                           "fix.", icon="⚠️")
-            st.write(_md(f"- {_lev['detail']}"))
-            st.caption("Cross-firm leverage analysis on your uploaded history. "
-                       "Diagnostic only, not advice.")
-
-        # --- Killer Rule Autopsy (the wow screen) ---------------------------
         _au = full["autopsy"]
-        st.markdown(f"### 🔎 Killer Rule Autopsy — {_au['rule']}")
+        st.markdown(f"#### The rule that ends most attempts: {_au['rule'].lower()}")
         st.write(_au["mechanism"])
+        _a1, _a2 = st.columns(2)
         if _au["path"]:
-            st.write("**How it usually happens:** " + " → ".join(_au["path"]))
+            _a1.markdown("**How it usually goes**\n" + "\n".join(f"- {x}" for x in _au["path"]))
         if _au["reduce"]:
-            st.write("**What the simulation is sensitive to:**")
-            for x in _au["reduce"]:
-                st.write(f"- {x}")
-        st.caption(_au["label"])
+            _a2.markdown("**What it depends on**\n" + "\n".join(f"- {x}" for x in _au["reduce"]))
 
-        st.markdown("**Expected fee burn**")
-        _fb = full["fee_burn_headline"]
-        st.caption(_fb["note"])
-        for r in full["firm_rows"]:
-            # Escape $ so Streamlit's markdown doesn't read $...$ as LaTeX math.
-            _msg = r["fee_burn_msg"].replace("$", "\\$")
-            st.write(f"- {r['firm']}: {_msg}  ·  retry danger: **{r['retry_danger']}**")
+        _lev = full.get("leverage_map")
+        if _lev:
+            st.write(_md(f"{_lev['headline']} {_lev['detail']}"))
 
-        # --- Best-fit firm matchmaker ---------------------------------------
-        _mm = full["matchmaker"]
-        if _mm:
-            st.markdown("**Historical ruleset alignment**")
-            c1, c2 = st.columns(2)
-            c1.write(f"✅ **Highest historical fit — {_mm['best_firm']}** ({pct_range(_mm['best_odds'], _nt)})")
-            for x in _mm["best_why"]:
-                c1.write(f"- {x}")
-            c2.write(f"⚠️ **Severe mismatch — {_mm['worst_firm']}** ({pct_range(_mm['worst_odds'], _nt)})")
-            for x in _mm["worst_why"]:
-                c2.write(f"- {x}")
-            st.caption(_mm["label"])
+        st.markdown("#### What the retries cost")
+        st.write("If you keep buying the same challenge until you pass once, this is what the fees "
+                 "add up to on average.")
+        st.table([{"Rule set": r["firm"], "Attempts and fees": _md(r["fee_burn_msg"])}
+                  for r in rows])
 
-        st.markdown(f"**What-if simulator — {full['what_if']['firm']}**")
+        st.markdown("#### If every position were smaller")
+        st.write(f"For {full['what_if']['firm']}.")
+        st.table([{"Position size": f"{x['risk_pct']}%", "Passed": pct(x["pass_prob"]),
+                   "Rule that ends most attempts": x["killer_rule_label"]}
+                  for x in full["what_if"]["rows"]])
         st.caption(full["what_if"]["label"])
-        st.table([{
-            "Risk level": f"{row['risk_pct']}%",
-            "Estimated pass odds": pct_range(row["pass_prob"], _nt),
-            "Killer rule": row["killer_rule_label"],
-        } for row in full["what_if"]["rows"]])
 
-        if full["equity_curve"]:
-            start_bal = full.get("equity_start", full["equity_curve"][0])
-            st.markdown(f"**Account equity — one simulated attempt** "
-                        f"(starts at your ${start_bal:,.0f} balance)")
-            st.line_chart({"Account equity ($)": full["equity_curve"]})
-            st.caption("This is account balance over the attempt, not cumulative P/L.")
+        st.markdown("#### If your average day got worse")
+        st.table([{"Share of your average day kept": f"{x['edge_pct']}%",
+                   "Passed": pct(x["pass_prob"]),
+                   "Rule that ends most attempts": x["killer_rule_label"]}
+                  for x in full["edge_fade"]["rows"]])
+        st.caption(full["edge_fade"]["label"])
 
-        # --- Risk DNA ---------------------------------------------------------
-        _dna = full["risk_dna"]
-        st.markdown("**🧬 Your Risk DNA**")
-        if _dna.get("available"):
-            m = _dna["metrics"]
-            st.write(f"- Most dangerous behavior: **{_dna['most_dangerous_behavior']}** — {_dna['behavior_note']}")
-            st.write(f"- Longest losing streak: {m['longest_loss_streak']} days "
-                     f"(sensitivity: {m['loss_streak_sensitivity']})")
-            st.write(f"- Profit concentration: {m['concentration_label']} "
-                     f"(best day = {int(m['profit_concentration']*100)}% of gains)")
-            st.write(f"- Risk drift over time: {m['drift_label']}")
-            st.caption(_dna["label"])
-        else:
-            st.caption(_dna.get("note", "Not enough data for a behavioral read."))
-
-        # --- Kelly sizing ---------------------------------------------------
-        _kel = full.get("kelly") or {}
-        if _kel and _kel.get("headline"):
-            st.markdown("**🎯 Sizing pressure — Kelly lens**")
-            st.caption("Growth-optimal fraction estimate, not a live size recommendation.")
-            kc1, kc2, kc3 = st.columns(3)
-            kc1.metric("Win rate", f"{_kel['win_rate']*100:.0f}%")
-            _pr = _kel.get("payoff_ratio", 0)
-            kc2.metric("Payoff ratio",
-                       "∞" if _pr == float("inf") else f"{_pr:.2f}",
-                       help="Average win ÷ average loss.")
-            _kf = _kel.get("kelly_fraction", 0)
-            _klo = _kel.get("kelly_low", _kf)
-            _khi = _kel.get("kelly_high", _kf)
-            if _khi > _klo:
-                _kval = f"{_klo*100:.0f}–{_khi*100:.0f}%"
-            else:
-                _kval = f"{_kf*100:.0f}%"
-            kc3.metric("Full Kelly range", _kval,
-                       help="Growth-optimal fraction of bankroll per bet, from "
-                            "your own edge — shown as a range because your win "
-                            "rate is itself uncertain on this sample size. Most "
-                            "pros risk a fraction of this.")
-            st.write(_md(f"- {_kel['headline']}"))
-            st.write(_md(f"- **Prudent range:** {_kel['recommended_fraction_label']}"))
-            st.write(_md(f"- {_kel['detail']}"))
-            st.caption(_md(_kel.get("sizing_note", "") + " Diagnostic only, not advice."))
-
-        # --- Regime analysis ------------------------------------------------
-        _reg = full.get("regime") or {}
-        if _reg:
-            st.markdown("**📈 Regime & volatility — is your history stable?**")
-            _rs = _reg.get("regime_shift") or {}
-            rg1, rg2, rg3 = st.columns(3)
-            if _rs:
-                rg1.metric("Early third",
-                           f"${_rs['early']['mean_pnl']:+,.0f}/day",
-                           f"{_rs['early']['win_rate']*100:.0f}% win")
-                rg2.metric("Middle third",
-                           f"${_rs['middle']['mean_pnl']:+,.0f}/day",
-                           f"{_rs['middle']['win_rate']*100:.0f}% win")
-                rg3.metric("Recent third",
-                           f"${_rs['recent']['mean_pnl']:+,.0f}/day",
-                           f"{_rs['recent']['win_rate']*100:.0f}% win")
-                st.write(f"- {_rs['edge_label']}")
-            if _reg.get("vol_clustering_label"):
-                st.write(f"- {_reg['vol_clustering_label']}")
-            _rd = _reg.get("risk_drift") or {}
-            if _rd.get("label"):
-                st.write(f"- {_rd['label']}")
-            st.write(f"- **Regime trust: {_reg.get('regime_trust','—')}** — "
-                     f"{_reg.get('regime_trust_label','')}")
-            st.caption("Regime analysis on your uploaded history. Diagnostic "
-                       "only, not advice.")
-
-        # --- Rule interaction -----------------------------------------------
-        _ri = full.get("rule_interaction") or {}
-        if _ri.get("compound_label"):
-            st.markdown("**⚙️ Rule interaction — how rules compound**")
-            _cpct = _ri.get("compound_breach_pct", 0)
-            _spct = _ri.get("solo_breach_pct", 0)
-            ri1, ri2 = st.columns(2)
-            ri1.metric("Compound failures",
-                       f"{_cpct*100:.0f}%",
-                       help="Failures where 2+ rules fired near-simultaneously. "
-                            "High = the ruleset has a compounding structure.")
-            ri2.metric("Single-rule failures",
-                       f"{_spct*100:.0f}%",
-                       help="Failures caused by one rule alone.")
-            st.write(f"- {_ri['compound_label']}")
-            for trap in (_ri.get("trap_labels") or []):
-                st.write(f"- ⚠️ {trap}")
-            if _ri.get("active_rules"):
-                st.caption("Active rules in this ruleset: " +
-                           " · ".join(_ri["active_rules"]))
-            st.caption("Rule-interaction analysis on your uploaded history. "
-                       "Diagnostic only, not advice.")
-
-        # --- Sequence risk (path-dependency) --------------------------------
-        _seq = full.get("sequence_risk") or {}
-        _stk = _seq.get("streak") or {}
-        st.markdown("**🔀 Sequence risk — the order, not just the average**")
-        if _seq.get("label"):
-            _osens = _seq["order_sensitivity"]
-            sc1, sc2, sc3 = st.columns(3)
-            sc1.metric("Avg pass (any order)",
-                       f"{_seq['pass_rate_shuffled']*100:.0f}%")
-            sc2.metric("Unluckiest 25% of orders",
-                       f"{_seq['worst_quartile_pass']*100:.0f}%")
-            sc3.metric("Order sensitivity",
-                       f"{_osens*100:.0f}%",
-                       help="Gap between a lucky and an unlucky ordering of the "
-                            "very same trading days. High = your risk is the run, "
-                            "not the average.")
-            st.write(f"- {_seq['label']}")
-            if _stk.get("lag1_autocorr") is not None:
-                st.write(f"- Your streakiness score: "
-                         f"**{_stk['lag1_autocorr']:+.2f}** — "
-                         f"longest observed runs: {_stk['longest_win_streak']} up, "
-                         f"{_stk['longest_loss_streak']} down. "
-                         f"(0 = independent days; higher = results cluster.)")
-            st.write(f"- When a bad ordering breaks this ruleset, the rule that "
-                     f"usually does it: **{_seq['dominant_breach_label']}**.")
-            st.caption("Same days, same totals — only the order changes. This "
-                       "isolates run-of-the-cards risk that a single win-rate "
-                       "can't show. It uses your full history and does not apply "
-                       "the challenge time window, so it is not directly comparable "
-                       "to the pass-odds ranges above. Diagnostic only, not advice.")
-        else:
-            st.caption(_stk.get("label", "Not enough data for a sequence read."))
-
-        # --- Funded survival (what happens AFTER the pass) -------------------
-        _fnd = full.get("funded_survival")
-        if _fnd:
-            st.markdown("**🏦 Funded survival — passing is the easy part**")
-            _hz = _fnd["horizons"]
-            _sr = _fnd["survival_rates"]
-            fc = st.columns(len(_hz))
-            for _i, (_h, _r) in enumerate(zip(_hz, _sr)):
-                fc[_i].metric(f"Hold at {_h} days", f"{_r*100:.0f}%")
-            st.write(f"- {_fnd['headline'].replace('$', chr(92)+'$')}")
-            st.write(
-                f"- First-payout path: **{_fnd['reach_payout_rate']*100:.0f}%** "
-                f"reach a first payout "
-                f"(~\\${_fnd['avg_first_payout']:,.0f} to you at "
-                f"{_fnd['profit_split']*100:.0f}% split), while "
-                f"**{_fnd['blow_before_payout_rate']*100:.0f}%** bust the floor "
-                f"before getting there."
-            )
-            _ddtype = "trailing" if _fnd["dd_is_trailing"] else "static"
-            st.write(
-                f"- The funded account keeps a {_ddtype} "
-                f"{_fnd['dd_pct']:.0f}% drawdown floor with no profit target to "
-                f"chase — survival, not target-hitting, becomes the whole game."
-            )
-            st.caption(_md(_fnd["label"]))
-
-        # --- Consistency cap (the "made money but still failed" trap) -------
-        _con = full.get("consistency_risk")
-        if _con and _con.get("applies"):
-            st.markdown("**⚖️ Consistency cap — made the money, still failed?**")
-            cc1, cc2, cc3 = st.columns(3)
-            cc1.metric("Consistency cap", f"{_con['cap_pct']:.0f}%")
-            cc2.metric("Your best day share", f"{_con['best_day_share']*100:.0f}%",
-                       help="Your single best day as a share of total net "
-                            "profit. If this exceeds the cap, you're eliminated "
-                            "even after hitting the target.")
-            cc3.metric("Caught by the cap", f"{_con['consistency_kill_rate']*100:.0f}%",
-                       help="Of simulated runs that reach the profit target, the "
-                            "share still eliminated by the consistency rule.")
-            st.write(_md(f"- {_con['headline']}"))
-            st.write(_md(f"- {_con['detail']}"))
-            st.caption(_md(_con["label"]))
-        elif _con and not _con.get("applies"):
-            st.markdown("**⚖️ Consistency cap**")
-            st.write(_md(f"- {_con['headline']}"))
-            st.caption(_md(_con["label"]))
-
-        # --- Out-of-sample validation (the model checking itself) -----------
         _rob = full.get("robustness")
         if _rob:
-            st.markdown("**🔬 Self-validation — does the model hold out-of-sample?**")
-            _stab = _rob["stability"]
-            _badge = {"stable": "🟢 Stable", "moderate": "🟡 Moderate",
-                      "fragile": "🔴 Fragile"}.get(_stab, _stab)
-            rc1, rc2, rc3 = st.columns(3)
-            rc1.metric(f"Trained ({_rob['train_days']}d)",
-                       f"{_rob['train_pass']*100:.0f}%")
-            rc2.metric(f"Tested ({_rob['test_days']}d)",
-                       f"{_rob['test_pass']*100:.0f}%")
-            rc3.metric("Trust score", f"{_rob['trust_score']}/100",
-                       help="How well the odds learned on the first half of your "
-                            "history reproduce on the second half it never saw. "
-                            "Low = the headline number may be a hot streak.")
-            st.write(_md(f"- **{_badge}** — {_rob['headline']}"))
-            st.write(_md(f"- {_rob['detail']}"))
-            st.caption(_md(_rob["label"]))
+            st.markdown("#### Does the answer hold on days it has not seen?")
+            r1, r2, r3 = st.columns(3)
+            r1.metric(f"First {_rob['train_days']} days", pct(_rob["train_pass"]))
+            r2.metric(f"Last {_rob['test_days']} days", pct(_rob["test_pass"]))
+            r3.metric("Trust score", f"{_rob['trust_score']} of 100")
+            st.write(_md(_rob["detail"]))
 
-        # --- Personal danger rules -------------------------------------------
-        _dr = full["danger_rules"]
-        st.markdown("**🛡️ Your personal danger rules**")
-        for r in _dr["rules"]:
+        if full["equity_curve"]:
+            st.markdown("#### One simulated attempt")
+            st.line_chart({"Profit or loss ($)": [round(x - full["equity_start"])
+                                                  for x in full["equity_curve"]]},
+                          color="#2E5E3E")
+            st.caption("One of thousands. It shows what an attempt looks like, not what to expect.")
+
+        _dna = full["risk_dna"]
+        st.markdown("#### How you lose")
+        if _dna.get("available"):
+            m = _dna["metrics"]
+            st.write(f"**{_dna['most_dangerous_behavior']}.** {_dna['behavior_note']}")
+            d1, d2, d3 = st.columns(3)
+            d1.metric("Longest losing streak", f"{m['longest_loss_streak']} days")
+            d2.metric("Best day's share of gains", pct(m["profit_concentration"]))
+            d3.metric("Risk drift over time", m["drift_label"])
+        else:
+            st.caption(_dna.get("note", "Not enough data for this section."))
+
+        with st.expander("Order, rules together, best-day rule"):
+            _seq = full.get("sequence_risk") or {}
+            if _seq.get("label"):
+                st.markdown("**Does the order of your days matter?**")
+                st.write(f"The same days in a random order pass {pct(_seq['pass_rate_shuffled'])} "
+                         f"of the time. {_seq['label']}")
+            _ri = full.get("rule_interaction") or {}
+            if _ri.get("compound_label"):
+                st.markdown("**Rules that work together**")
+                st.write(_ri["compound_label"])
+                for trap in _ri.get("trap_labels") or []:
+                    st.write(f"- {trap}")
+            _con = full.get("consistency_risk")
+            if _con and _con.get("applies"):
+                st.markdown("**Best-day rule**")
+                st.write(_md(f"{_con['headline']} {_con['detail']}"))
+
+        _fnd = full.get("funded_survival")
+        if _fnd:
+            with st.expander("After you pass"):
+                fc = st.columns(len(_fnd["horizons"]))
+                for col, h, x in zip(fc, _fnd["horizons"], _fnd["survival_rates"]):
+                    col.metric(f"Still funded after {h} days", pct(x))
+                st.write(f"{pct(_fnd['reach_payout_rate'])} of simulated accounts reach a first "
+                         f"payout and {pct(_fnd['blow_before_payout_rate'])} hit the loss limit "
+                         "before it.")
+                st.caption(_md(_fnd["label"]))
+
+        _reg = full.get("regime") or {}
+        _sh = _reg.get("regime_shift") or {}
+        _kel = full.get("kelly") or {}
+        with st.expander("Has your trading changed, and position size against your edge"):
+            if _sh:
+                g = st.columns(3)
+                for col, k, lab in zip(g, ("early", "middle", "recent"),
+                                       ("First third", "Middle third", "Last third")):
+                    col.metric(lab, _md(f"${_sh[k]['mean_pnl']:,.0f} a day"),
+                               f"{pct(_sh[k]['win_rate'])} winning days", delta_color="off")
+                st.write(_md(_sh["edge_label"]))
+            if _kel.get("headline"):
+                st.markdown("**Position size against your edge**")
+                st.write(_md(_kel["headline"]))
+                st.write(_md(_kel["detail"]))
+                st.caption("An estimate from your own win rate and average win and loss. Not a "
+                           "size recommendation.")
+
+        st.markdown("#### Worth remembering")
+        for r in full["danger_rules"]["rules"]:
             st.write(f"- {r}")
-        st.caption(_dr["label"])
 
-        # --- email capture (optional, before download) ----------------------
         st.divider()
-        st.markdown("**Email me this report (optional)**")
-        ec1, ec2 = st.columns([3, 1])
-        email = ec1.text_input("Email", label_visibility="collapsed",
-                               placeholder="you@example.com", key="email_input")
-        if ec2.button("Send"):
-            if tracking.log_lead(email, full["report_id"], "report"):
-                st.success("Saved. (We'll email this report and rule-change alerts.)")
-            else:
-                st.error("That doesn't look like a valid email.")
-
         pdf_bytes = build_pdf(full)
         if st.download_button("Download PDF report", data=pdf_bytes,
                               file_name=f"{full['report_id']}.pdf",
@@ -1164,35 +938,27 @@ if ss.daily_pnls is not None:
             tracking.log_pdf_download(full["report_id"])
 
         st.divider()
-        st.subheader("Keep going")
-        cc1, cc2 = st.columns(2)
-        if cc1.button("Rerun with new data — $9"):
-            analytics.log_event("rerun_clicked")
-            st.info("Upload a new CSV to compare before / after.")
-        _bundle = "Bundle · 3 reports — " + payments.get_price_display("bundle3")
         if payments.live_ready():
-            cc2.link_button(_bundle, payments.create_checkout("bundle3")["checkout_url"])
-        else:
-            cc2.button(_bundle, disabled=True)
+            st.link_button("Three reports, " + payments.get_price_display("bundle3"),
+                           payments.create_checkout("bundle3")["checkout_url"])
 
         # --- Watchtower waitlist --------------------------------------------
-        st.markdown("**Candor Watchtower — get alerted when a firm's rules change**")
-        st.caption("Prop firms change their rules. When they do, your pass odds change. "
-                   "Join the waitlist for rule-change alerts + reruns (coming soon).")
+        st.markdown("**Know when a firm changes its rules**")
+        st.caption("Not running yet. Leave your email and we will write once it is.")
         wc1, wc2 = st.columns([3, 1])
         wl_email = wc1.text_input("Watchtower email", label_visibility="collapsed",
                                   placeholder="you@example.com", key="watch_input")
-        if wc2.button("Join waitlist"):
+        if wc2.button("Join the list"):
             if tracking.log_watchtower_signup(wl_email, full["report_id"],
                                               full["ruleset_version"]):
-                st.success("You're on the Watchtower waitlist.")
+                st.success("You are on the list.")
             else:
                 st.error("That doesn't look like a valid email.")
 
         st.divider()
-        oc1, oc2 = st.columns(2)
-        oc1.markdown(f"[Submit your outcome when it ends →](./?page=outcome&report_id={full['report_id']})")
-        oc2.markdown("[See the Honesty Ledger →](./?page=honesty-ledger)")
+        st.markdown(f"[Tell us how your challenge ended](./?page=outcome&report_id={full['report_id']})"
+                    " so we can publish how close our numbers were. "
+                    "[See the results so far](./?page=honesty-ledger)")
 
         st.caption("Your data is used only for this simulation. " + full["disclaimer"])
 

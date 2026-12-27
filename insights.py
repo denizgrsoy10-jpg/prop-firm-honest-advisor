@@ -11,6 +11,11 @@ import statistics as st
 
 
 # ---------------------------------------------------------------- data quality
+def confidence_label(n_days: int) -> str:
+    """How far a history of this length can narrow the answer."""
+    return "High" if n_days >= 250 else "Medium" if n_days >= 100 else "Low"
+
+
 def data_quality_audit(meta: dict, daily_pnls: list[float]) -> dict:
     n_days = meta.get("n_days", len(daily_pnls))
     n_trades = meta.get("n_trades", 0)
@@ -19,13 +24,12 @@ def data_quality_audit(meta: dict, daily_pnls: list[float]) -> dict:
         m = st.mean(daily_pnls)
         sd = st.pstdev(daily_pnls) or 1.0
         outliers = sum(1 for d in daily_pnls if abs(d - m) > 3 * sd)
-    if n_days >= 30:
-        conf, why = "High", "30+ trading days gives the simulation a solid base."
-    elif n_days >= 15:
-        conf, why = "Medium", "15–29 trading days — usable, but treat odds as indicative."
-    else:
-        conf, why = "Low", ("Fewer than 15 trading days. This is a rough estimate; "
-                            "re-run after you've logged more history.")
+    conf = confidence_label(n_days)
+    why = {
+        "High": "A year or more of trading days. The range is as tight as history can make it.",
+        "Medium": "Around half a year of trading days. Useful, but the range is still wide.",
+        "Low": "Less than half a year of trading days. Read the range, not the middle of it.",
+    }[conf]
     return {
         "n_trades": n_trades, "n_days": n_days,
         "profitable_days": meta.get("profitable_days"),
@@ -114,26 +118,21 @@ _AUTOPSY = {
         "path": ["Early profit moves your equity to a new high",
                  "The trailing floor ratchets up with it",
                  "A normal cluster of losses follows",
-                 "Equity touches the raised floor → breach"],
-        "reduce": ["Lower early-stage risk reduced trailing-drawdown breach "
-                   "pressure in similar simulations",
-                   "Large early equity spikes raised the trailing floor and "
-                   "reduced the breach margin in this sample",
-                   "Static (non-trailing) drawdown rules were mechanically "
-                   "less sensitive to this pattern"],
+                 "Equity touches the raised floor and the attempt ends"],
+        "reduce": ["Position size: smaller days use less of the trailing room",
+                   "Big winning days: each new high lifts the floor behind it",
+                   "The rule itself: a static floor does not follow you up"],
     },
     "profit target": {
-        "mechanism": ("On your historical pace, the profit target isn't reached inside the "
-                      "challenge window often enough — you run out of time, not capital."),
-        "path": ["Steady but slow gains",
-                 "Window elapses before target is hit",
-                 "Challenge fails on time, not on a loss"],
-        "reduce": ["Rulesets with a lower profit target were mechanically "
-                   "easier to clear within the same window in simulation",
-                   "Rulesets without a time limit removed the time-pressure "
-                   "component of this failure mode",
-                   "Larger position size without a documented edge raised "
-                   "drawdown variance in this sample"],
+        "mechanism": ("At your historical pace the profit target is often not reached in the "
+                      "days available. You run out of time, not capital."),
+        "path": ["Gains arrive, but slowly",
+                 "The days run out before the target is reached",
+                 "The attempt ends without a single broken loss limit"],
+        "reduce": ["The size of the target: a lower one needs fewer good days",
+                   "The time allowed: many firms set no limit at all",
+                   "Your average day: larger positions reach it sooner and also "
+                   "hit loss limits more often"],
     },
     "daily loss": {
         "mechanism": ("A single bad day breaches the daily loss limit before the account-"
@@ -141,25 +140,20 @@ _AUTOPSY = {
         "path": ["One outsized losing day",
                  "Daily loss limit hit",
                  "Challenge fails that day"],
-        "reduce": ["A personal stop inside the daily limit mechanically removes "
-                   "the single-day breach path",
-                   "Historical pattern shows clustered losses after 2 losing "
-                   "trades in a session",
-                   "Highest-volatility sessions contribute disproportionately "
-                   "to single-day breach risk"],
+        "reduce": ["Your worst single days: this rule only looks at one day at a time",
+                   "Position size: the same bad day is smaller at lower size",
+                   "The rule itself: limits differ from 3% to 5%, and some firms "
+                   "only pause the day"],
     },
     "drawdown": {
         "mechanism": ("Cumulative losses reach the maximum drawdown ceiling over several "
                       "sessions rather than in one day."),
         "path": ["A run of losing sessions",
                  "Cumulative loss grows",
-                 "Max drawdown ceiling reached → breach"],
-        "reduce": ["Scaling historical risk per trade down reduces cumulative "
-                   "drawdown pressure in this sample",
-                   "A defined intraday stop limits cumulative same-day "
-                   "contribution to drawdown",
-                   "Firms with larger or static drawdown allowances are "
-                   "mechanically more permissive for this pattern"],
+                 "The maximum drawdown is reached and the attempt ends"],
+        "reduce": ["Position size: a losing run costs less at lower size",
+                   "How long your losing runs are, more than how often they come",
+                   "The rule itself: allowances range from 4% to 10%"],
     },
     "consistency": {
         "mechanism": ("A consistency rule caps how much of your profit can come from one "
@@ -264,23 +258,23 @@ def personal_danger_rules(autopsy: dict, dna: dict, best_result) -> dict:
     rules = []
     lab = (getattr(best_result, "killer_rule_label", "") or "").lower()
     if "trailing" in lab:
-        rules.append("Pattern note: large early equity spikes raise the trailing floor and tighten the breach margin in similar samples.")
-        rules.append("Firms with static (non-trailing) drawdown are mechanically less sensitive to this historical pattern.")
+        rules.append("With a trailing floor, every new high also raises the level that ends the attempt.")
+        rules.append("A static floor does not move up behind you; compare those rows in the table.")
     if "daily loss" in lab:
-        rules.append("Pattern note: historical clusters of losses appear after 2 losing trades within a session.")
+        rules.append("One bad day ends more of your simulated attempts than a slow losing run does.")
     if "profit target" in lab:
-        rules.append("Lower-target or no-time-limit challenges are mechanically less sensitive to the time-pressure failure mode in this sample.")
+        rules.append("Your attempts mostly run out of days. Rule sets without a time limit do not have this problem.")
     if dna.get("available"):
         m = dna["metrics"]
         if m["longest_loss_streak"] >= 4:
-            rules.append("Pattern note: extended losing streaks detected; weekly loss caps are commonly used to manage exposure to this pattern.")
+            rules.append(f"You had a run of {m['longest_loss_streak']} losing days. Any loss limit you accept has to survive one of those.")
         if m["risk_drift"] >= 1.3:
-            rules.append("Pattern note: per-trade risk drifts upward across the sample.")
-    rules.append("Re-run RealityCheck after ~30 more trades to refresh these odds.")
+            rules.append("Your daily swings were larger in the second half of this history than in the first.")
+    rules.append("Run this again when you have more trading days. More history is the only thing that narrows the range.")
     # de-dup, cap at 5
     seen, final = set(), []
     for r in rules:
         if r not in seen:
             seen.add(r); final.append(r)
     return {"rules": final[:5],
-            "label": "Risk pattern notes derived from your history — diagnostic only, not advice."}
+            "label": "Notes from your own history. Not advice."}

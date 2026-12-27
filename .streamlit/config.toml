@@ -1,0 +1,26 @@
+# The app wears the same clothes as candorrealitycheck.com.
+[server]
+enableStaticServing = true
+maxUploadSize = 25
+
+[theme]
+base = "light"
+primaryColor = "#2E5E3E"
+backgroundColor = "#F6F8F3"
+secondaryBackgroundColor = "#E3EBE3"
+textColor = "#16241D"
+linkColor = "#2E5E3E"
+borderColor = "#C9D2C6"
+baseRadius = "4px"
+font = "National Park, sans-serif"
+headingFont = "Besley, serif"
+
+[[theme.fontFaces]]
+family = "Besley"
+url = "app/static/besley.woff2"
+weight = "400 900"
+
+[[theme.fontFaces]]
+family = "National Park"
+url = "app/static/national-park.woff2"
+weight = "200 800"

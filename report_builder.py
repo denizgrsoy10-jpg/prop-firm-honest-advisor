@@ -15,13 +15,12 @@ from datetime import date
 
 from simulator import simulate_all, verdict_for
 from rules_engine import ruleset_version
-from what_if import what_if_table, WHATIF_LABEL
+from what_if import what_if_table, edge_fade_table, WHATIF_LABEL, EDGE_LABEL
 from tracking import make_report_id, confidence_from
 import insights
 import sequence_risk
 import rule_interaction
 import regime_analysis
-import bayesian
 import kelly
 import leverage_map as leverage_map_mod
 import funded_survival as funded_survival_mod
@@ -29,68 +28,66 @@ import consistency_risk as consistency_risk_mod
 import robustness as robustness_mod
 
 
-def _expected_fee_burn(fee, pass_prob, n_effective=None):
-    """Expected total fees across the retry loop, shown as a RANGE.
+TRADING_DAYS_PER_MONTH = 21
+MAX_ATTEMPTS_SHOWN = 20
 
-    Expected attempts to pass once is 1/p, but p itself is uncertain (a Bayesian
-    credible interval, not a point). So instead of a single false-precision
-    figure ("$8,181"), we propagate the odds uncertainty into the attempt count
-    and total cost: a high p gives few attempts (low end), a low p gives many
-    (high end). The point estimate is kept only as a midpoint for ranking.
+
+def attempt_cost(firm, mean_days):
+    """What one attempt costs. A monthly fee is paid for as long as it lasts."""
+    fee = float(firm.get("fee") or 0)
+    if firm.get("fee_period") == "month":
+        return fee * max(1.0, mean_days / TRADING_DAYS_PER_MONTH)
+    return fee
+
+
+def _round_sig(x, sig=2):
+    import math
+    if x <= 0:
+        return 0
+    return round(x, sig - int(math.floor(math.log10(abs(x)))) - 1)
+
+
+def _expected_fee_burn(cost, pass_prob, low, high, cur="$"):
+    """Average fees paid up to and including the first pass, as a range.
+
+    On average it takes 1/p attempts to pass once. The low end of the odds gives
+    the many-attempts end of the cost, and the high end gives the few-attempts end.
+    Returns (midpoint total for sorting, message).
     """
     if pass_prob <= 0.0:
-        return None, "Pass odds near zero — no fee makes statistical sense here."
+        return None, "No simulated attempt passed, so there is no average cost to show."
+    many = 1.0 / max(low, 1e-9)
+    few = 1.0 / max(high, 1e-9)
 
-    # Point estimate (used for ranking / sorting only)
-    attempts_mid = 1.0 / pass_prob
-    total_mid = fee * attempts_mid
+    def _n(a):
+        return f"{a:.0f}" if a >= 2 else f"{a:.1f}".replace(".0", "")
 
-    # Propagate odds uncertainty: attempts = 1/p, so the LOW odds bound gives
-    # the HIGH attempt count and vice-versa.
-    lo_p, hi_p = bayesian.credible_interval(pass_prob, n_effective)
-    # Guard tiny lower bounds so the high end stays finite and honest.
-    lo_p_safe = max(lo_p, 0.01)
-    attempts_hi = 1.0 / lo_p_safe   # worst-case: many attempts
-    attempts_lo = 1.0 / hi_p        # best-case: few attempts
-    cost_lo = fee * attempts_lo
-    cost_hi = fee * attempts_hi
-
-    def _fmt_attempts(a):
-        return f"{a:.0f}" if a >= 2 else f"{a:.1f}"
-
-    # Round costs to ~2 significant figures so we never imply dollar precision.
-    def _round_sig(x, sig=2):
-        if x <= 0:
-            return 0
-        import math
-        d = sig - int(math.floor(math.log10(abs(x)))) - 1
-        return round(x, d)
-
-    c_lo = _round_sig(cost_lo)
-    c_hi = _round_sig(cost_hi)
-
-    a_lo_s = _fmt_attempts(attempts_lo)
-    a_hi_s = _fmt_attempts(attempts_hi)
-
-    # Severity wording keyed off the midpoint, but numbers shown as ranges.
-    if attempts_mid >= 5:
-        tail = " — an expensive loop once you account for the odds range."
+    if many > MAX_ATTEMPTS_SHOWN:
+        attempts = f"{_n(few)} to more than {MAX_ATTEMPTS_SHOWN} attempts"
+        money = (f"{cur}{_round_sig(cost * few):,.0f} to more than "
+                 f"{cur}{_round_sig(cost * MAX_ATTEMPTS_SHOWN):,.0f}")
     else:
-        tail = ""
-
-    # Collapse equal bounds so we never print "~3–3 attempts" or "$140–$140".
-    cost_str = (f"${c_lo:,.0f}" if c_lo == c_hi
-                else f"${c_lo:,.0f}–${c_hi:,.0f}")
-    attempts_str = a_lo_s if a_lo_s == a_hi_s else f"{a_lo_s}–{a_hi_s}"
-
-    msg = (f"~{attempts_str} attempts (≈{cost_str}), depending where your true "
-           f"odds sit in their range{tail}")
-
-    # Return the midpoint total for ranking, plus the range message.
-    return total_mid, msg
+        a, b = _n(few), _n(many)
+        attempts = f"{a} attempts" if a == b else f"{a} to {b} attempts"
+        c1, c2 = _round_sig(cost * few), _round_sig(cost * many)
+        money = f"{cur}{c1:,.0f}" if c1 == c2 else f"{cur}{c1:,.0f} to {cur}{c2:,.0f}"
+    return cost / pass_prob, f"{attempts} on average, about {money} in fees"
 
 
-def build_preview(daily_pnls, firms, meta, iters=2000):
+def currency(firm):
+    return {"EUR": "€", "USD": "$"}.get(firm.get("fee_currency", "USD"), "$")
+
+
+def fee_text(firm):
+    t = f"{currency(firm)}{firm.get('fee') or 0:,.0f}"
+    if firm.get("fee_period") == "month":
+        t += " a month"
+    if firm.get("_fee_estimated"):
+        t += " (est.)"
+    return t
+
+
+def build_preview(daily_pnls, firms, meta, iters=4000):
     results = simulate_all(daily_pnls, firms, iters=iters)
     best = results[0]
     worst = results[-1]
@@ -105,7 +102,7 @@ def build_preview(daily_pnls, firms, meta, iters=2000):
         "worst_prob": worst.pass_prob,
         "odds_range": (low, high),
         "killer_rule": best.killer_rule_label,
-        "verdict": verdict_for(best.pass_prob),
+        "verdict": verdict_for(best.pass_prob, best.range_low),
         "_results": results,  # carried internally for the full report
     }
 
@@ -123,21 +120,18 @@ def _build_reality_summary(firm_rows, best, results, _leverage, _robust,
     best_row = firm_rows[0] if firm_rows else None
     worst_row = firm_rows[-1] if firm_rows else None
 
-    def _range_str(pass_prob):
-        return bayesian.credible_interval_pct(pass_prob, n_trades)
-
     highest_fit = None
     if best_row:
         highest_fit = {
             "firm": best_row["firm"],
-            "range": _range_str(best_row["pass_prob"]),
+            "range": best_row["range"],
             "verdict": best_row["verdict"],
         }
     severe_mismatch = None
     if worst_row and worst_row is not best_row:
         severe_mismatch = {
             "firm": worst_row["firm"],
-            "range": _range_str(worst_row["pass_prob"]),
+            "range": worst_row["range"],
             "verdict": worst_row["verdict"],
         }
 
@@ -175,31 +169,22 @@ def _build_reality_summary(firm_rows, best, results, _leverage, _robust,
     # Only fires when fit looks strong but the history is not stable, i.e. the
     # exact situation that would otherwise read as a contradiction.
     stability_warning = None
-    strong_fit = bool(best_row and best_row["pass_prob"] >= 0.50)
+    strong_fit = bool(best_row and best_row["verdict"] == "go")
     if stability_trust == "fragile":
-        warn_headline = ("Strong fit · Low stability trust" if strong_fit
-                         else "Low stability trust")
+        warn_headline = "Your two halves disagree"
         stability_warning = {
             "headline": warn_headline,
             "body": (
-                "This history shows "
-                + ("a strong ruleset fit, but low stability trust. "
-                   if strong_fit else "low stability trust. ")
-                + "Your earlier and recent halves behave very differently, so "
-                "treat the headline ranges as provisional until more trades are "
-                "added. Data confidence and stability trust measure two different "
-                "things: confidence reflects how many trades you have, while "
-                "stability reflects whether those trades tell a consistent story. "
-                "You can have enough data to form a range and still find that the "
-                "range is unstable."),
+                "The first and second half of your history behave very differently. "
+                "One of them is not typical, and the data cannot say which. Read "
+                "every number here as provisional until you have more trades."),
         }
     elif stability_trust == "moderate" and strong_fit:
         stability_warning = {
-            "headline": "Strong fit · Moderate stability trust",
+            "headline": "Your two halves differ somewhat",
             "body": (
-                "This history shows a strong ruleset fit with moderate stability "
-                "trust. Your earlier and recent trading differ somewhat, so the "
-                "headline ranges are a reasonable summary but not a precise one."),
+                "Your earlier and recent trading are not quite the same, so the ranges "
+                "are a fair summary but not a precise one."),
         }
 
     return {
@@ -223,26 +208,37 @@ def build_full_report(preview, daily_pnls, report_id=None):
     firm_rows = []
     for r in results:
         fee = r.firm.get("fee", 0) or 0
-        burn_total, burn_msg = _expected_fee_burn(fee, r.pass_prob, _n_tr)
+        burn_total, burn_msg = _expected_fee_burn(
+            attempt_cost(r.firm, r.mean_days), r.pass_prob, r.range_low, r.range_high,
+            currency(r.firm))
         firm_rows.append({
             "firm": f"{r.firm['firm_name']} — {r.firm['product']}",
             "pass_prob": r.pass_prob,
-            "verdict": verdict_for(r.pass_prob),
+            "range": r.range_text,
+            "range_low": r.range_low,
+            "range_high": r.range_high,
+            "verdict": verdict_for(r.pass_prob, r.range_low),
             "killer_rule": r.killer_rule_label,
             "fee": fee,
+            "fee_text": fee_text(r.firm),
             "fee_burn_total": burn_total,
             "fee_burn_msg": burn_msg,
             "retry_danger": insights.retry_danger(r.pass_prob),
             "note": r.note,
             "verification_status": r.firm.get("verification_status"),
             "breach_breakdown": r.breach_breakdown,
+            "outcomes": {k: float(v) for k, v in r.outcomes.items()},
+            "public_label": r.firm.get("public_label"),
         })
 
     best = results[0]
-    # Scale P/L to the selected account size before what-if (same logic as simulate_all)
-    from simulator import _scaled_pnls_for
-    _wif_pnls = _scaled_pnls_for(daily_pnls, best.firm)
-    whatif = what_if_table(_wif_pnls, best.firm)
+    whatif = what_if_table(daily_pnls, best.firm)
+    edge_fade = edge_fade_table(daily_pnls, best.firm)
+    # The unchanged history is the same question as the headline, so it gets the
+    # same answer rather than a second estimate that differs by a point.
+    for row in whatif + edge_fade:
+        if row.get("risk_pct") == 100 or row.get("edge_pct") == 100:
+            row["pass_prob"] = best.pass_prob
     firms = [r.firm for r in results]
 
     # --- Wave 1 insight modules (all honest diagnostics, never advice) -------
@@ -250,19 +246,18 @@ def build_full_report(preview, daily_pnls, report_id=None):
     dna = insights.risk_dna(daily_pnls, preview["data"])
 
     # --- Cross-firm leverage map (needs the full firm list from results) ------
-    _lev_firms = [r.firm for r in results]
-    _leverage = leverage_map_mod.leverage_map(daily_pnls, _lev_firms)
+    _leverage = leverage_map_mod.leverage_map(results)
 
     # --- Kelly sizing layer (trader-level edge & growth-optimal fraction) -----
     _kelly = kelly.kelly_analysis(daily_pnls)
 
-    # --- Bayesian posterior sharpness on the best-fit firm's pass odds --------
-    _n_trades = preview["data"].get("n_trades")
-    _bayes = {
-        "best_interval": bayesian.credible_interval_pct(best.pass_prob, _n_trades),
-        "band_width_pct": round(bayesian.posterior_width(best.pass_prob, _n_trades) * 100, 1),
-        "trades_to_halve": bayesian.trades_to_halve_band(best.pass_prob, _n_trades),
-        "n_trades": _n_trades,
+    # --- How sharp the range is, and what would sharpen it -------------------
+    _n_days = preview["data"].get("n_days") or len(daily_pnls)
+    _range = {
+        "best_interval": best.range_text,
+        "band_width_pct": round((best.range_high - best.range_low) * 100, 1),
+        "n_days": _n_days,
+        "days_to_halve": 3 * _n_days,      # width shrinks with the square root of n
     }
 
     # --- Out-of-sample validation layer (the model checking itself) ----------
@@ -278,11 +273,10 @@ def build_full_report(preview, daily_pnls, report_id=None):
 
     # --- Rule interaction layer (how rules compound for best-fit firm) --------
     _ri = rule_interaction.rule_interaction_analysis(
-        _wif_pnls, best.firm, phase_index=0)
+        daily_pnls, best.firm, phase_index=0)
 
     # --- Path-dependency layer (sequence risk on the best-fit ruleset) -------
-    # Uses the size-scaled P/L so it matches the odds shown for that firm.
-    _seq = sequence_risk.sequence_risk(_wif_pnls, best.firm, phase_index=0)
+    _seq = sequence_risk.sequence_risk(daily_pnls, best.firm, phase_index=0)
     _streak = sequence_risk.streak_profile(daily_pnls)
 
     # --- Funded survival layer (what happens AFTER the pass) ------------------
@@ -322,6 +316,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "label": WHATIF_LABEL,
             "rows": whatif,
         },
+        "edge_fade": {"label": EDGE_LABEL, "rows": edge_fade},
         "data_audit": insights.data_quality_audit(preview["data"], daily_pnls),
         "autopsy": autopsy,
         "risk_dna": dna,
@@ -353,7 +348,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "detail": _kelly.detail,
             "sizing_note": _kelly.sizing_note,
         } if _kelly else None),
-        "bayesian": _bayes,
+        "range": _range,
         "regime": _regime,
         "rule_interaction": ({
             "compound_breach_pct": _ri.compound_breach_pct,

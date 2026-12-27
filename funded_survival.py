@@ -171,7 +171,7 @@ def funded_survival_report(
     dd_amount = account * dd_pct / 100.0
 
     # Is the funded drawdown trailing? Default to the eval's trailing flag.
-    dd_is_trailing = bool(firm.get("trailing_drawdown", True))
+    dd_is_trailing = firm.get("drawdown_type", "static") != "static"
 
     # Need enough signal to simulate
     if not daily_pnls or len(daily_pnls) < 5:

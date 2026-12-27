@@ -1,10 +1,7 @@
-# Clean URLs — /terms, /privacy, /refund, /risk-disclaimer
-# also work without .html extension.
-
+# Clean URLs. Anything unknown gets 404.html with a real 404 status, so search
+# engines and bots looking for /wp-admin stop seeing the home page.
 /terms              /terms.html              200
 /privacy            /privacy.html            200
 /refund             /refund.html             200
 /risk-disclaimer    /risk-disclaimer.html    200
-
-# 404 fallback to home (so any typo doesn't dead-end)
-/*                  /index.html              200
+/sample             /candor-sample-report.pdf  302

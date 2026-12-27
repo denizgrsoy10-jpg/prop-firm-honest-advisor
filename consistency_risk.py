@@ -2,12 +2,9 @@
 consistency_risk.py — Layer 8: Consistency Rule Risk
 
 Many prop firms enforce a CONSISTENCY rule: your single best trading day's
-profit may not exceed X% of your total net profit. Break it and you're
-eliminated — even though you hit the profit target. Apex applies ~30% on
-funded accounts; Topstep applies 50% on both the Combine and funded; FundingPips
-and others vary. Most traders have never heard of it and don't see it coming.
+profit may not exceed X% of your total net profit. At some
+firms breaking it fails the attempt; at others you keep trading until it is met.
 
-This is a real, separate elimination path: "I made the money and still failed."
 This module simulates how often the trader's own daily pattern would trip a
 consistency cap at the moment they reach the profit target.
 
@@ -108,30 +105,19 @@ def _best_day_share(daily_pnls: List[float]) -> float:
 # Firm cap resolution
 # ---------------------------------------------------------------------------
 def _resolve_cap(firm: dict) -> tuple:
-    """Return (cap_pct, source) for a firm, or (None, None) if no cap applies.
+    """Return (cap_pct, source, extends), or (None, None, False) if no cap applies.
 
-    Priority:
-      1. Structured consistency_rule_pct (applies during evaluation).
-      2. Funded-stage cap hinted in the source note (e.g. Apex 30% on funded).
-      3. None — firm has no consistency cap in scope.
+    source  : "published" for a rule in the challenge itself, "funded-stage" for a
+              rule that starts with payouts.
+    extends : True when going over the cap only means trading on until it is met.
     """
-    structured = firm.get("consistency_rule_pct")
-    if structured:
-        return float(structured), "published"
-
-    # Funded-stage caps live in the source note for some firms.
-    note = (firm.get("source_note") or "").lower()
-    if "consistency" in note:
-        # Look for a "NN%" near the word consistency / funded.
-        import re
-        # Prefer a percentage that co-occurs with 'funded' or 'consistency'
-        for m in re.finditer(r"(\d{1,2})\s*%", note):
-            start = max(0, m.start() - 40)
-            ctx = note[start:m.end() + 10]
-            if "consist" in ctx or "funded" in ctx:
-                return float(m.group(1)), "funded-stage"
-
-    return None, None
+    cap = firm.get("consistency_rule_pct")
+    if cap:
+        return float(cap), "published", firm.get("consistency_effect") == "extend"
+    cap = firm.get("funded_consistency_pct")
+    if cap:
+        return float(cap), "funded-stage", True
+    return None, None, False
 
 
 # ---------------------------------------------------------------------------
@@ -151,7 +137,7 @@ def consistency_report(
     target_pct = float(phases[0].get("target_pct", 8)) if phases else 8.0
     target_profit = account * target_pct / 100.0
 
-    cap_pct, source = _resolve_cap(firm)
+    cap_pct, source, extends = _resolve_cap(firm)
 
     # No consistency cap in scope for this firm
     if cap_pct is None:
@@ -184,11 +170,12 @@ def consistency_report(
         "estimated": "estimated",
     }.get(source, "published")
 
+    outcome = ("would still have to keep trading before it counts" if extends
+               else "would still fail because of it")
     headline = (
-        f"{name} enforces a {cap_pct:.0f}% consistency cap ({src_word}): your "
-        f"single best day can't exceed {cap_pct:.0f}% of total profit. In this "
-        f"simulation, {kill_rate*100:.0f}% of paths that hit the target would "
-        f"still be eliminated by it."
+        f"{name} has a {cap_pct:.0f}% best-day rule ({src_word}): your single best "
+        f"day can't be more than {cap_pct:.0f}% of total profit. In this simulation "
+        f"{kill_rate*100:.0f}% of runs that made enough money {outcome}."
     )
 
     if best_share <= 0:
@@ -205,9 +192,8 @@ def consistency_report(
         )
 
     if kill_rate >= 0.4:
-        risk_line = ("This is a major elimination path for your pattern: hitting "
-                     "the target is not enough if one day carries too much of the "
-                     "profit.")
+        risk_line = ("This rule matters a lot for your pattern: reaching the target "
+                     "is not enough if one day carries too much of the profit.")
     elif kill_rate >= 0.15:
         risk_line = ("This is a real secondary risk: some of your target-hitting "
                      "runs concentrate profit into one day and trip the cap.")
@@ -219,7 +205,7 @@ def consistency_report(
 
     label = (
         f"Consistency-cap simulation from your uploaded history "
-        f"({src_word} cap). The consistency rule is a separate elimination path "
+        f"({src_word} cap). The consistency rule is separate "
         f"from the drawdown and target rules; this is a diagnostic of exposure, "
         f"not a recommendation or a guarantee."
     )
@@ -257,7 +243,7 @@ def best_consistency_target(results, firms_by_name: dict, daily_pnls: List[float
                 continue
         if fallback_firm is None:
             fallback_firm = firm
-        cap_pct, _src = _resolve_cap(firm)
+        cap_pct, _src, _ext = _resolve_cap(firm)
         if cap_pct is not None:
             return consistency_report(firm, daily_pnls)
 

@@ -1,8 +1,0 @@
-# Premium dark fintech theme for the Streamlit app (matches the Candor landing).
-[theme]
-base = "dark"
-primaryColor = "#D9A332"
-backgroundColor = "#0B1117"
-secondaryBackgroundColor = "#121A23"
-textColor = "#F7F3EA"
-font = "sans serif"

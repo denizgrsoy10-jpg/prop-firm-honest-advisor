@@ -15,14 +15,13 @@ FAILED_RULES = ["Daily loss limit", "Max drawdown", "Trailing drawdown",
 
 
 def _back():
-    st.markdown("[← Back to RealityCheck](./)")
+    st.markdown("[Back to RealityCheck](./)")
 
 
 # --------------------------------------------------------------- /outcome
 def render_outcome(report_id_default=""):
-    st.title("Submit your outcome")
-    st.caption("Candor measures its own predictions. When your challenge resolves, "
-               "tell us what actually happened — it powers the public Honesty Ledger.")
+    st.title("How did your challenge end?")
+    st.caption("We compare real results with our own numbers and publish the comparison.")
     rid = st.text_input("Report ID", value=report_id_default or "",
                         placeholder="CND-YYYYMMDD-xxxxxx")
     result = st.radio("What happened?",

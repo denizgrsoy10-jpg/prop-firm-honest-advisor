@@ -1,7 +1,7 @@
 {
   "id": "topstep_50k_combine",
   "firm_name": "Topstep",
-  "product": "50K Trading Combine (Futures)",
+  "product": "Trading Combine (Futures)",
   "instrument_class": "futures",
   "account_size": 50000,
   "currency": "USD",
@@ -11,17 +11,17 @@
       "target_pct": 6.0
     }
   ],
-  "daily_loss_limit_pct": 2.0,
+  "daily_loss_limit_pct": null,
   "max_drawdown_pct": 4.0,
-  "drawdown_type": "trailing_intraday",
+  "drawdown_type": "trailing_eod",
   "min_trading_days": 2,
   "min_profitable_days": 0,
-  "consistency_rule_pct": 50.0,
+  "consistency_rule_pct": 55.0,
   "news_rule": "allowed",
   "fee": 49,
   "fee_currency": "USD",
-  "last_verified_date": "2026-06-05",
-  "source_note": "DEEP-VERIFIED vs help.topstep.com (Trading Combine Parameters + Maximum Loss Limit + Daily Loss Limit articles) + proptradingvibes account-tested guide (Apr 2026, ~$8k paid). 50K Combine: profit target $3,000 (6%; acct must reach $53k). MAX LOSS LIMIT $2,000 (4%) is TRAILING INTRADAY — tracks highest LIVE equity in real time, floor lifts immediately on new highs, NEVER moves down, and on the COMBINE it does NOT lock at starting balance (keeps climbing). This is HARDER than EOD-trailing (Apex) or static: making $3k in the morning then giving it back breaks the Combine even if you end flat, because the floor trailed up $3k intraday. Breaching the MLL ENDS the account (hard). DAILY LOSS LIMIT $1,000 (2%) is a SOFT breach — auto-liquidates the day and locks trading until 5 PM CT reset, but is NOT a rule violation; account stays open next session. Engine models it as 'pause' not breach. CONSISTENCY 50%: single best winning day must stay <=50% of total cycle profit (applies Combine AND XFA). Min 2 trading days. NO time limit. MONTHLY SUBSCRIPTION model: $49/mo for 50K + $149 one-time activation when funded — NOT a one-time challenge fee, so 'fee' here ($49) is the monthly sub and is not directly comparable to one-time-fee firms. Each renewal adds 1 Reset Credit. Pass rate 16.8%/attempt, 51.8% eventually reach funded (Topstep-published). CME FUTURES ONLY (ES/NQ/CL/GC etc). VPN PROHIBITED (Error 403). Platforms: TopstepX/Quantower. After pass -> Express Funded Account (XFA), which switches to EOD-trailing DD that DOES lock at start balance (easier than Combine). Profit split 90/10 from $1 for post-Jan-12-2026 sign-ups. $100K ($99/mo, $6k target, $3k MLL) and $150K ($149/mo, $9k target, $4.5k MLL) are structurally identical.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on help.topstep.com 27 Dec 2026. 50K: target 3,000, maximum loss limit 2,000 trailing the end-of-day balance and locking at the start balance. Best day above 55% raises the target instead of failing you. Daily loss limit is optional and only pauses the day. No time limit. The fee is a monthly subscription, plus 149 once when you pass.",
   "verification_status": "verified",
   "size_tiers": [
     {
@@ -30,13 +30,20 @@
     },
     {
       "size": 100000,
-      "fee": 99
+      "fee": 99,
+      "max_drawdown_pct": 3.0
     },
     {
       "size": 150000,
-      "fee": 149
+      "fee": 199,
+      "max_drawdown_pct": 3.0
     }
   ],
   "size_tiers_verified": true,
-  "size_tiers_note": "Topstep monthly subscription (not one-time). 50K $49/mo, 100K $99/mo, 150K $149/mo + $149 activation when funded. Verified vs help.topstep.com."
+  "daily_loss_effect": "none",
+  "drawdown_lock": "start",
+  "consistency_effect": "extend",
+  "fee_period": "month",
+  "source_url": "https://help.topstep.com/en/articles/8284197-trading-combine-parameters",
+  "public_label": "Futures, 6%, floor locks at the start"
 }

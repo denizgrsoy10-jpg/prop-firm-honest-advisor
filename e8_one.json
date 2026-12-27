@@ -1,57 +1,58 @@
 {
   "id": "e8_one",
   "firm_name": "E8 Markets",
-  "product": "E8 One (1-Step)",
+  "product": "E8 One, 6% drawdown (1-Step)",
   "instrument_class": "cfd_forex",
-  "account_size": 100000,
+  "account_size": 50000,
   "currency": "USD",
   "phases": [
     {
       "name": "Evaluation",
-      "target_pct": 6.0
+      "target_pct": 9.0
     }
   ],
-  "daily_loss_limit_pct": 3.0,
-  "max_drawdown_pct": 4.0,
-  "drawdown_type": "trailing_intraday",
+  "daily_loss_limit_pct": 4.0,
+  "max_drawdown_pct": 6.0,
+  "drawdown_type": "trailing_eod",
   "min_trading_days": 0,
   "min_profitable_days": 0,
   "consistency_rule_pct": null,
   "news_rule": "allowed",
-  "fee": 260,
+  "fee": 288,
   "fee_currency": "USD",
-  "last_verified_date": "2026-06-05",
-  "source_note": "Verified vs E8 Markets help center (help.e8markets.com) + 2026 reviews. E8 One DEFAULT (minimum-drawdown) config: profit target 6%, daily drawdown 3% (from start-of-day balance), max drawdown 4% DYNAMIC intraday-trailing. Customizable at purchase up to 14% drawdown / 21% target. EVALUATION has NO consistency rule and NO news restriction and unlimited trading days; the 40% Best-Day rule applies to FUNDED accounts only. Dynamic drawdown locks to static once profit equals the drawdown buffer - engine uses the non-locking (conservative) trailing model. Fee ~$260 for 100K.",
+  "last_verified_date": "2026-12-27",
+  "source_note": "Read on e8markets.com 27 Dec 2026. The option preselected at checkout: target 9%, daily drawdown 4% of the initial balance, 6% drawdown following the highest closed balance and locking at the start balance. No time limit, no best-day rule in the challenge (40% applies when funded).",
   "verification_status": "verified",
   "size_tiers": [
     {
       "size": 5000,
-      "fee": 31
+      "fee": 48
     },
     {
       "size": 10000,
-      "fee": 57
+      "fee": 88
     },
     {
       "size": 25000,
-      "fee": 109
+      "fee": 188
     },
     {
       "size": 50000,
-      "fee": 151
+      "fee": 288
     },
     {
       "size": 100000,
-      "fee": 260
+      "fee": 488
     },
     {
       "size": 200000,
-      "fee": 442
+      "fee": 798
     }
   ],
-  "size_tiers_verified": false,
-  "size_tiers_note": "Only the 100K fee ($260) is verified. Other sizes ESTIMATED from typical CFD prop-firm price ratios (needs per-size verification at the firm's checkout).",
-  "needs_verification": [
-    "size_tiers: only 100K fee confirmed; other sizes estimated"
-  ]
+  "size_tiers_verified": true,
+  "drawdown_lock": "start",
+  "funded_consistency_pct": 40.0,
+  "fee_period": "once",
+  "source_url": "https://e8markets.com/e8-one",
+  "public_label": "One-step, 9%, 6% trailing floor"
 }
