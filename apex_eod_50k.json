@@ -38,13 +38,15 @@
       "size": 100000,
       "fee": 119,
       "fee_estimated": true,
-      "max_drawdown_pct": 3.0
+      "max_drawdown_pct": 3.0,
+      "public_label": "Futures, 6%, 30 days, 3% trailing floor"
     },
     {
       "size": 150000,
       "fee": 149,
       "fee_estimated": true,
-      "max_drawdown_pct": 2.6667
+      "max_drawdown_pct": 2.6667,
+      "public_label": "Futures, 6%, 30 days, 2.7% trailing floor"
     }
   ],
   "size_tiers_verified": false,

@@ -9,7 +9,7 @@
   const clamp = (v) => Math.min(1, Math.max(0, v)), ease = (t) => t * t * (3 - 2 * t);
 
   /* ---- 1. One futures evaluation, bought on a day you choose ---- */
-  const TARGET = 3000, ROOM = 2000, WINDOW = 21;
+  const TARGET = S ? S.rules.target : 0, ROOM = S ? S.rules.room : 0, WINDOW = S ? S.rules.days : 0;
   function attempt(day) {
     let up = 0, top = 0; const pts = [{ d: 0, depth: 0, up: 0 }];
     for (let i = 0; i < WINDOW; i++) {
@@ -98,13 +98,13 @@
 
   /* ---- 3. The edge: 129 days, moved sideways by their own average ---- */
   if (S && $("edge") && $("swarm").getContext) {
-    const cv = $("swarm"), LAB = { 100: "As it happened", 50: "Half the edge", 0: "No edge at all" }, avg = S.days.reduce((a, b) => a + b, 0) / S.days.length;
+    const cv = $("swarm"), LAB = { 100: "As it happened", 50: "Half the edge", 0: "No edge at all" }, avg = S.days.reduce((a, b) => a + b, 0) / S.days.length, far = Math.max(...S.days.map(Math.abs)) * 1.1;
     let keep = 1, shown = S.edge[0].p, goal = S.edge[0], raf = 0, was = 0, play = [];
     $("edge").innerHTML = S.edge.map((e, i) => '<button type="button" aria-pressed="' + !i + '" data-i="' + i + '">' + LAB[e.k] + "</button>").join("");
     const draw = () => {
       const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (!w) return;
       cv.width = Math.round(w * d); cv.height = Math.round(h * d);
-      const c = cv.getContext("2d"), r = w > 480 ? 6 : 3.6, X = (v) => w / 2 + v / 2150 * (w / 2 - r), ground = h - 34, seat = {}, step = (r * 2 + 1.4) * 2150 / (w / 2 - r);
+      const c = cv.getContext("2d"), r = w > 480 ? 6 : 3.6, X = (v) => w / 2 + v / far * (w / 2 - r), ground = h - 34, seat = {}, step = (r * 2 + 1.4) * far / (w / 2 - r);
       c.setTransform(d, 0, 0, d, 0, 0);
       c.fillStyle = "#16241D"; c.fillRect(0, ground + 2, w, 2);
       const m = X(avg * keep);
@@ -181,5 +181,6 @@
       gate.close(); location.href = next;
     });
     $("gateClose").addEventListener("click", function () { gate.close(); });
+    if (location.hash === "#check") document.querySelector(".hero a[data-app]").click();   // sent here by the free tools
   }
 })();

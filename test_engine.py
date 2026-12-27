@@ -15,7 +15,7 @@ from simulator import simulate_firm, verdict_for
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIRMS = verified(load_firms())
-AT50 = [f for f in (apply_account_size(f, 50000) for f in FIRMS) if f]
+AT100 = [f for f in (apply_account_size(f, 100000) for f in FIRMS) if f]
 
 
 def firm(**kw):
@@ -26,7 +26,7 @@ def firm(**kw):
 
 def test_fast_and_slow_evaluators_agree():
     rng = np.random.default_rng(3)
-    for f in AT50:
+    for f in AT100:
         for i in range(len(f["phases"])):
             paths = rng.normal(60, 900, size=(400, 80))
             ok, why, used = engine.evaluate_paths(paths, f, i)
@@ -106,7 +106,7 @@ def test_same_dollars_meet_every_firm():
 
 def test_range_is_honest():
     rng = np.random.default_rng(9)
-    f = next(x for x in AT50 if x["id"] == "ftmo_2step")
+    f = next(x for x in AT100 if x["id"] == "ftmo_2step")
     short = simulate_firm(list(rng.normal(60, 800, 40)), f, seed=1)
     long = simulate_firm(list(rng.normal(60, 800, 1500)), f, seed=1)
     assert short.range_low <= short.pass_prob <= short.range_high
@@ -124,8 +124,8 @@ def sample():
 
 def test_reports_build_and_the_public_one_names_no_firm(sample):
     days, meta = sample
-    assert meta["start_balance"] == 50000 and meta["n_trades"] == 316
-    full = build_full_report(build_preview(days, AT50, meta), days, report_id="CND-T")
+    assert meta["start_balance"] == 100000 and meta["n_trades"] == 316
+    full = build_full_report(build_preview(days, AT100, meta), days, report_id="CND-T")
     for r in full["firm_rows"]:
         assert abs(sum(r["outcomes"].values()) - 1) < 0.01, r["firm"]
     # one question, one number: every table repeats the headline figure
@@ -141,7 +141,7 @@ def test_reports_build_and_the_public_one_names_no_firm(sample):
         fh.write(pdf)
     text = os.popen(f"pdftotext '{path}' - 2>/dev/null").read()
     if text:
-        for f in AT50:
+        for f in AT100:
             assert f["firm_name"] not in text, f["firm_name"]
     os.remove(path)
 
@@ -149,7 +149,7 @@ def test_reports_build_and_the_public_one_names_no_firm(sample):
 @pytest.mark.parametrize("days", [[100.0] * 12, [-100.0] * 12, [50, -20, 30], [0.0] * 20])
 def test_odd_histories_do_not_break_the_report(days):
     meta = {"n_trades": len(days), "n_days": len(days), "profitable_days": 1, "warnings": []}
-    full = build_full_report(build_preview(days, AT50, meta), days)
+    full = build_full_report(build_preview(days, AT100, meta), days)
     assert build_pdf(full)[:4] == b"%PDF"
     import own_account
     rep = own_account.build_own_account_report(days, meta, start_balance=1000.0, leverage=30.0,
@@ -162,6 +162,6 @@ def test_website_numbers_come_from_this_engine(sample):
         data = json.loads(fh.read().split("window.SAMPLE=")[1].rstrip().rstrip(";"))
     days, meta = sample
     assert data["days"] == [round(x) for x in days]
-    p = build_preview(days, AT50, meta)
+    p = build_preview(days, AT100, meta)
     assert [r["p"] for r in data["rows"]] == [round(r.pass_prob * 100) for r in p["_results"]]
     assert [r["range"] for r in data["rows"]] == [r.range_text for r in p["_results"]]

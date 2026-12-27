@@ -22,7 +22,7 @@ def test_sample_to_full_report(mode, monkeypatch, tmp_path):
     click(at, "invented sample")
     assert not at.exception
     if mode == "own_account":
-        assert at.number_input[0].value == 50000          # deposit found in the file
+        assert at.number_input[0].value == 100000          # deposit found in the file
     assert next(b for b in at.button if "Open the full report" in b.label).disabled
     at.checkbox[-1].check().run()
     click(at, "Open the full report")
