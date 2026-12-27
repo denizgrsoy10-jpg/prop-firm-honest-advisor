@@ -28,6 +28,7 @@ import payments
 import analytics
 import tracking
 import own_account
+import bot_page
 
 
 @st.cache_resource(ttl=86400, show_spinner=False)
@@ -114,6 +115,8 @@ if _qp_mode in ("own", "own_account"):
     ss["mode"] = "own_account"
 elif _qp_mode in ("prop", "prop_firm"):
     ss["mode"] = "prop_firm"
+elif _qp_mode == "bot":
+    ss["mode"] = "bot"
 ss.setdefault("daily_pnls", None)
 ss.setdefault("meta", None)
 ss.setdefault("preview", None)
@@ -566,22 +569,24 @@ else:
 
 # --- mode selector -----------------------------------------------------------
 ss.setdefault("mode", "prop_firm")
-_mode_label = st.radio(
-    "Choose what to analyze",
-    ["Prop Firm RealityCheck", "Own Account RealityCheck"],
-    horizontal=True,
-    index=(0 if ss.mode == "prop_firm" else 1),
+_MODES = {"prop_firm": "Prop Firm RealityCheck", "own_account": "Own Account RealityCheck",
+          "bot": "Bot check"}
+_TITLES = {"prop_firm": "Which rule ends your challenge?",
+           "own_account": "Would your own account survive your trading?",
+           "bot": "Why does my bot do worse than its test?"}
+_new_mode = st.radio(
+    "Choose what to analyze", list(_MODES), format_func=_MODES.get, horizontal=True,
+    index=list(_MODES).index(ss.mode),
     help=("Prop Firm: can I pass this challenge? "
-          "Own Account: can my own account survive my trading?"),
+          "Own Account: can my own account survive my trading? "
+          "Bot: is the gap between test and account cost, luck or something else?"),
 )
-_new_mode = "own_account" if _mode_label.startswith("Own") else "prop_firm"
 if _new_mode != ss.mode:
     # mode degisti -> daha onceki state'i temizle
     _reset()
     ss.mode = _new_mode
 
-st.title("Which rule ends your challenge?" if ss.mode == "prop_firm"
-         else "Would your own account survive your trading?")
+st.title(_TITLES[ss.mode])
 st.caption("Statistical simulation of your own history. No signals, no guarantees, not "
            "financial advice.")
 
@@ -594,6 +599,10 @@ if LIVE and ss.license_key and ss.daily_pnls is None:
 # --- mode branch -------------------------------------------------------------
 if ss.mode == "own_account":
     _render_own_account()
+    st.stop()
+
+if ss.mode == "bot":
+    bot_page.render(UPLOAD_TYPES)
     st.stop()
 
 firms = verified(load_firms())      # unchecked rule sets are never scored
@@ -644,7 +653,7 @@ if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
     if not ss.get("legal_logged_upload"):
         tracking.log_legal_acceptance(
             source="upload",
-            consent_text="I understand this report is a statistical simulation and risk-diagnostics report, not financial, investment, or trading advice.",
+            consent_text=tracking.UPLOAD_CONSENT,
         )
         ss["legal_logged_upload"] = True
     try:
