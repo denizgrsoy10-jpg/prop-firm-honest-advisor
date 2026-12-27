@@ -55,7 +55,7 @@ st.markdown(
     '[data-testid=stMetricValue]>div{white-space:normal;overflow:visible}'
     '.cores{width:100%;border-collapse:collapse;margin:.4rem 0 1rem}'
     '.cores th{text-align:left;font-weight:700;font-size:.9rem;padding:.4rem .6rem .4rem 0;'
-    'border:0;border-bottom:2px solid #2B1E16}'
+    'border:0;border-bottom:2px solid #16241D}'
     '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #D5DBD0;'
     'vertical-align:middle;font-size:.95rem;line-height:1.3}'
     '.cores td:nth-child(2){width:38%;min-width:110px}'
@@ -68,7 +68,7 @@ st.markdown(
     '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #D5DBD0}'
     '.cores td{border:0;padding:.12rem 0}.cores td:nth-child(2){width:100%;padding:.35rem 0}'
     '.cores td[data-l]{display:inline-block;margin-right:1.1rem}h1{font-size:2.1rem!important}'
-    '.cores td[data-l]:before{content:attr(data-l) " ";color:#6A5D52}}'
+    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4F6057}}'
     '</style>',
     unsafe_allow_html=True,
 )
@@ -243,10 +243,10 @@ UPLOAD_HELP = ("The history report from **MT4 or MT5** as you saved it, or any *
                "one row per trade. Your file is used only for this simulation and is not "
                "stored.")
 
-OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#C98B2E"),
-            ("max_drawdown", "Maximum drawdown", "#6B4630"),
-            ("daily_loss_limit", "Daily loss limit", "#A33F2B"),
-            ("target_not_reached", "Ran out of days", "#A9B0A4"),
+OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#D9962B"),
+            ("max_drawdown", "Maximum drawdown", "#40566A"),
+            ("daily_loss_limit", "Daily loss limit", "#B5412C"),
+            ("target_not_reached", "Ran out of days", "#AEB9B1"),
             ("other", "Other rule", "#7C8790")]
 
 

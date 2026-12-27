@@ -9,6 +9,7 @@ never disagree with the product. Run after any change to a rule file or the engi
   site/sample.js                    the invented sample history and its results
   site/candor-sample-report.pdf     the full report for that history
 """
+import csv
 import json
 import os
 
@@ -59,7 +60,13 @@ def main():
         rows.append({"name": x["public_label"], "o": {k: round(v, 3) for k, v in x["outcomes"].items()},
                      "p": round(x["pass_prob"] * 100), "range": x["range"], "fee": x["fee_text"],
                      "burn": x["fee_burn_msg"], "checked": r.firm["last_verified_date"]})
-    out = {"trades": meta["n_trades"], "days": [round(x) for x in days], "rows": rows,
+    with open(os.path.join(here, "demo_trades.csv"), encoding="utf-8") as fh:
+        ledger = [r for r in csv.DictReader(fh) if r["Type"] in ("buy", "sell")]
+    names = sorted({r["Symbol"] for r in ledger})
+    result = [round(float(r["Profit"]) + float(r["Commission"]) + float(r["Swap"])) for r in ledger]
+
+    out = {"trades": meta["n_trades"], "symbols": names,
+           "book": "".join(str(names.index(r["Symbol"])) for r in ledger), "results": result, "days": [round(x) for x in days], "rows": rows,
            "starts": matrix, "scene": "".join(c for c, _ in scene),
            "edge": [{"k": e["edge_pct"], "p": round(e["pass_prob"] * 100)}
                     for e in full["edge_fade"]["rows"]],

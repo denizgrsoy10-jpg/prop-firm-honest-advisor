@@ -2,14 +2,14 @@
 @font-face{font-family:"Besley";src:url("fonts/besley.woff2") format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:"National Park";src:url("fonts/national-park.woff2") format("woff2");font-weight:200 800;font-display:swap}
 :root{
-  --mist:#DDE8E0;--chalk:#F6F8F3;--loam:#2B1E16;--soft:#5F5348;--moss:#2E5E3E;--lamp:#F4B62C;--line:#C9D2C6;
-  --topsoil:#5B4131;--subsoil:#48321F;--tunnel:#1C120B;--rock:#2C2622;
-  --passed:#4F8A5B;--trailing:#C98B2E;--maxloss:#6B4630;--daily:#A33F2B;--time:#A9B0A4;
+  --mist:#DDE8E0;--chalk:#F6F8F3;--ink:#16241D;--soft:#4F6057;--moss:#2E5E3E;--lamp:#F4B62C;--line:#C9D2C6;
+  --deep:#0E2119;--row:#163126;--row2:#122A20;--tunnel:#050F0A;
+  --passed:#4F8A5B;--trailing:#D9962B;--maxloss:#40566A;--daily:#B5412C;--time:#AEB9B1;
   --head:"Besley",Georgia,serif;--text:"National Park","Trebuchet MS",sans-serif
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--chalk);color:var(--loam);font:400 1.0625rem/1.6 var(--text)}
+body{background:var(--chalk);color:var(--ink);font:400 1.0625rem/1.6 var(--text)}
 img,svg{display:block;max-width:100%}
 h1,h2,h3{font-family:var(--head);font-weight:800;line-height:1.12;text-wrap:balance}
 h1{font-size:clamp(2.35rem,6.2vw,4.5rem);line-height:1.03;letter-spacing:-.012em}
@@ -24,10 +24,10 @@ a:hover{text-decoration-thickness:2px}
 section{padding:clamp(3.5rem,8vw,6.5rem) 0}
 .lead{font-size:clamp(1.125rem,1.7vw,1.3rem);line-height:1.5}
 .small{font-size:.9375rem;color:var(--soft);line-height:1.5}
-.btn{display:inline-block;background:var(--lamp);color:var(--loam);font:700 1.0625rem/1.2 var(--text);text-decoration:none;
+.btn{display:inline-block;background:var(--lamp);color:var(--ink);font:700 1.0625rem/1.2 var(--text);text-decoration:none;
   border:0;border-radius:4px;padding:.95rem 1.35rem;cursor:pointer}
 .btn:hover{background:#FFC744}
-.btn.plain{background:none;box-shadow:inset 0 0 0 2px var(--loam)}
+.btn.plain{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .btn.plain:hover{background:rgba(43,30,22,.07)}
 .skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--lamp);padding:.6rem 1rem;z-index:5}
 
@@ -35,11 +35,11 @@ section{padding:clamp(3.5rem,8vw,6.5rem) 0}
 .top .in{display:flex;align-items:center;gap:1.6rem;padding:1rem 0}
 .top img{width:150px;height:auto}
 .top nav{margin-left:auto;display:flex;gap:1.5rem}
-.top nav a{color:var(--loam);text-decoration:none;font-weight:600;font-size:1rem}
+.top nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:1rem}
 .top nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .top .btn{padding:.7rem 1rem;font-size:1rem}
 
-.foot{background:var(--loam);color:#D9D0C6;padding:3rem 0 3.5rem;font-size:.9375rem;line-height:1.55}
+.foot{background:var(--deep);color:#C5D3CA;padding:3rem 0 3.5rem;font-size:.9375rem;line-height:1.55}
 .foot a{color:#fff}
 .foot :focus-visible{outline-color:var(--lamp)}
 .foot ul{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-bottom:1.6rem}

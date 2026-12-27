@@ -26,8 +26,8 @@ from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplat
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOGO = os.path.join(HERE, "assets", "candor-logo-primary-light.png")
 
-LOAM = colors.HexColor("#2B1E16")
-MUTED = colors.HexColor("#6A5D52")
+INK = colors.HexColor("#16241D")
+MUTED = colors.HexColor("#4F6057")
 MOSS = colors.HexColor("#2E5E3E")
 LAMP = colors.HexColor("#F4B62C")
 LINE = colors.HexColor("#D5DBD0")
@@ -36,10 +36,10 @@ PANEL = colors.HexColor("#EEF2EA")
 # What ended the simulated attempts. Same colours as the website.
 OUTCOMES = [
     ("passed", "Passed", colors.HexColor("#4F8A5B")),
-    ("trailing_drawdown", "Trailing floor", colors.HexColor("#C98B2E")),
-    ("max_drawdown", "Maximum loss", colors.HexColor("#6B4630")),
-    ("daily_loss_limit", "Daily loss limit", colors.HexColor("#A33F2B")),
-    ("target_not_reached", "Ran out of days", colors.HexColor("#A9B0A4")),
+    ("trailing_drawdown", "Trailing floor", colors.HexColor("#D9962B")),
+    ("max_drawdown", "Maximum drawdown", colors.HexColor("#40566A")),
+    ("daily_loss_limit", "Daily loss limit", colors.HexColor("#B5412C")),
+    ("target_not_reached", "Ran out of days", colors.HexColor("#AEB9B1")),
     ("other", "Other rule", colors.HexColor("#7C8790")),
 ]
 VERDICT = {"go": "Strong fit", "wait": "Borderline", "skip": "High mismatch"}
@@ -71,12 +71,12 @@ class _Doc:
             self.buf, pagesize=A4, title=title, author="Candor RealityCheck",
             leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=18 * mm)
         S = lambda **k: ParagraphStyle(name=str(len(k)) + str(k.get("fontSize")), **k)
-        self.s_title = S(fontName=self.head, fontSize=24, leading=28, textColor=LOAM, spaceAfter=4)
-        self.s_h = S(fontName=self.head, fontSize=13.5, leading=17, textColor=LOAM, spaceBefore=14, spaceAfter=4)
-        self.s_p = S(fontName=self.text, fontSize=10, leading=14.5, textColor=LOAM, spaceAfter=4)
+        self.s_title = S(fontName=self.head, fontSize=24, leading=28, textColor=INK, spaceAfter=4)
+        self.s_h = S(fontName=self.head, fontSize=13.5, leading=17, textColor=INK, spaceBefore=14, spaceAfter=4)
+        self.s_p = S(fontName=self.text, fontSize=10, leading=14.5, textColor=INK, spaceAfter=4)
         self.s_note = S(fontName=self.text, fontSize=8.5, leading=12, textColor=MUTED, spaceAfter=4)
-        self.s_cell = S(fontName=self.text, fontSize=9, leading=12, textColor=LOAM)
-        self.s_cellb = S(fontName=self.bold, fontSize=9, leading=12, textColor=LOAM)
+        self.s_cell = S(fontName=self.text, fontSize=9, leading=12, textColor=INK)
+        self.s_cellb = S(fontName=self.bold, fontSize=9, leading=12, textColor=INK)
         self.el = []
 
     def title(self, t):
@@ -113,7 +113,7 @@ class _Doc:
               ("LEFTPADDING", (0, 0), (0, -1), 0),
               ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]
         if head:
-            st.append(("LINEBELOW", (0, 0), (-1, 0), 1.2, LOAM))
+            st.append(("LINEBELOW", (0, 0), (-1, 0), 1.2, INK))
         t.setStyle(TableStyle(st))
         self.el += [t, Spacer(1, 4)]
 
@@ -151,7 +151,7 @@ def _core(outcomes: dict, width=62 * mm, height=9) -> Drawing:
         if w > 0.2:
             d.add(Rect(x, 0, w, height, fillColor=col, strokeColor=None))
             x += w
-    d.add(Line(0, 0, width, 0, strokeColor=LOAM, strokeWidth=0.4))
+    d.add(Line(0, 0, width, 0, strokeColor=INK, strokeWidth=0.4))
     return d
 
 
