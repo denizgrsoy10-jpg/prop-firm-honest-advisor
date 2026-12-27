@@ -16,6 +16,9 @@ import os
 import threading
 import streamlit as st
 
+import fresh_code
+fresh_code.drop_old_modules()          # must stay above our own imports
+
 from rules_engine import (load_firms, verified, available_account_sizes,
                           apply_account_size, scale_history)
 from load_trades import load_trades_csv, TradeParseError
