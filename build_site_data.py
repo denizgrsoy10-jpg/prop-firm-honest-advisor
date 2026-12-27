@@ -18,7 +18,8 @@ from pdf_export import build_pdf
 from report_builder import build_full_report, build_preview
 from rules_engine import apply_account_size, evaluate_phase, load_firms, verified
 
-SIZE = 50000
+SIZE = 100000
+STORY = 95          # the purchase day the page tells: over with money still made, and the day before passes
 CODE = {None: "P", "trailing_drawdown": "T", "max_drawdown": "M", "daily_loss_limit": "D",
         "target_not_reached": "O", "consistency_rule": "O", "min_profitable_days": "O",
         "min_trading_days": "O"}
@@ -68,6 +69,8 @@ def main():
     out = {"trades": meta["n_trades"], "symbols": names,
            "book": "".join(str(names.index(r["Symbol"])) for r in ledger), "results": result, "days": [round(x) for x in days], "rows": rows,
            "starts": matrix, "scene": "".join(c for c, _ in scene),
+           "rules": {"size": SIZE, "target": round(SIZE * apex["phases"][0]["target_pct"] / 100),
+                     "room": round(SIZE * apex["max_drawdown_pct"] / 100), "days": 21}, "story": STORY,
            "edge": [{"k": e["edge_pct"], "p": round(e["pass_prob"] * 100)}
                     for e in full["edge_fade"]["rows"]],
            "checked": full["ruleset_version"].replace("RULESET-", "")}

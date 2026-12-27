@@ -1,0 +1,36 @@
+/* The two free calculators. */
+.tool-top{background:var(--mist);padding:clamp(1.8rem,4.4vw,3.4rem) 0 clamp(1.8rem,3.4vw,2.6rem)}
+.tool-top h1{margin-bottom:1rem}
+.desk{padding:clamp(2rem,4vw,3.4rem) 0 clamp(3rem,6vw,5rem)}
+.two{display:grid;grid-template-columns:4fr 7fr;gap:2rem clamp(2rem,6vw,5rem);align-items:start}
+.form{display:grid;gap:.4rem}
+.form label{font-weight:600}
+.form input[type=number]{font:600 1.25rem var(--text);padding:.6rem .8rem;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);width:100%;margin-bottom:.8rem}
+.form fieldset{border:0;margin-bottom:.8rem}
+.form legend{font-weight:600;margin-bottom:.2rem}
+.form fieldset label{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;padding:.35rem 0;cursor:pointer}
+.form input[type=radio]{accent-color:var(--moss);width:20px;height:20px;flex:none;margin-top:.15rem}
+.big{font:800 clamp(3rem,9vw,5.4rem)/1 var(--head)}
+.answer{min-width:0}
+.say{font-size:1.2rem;margin-top:.5rem!important}
+.answer.bad .big{color:var(--daily)}
+#room-pic{width:100%;height:auto;margin:1.5rem 0 1.2rem;border-radius:4px;background:var(--row2)}
+#room-pic text{font:600 15px var(--text)}
+.block{transition:opacity .3s}
+.sq{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:1.6rem 0 1.3rem}
+.sq i{aspect-ratio:1;background:var(--passed);transition:background-color .25s}
+.sq i.day{background:var(--trailing)}
+.sq i.need{background:none;box-shadow:inset 0 0 0 2px #9DB0A3}
+.keys{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:0 0 1.1rem}
+.mist{background:var(--mist)}
+.next{background:var(--deep);color:#EAF1EC}
+.next h2{max-width:22ch}
+.next a:not(.btn){color:#fff;font-weight:600}
+.next :focus-visible{outline-color:var(--lamp)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:1.6rem}
+/* page not found */
+.lost{background:var(--tunnel);color:#EAF1EC;min-height:78vh;padding:3.5rem 0;display:flex;align-items:center}
+.lost .mole{width:168px;height:150px;--fur:#EAF1EC;--eye:#050F0A;--iron:#EAF1EC}
+.lost h1{margin:1.4rem 0 1rem}
+.lost a:not(.btn){color:#fff;font-weight:600}
+@media(max-width:760px){.two{grid-template-columns:1fr}.answer{grid-row:1}.desk .form{grid-row:2}}

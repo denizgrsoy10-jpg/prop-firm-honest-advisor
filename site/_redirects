@@ -5,3 +5,5 @@
 /refund             /refund.html             200
 /risk-disclaimer    /risk-disclaimer.html    200
 /sample             /candor-sample-report.pdf  302
+/drawdown-calculator /drawdown-calculator.html 200
+/payout-calculator  /payout-calculator.html  200

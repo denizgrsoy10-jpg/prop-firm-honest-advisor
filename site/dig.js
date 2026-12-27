@@ -90,7 +90,7 @@
   }
 
   /* ---- all 101 evaluations ---- */
-  const WINDOW = 21, ROOM = 2000, all = [], pile = {};
+  const WINDOW = S.rules.days, ROOM = S.rules.room, STORY = S.story, all = [], pile = {};
   for (let d = 1; d <= S.scene.length; d++) {
     const a = C.attempt(d), n = a.pts.length - 1, key = a.end + n;
     a.n = n; a.slot = pile[key] = (pile[key] || 0) + 1; all.push(a);
@@ -140,7 +140,7 @@
   }
 
   /* ---- state that moves ---- */
-  let at = NaN, win = 10, sel = 10, dug = 99, digging = false, turn = 0, face = 1, swing = 0, sv = 0, lastX = 0, lastY = 0, shake = 0, wasOver = false;
+  let at = NaN, win = STORY, sel = STORY, dug = 99, digging = false, turn = 0, face = 1, swing = 0, sv = 0, lastX = 0, lastY = 0, shake = 0, wasOver = false;
   let bits = [], pointer = null, plight = 0, lit = 0, until = 0, raf = 0, last = 0, seen = true, step = -1;
 
   function crumbs(x, y, n, dx) {                   // the numbers it digs out
@@ -218,7 +218,7 @@
       c.save(); c.translate(0, top);
       c.fillStyle = MIST; if (live) c.fillRect(0, 0, W, chamber);
       const toolOn = q > .935, F = part(q, .7, .915);
-      const target = q < .44 ? 10 : q < .475 ? mix(10, 9, ease(part(q, .44, .47))) : q < .7 ? 9 : q < .915 ? 1 + 100 * F : sel;
+      const target = q < .44 ? STORY : q < .475 ? mix(STORY, STORY - 1, ease(part(q, .44, .47))) : q < .7 ? STORY - 1 : q < .915 ? 1 + 100 * F : sel;
       win += (target - win) * (1 - Math.exp(-dt * (toolOn ? 9 : 16))); if (Math.abs(win - target) < .003) win = target;
       const cw = X(1) - X(0), floorOn = live ? ease(part(q, .005, .05)) : 1, first = Math.floor(win) - 1;
       c.fillStyle = DEEP; c.fillRect(0, yS, W, H - yS + 60);
@@ -270,7 +270,7 @@
       c.strokeStyle = blend(LAMP, "#FF6A3D", hot); c.lineWidth = 3 + hot * 4; c.setLineDash([14, 8]); c.lineCap = "butt";
       c.beginPath(); c.moveTo(0, yF); c.lineTo(W * floorOn, yF); c.stroke(); c.setLineDash([]);
       c.globalAlpha = floorOn; c.font = "500 " + (g.wide ? 14.5 : 13) + "px 'National Park', sans-serif"; c.textBaseline = "alphabetic"; c.textAlign = "left"; c.fillStyle = "#B9CCC1";
-      if (F === 0) c.fillText("The floor: $2,000 below the best close", edgeX, yF + 24);
+      if (F === 0) c.fillText("The floor: " + C.money(ROOM) + " below the best close", edgeX, yF + 24);
       c.textAlign = "center"; const dy = yF + (F > 0 ? (g.wide ? 94 : 62) : (g.wide ? 50 : 44));
       for (const d of [1, 5, 10, 15, 20]) c.fillText(d === 1 ? "Day 1" : d, X(d), mix(yF + (g.wide ? 50 : 44), dy, 1));
       c.globalAlpha = 1;
@@ -281,10 +281,10 @@
         a = all[sel - 1]; if (digging) { dug += dt * (7 + a.n * .75); if (dug >= a.n) { dug = a.n; digging = false; } }
         t = Math.min(dug, a.n); out = a.end === "P" && !digging ? 1 : 0;
       } else if (q >= .47) {
-        a = all[8]; t = part(q, .475, .59) * a.n; out = ease(part(q, .59, .605));
+        a = all[STORY - 2]; t = part(q, .475, .59) * a.n; out = ease(part(q, .59, .605));
         if (q > .655) { t = a.n * (1 - part(q, .66, .69)); }
       } else {
-        a = all[9]; t = q < .37 ? part(q, .06, .3) * a.n : a.n * (1 - part(q, .38, .43));
+        a = all[STORY - 1]; t = q < .37 ? part(q, .06, .3) * a.n : a.n * (1 - part(q, .38, .43));
       }
       if (fall > 0) {
         size = small;
@@ -293,7 +293,7 @@
           mx = X(0); my = top + mix(y0, home[1], f * f); dark = clamp(f * 6); size = mix(big, small, ease(clamp(f * 1.6))); want = (1 - f) * 1.1; underground = f < .12;
         } else if (t <= 0 || (q > .655 && q < .935 && live)) {
           const back = q > .655 && live ? 1 - ease(part(q, .655, .695)) : 0;
-          mx = mix(X(0), X(all[8].n), back); my = top + home[1]; dark = 1; facing = back > 0 && back < 1 ? -1 : 1; underground = false;
+          mx = mix(X(0), X(all[STORY - 2].n), back); my = top + home[1]; dark = 1; facing = back > 0 && back < 1 ? -1 : 1; underground = false;
         } else {
           const pts = pathTo(a, t), p = pts[pts.length - 1], o = pts[pts.length - 2] || [p[0] - 1, p[1]];
           tunnel(pts, g.wide ? 30 : 18, toolOn || !live ? (a.end === "P" ? "#BFE3C6" : a.end === "T" ? "#FFD27A" : "#E3EAE5") : null);
@@ -304,7 +304,7 @@
           if (t >= a.n && a.end === "T") over = a;
           if (F === 0 && !toolOn && live) {
             const day = Math.round(t), left = Math.max(0, ROOM - mix(a.pts[Math.floor(t)].depth, a.pts[Math.min(a.n, Math.floor(t) + 1)].depth, t % 1)), y = yF + (g.wide ? 122 : 98);
-            c.textAlign = "left"; c.textBaseline = "alphabetic"; c.font = "800 " + (g.wide ? 46 : 30) + "px Besley, Georgia, serif"; c.fillStyle = PALE;
+            c.textAlign = "left"; c.textBaseline = "alphabetic"; c.font = "800 " + (g.wide ? 46 : Math.min(30, W * .068)) + "px Besley, Georgia, serif"; c.fillStyle = PALE;
             c.fillText("Day " + day, edgeX, y); const w = c.measureText("Day 20").width + (g.wide ? 44 : 22);
             c.fillStyle = left < 1 ? "#FF9A74" : left < 700 ? "#FFD27A" : "#8FC19C";
             c.fillText(left < 1 ? "Through the floor" : C.money(left) + " above the floor", g.wide ? edgeX + w : edgeX, g.wide ? y : y + 40);
@@ -372,6 +372,7 @@
   const count = (k) => all.filter((a) => a.end === k).length;
   $("ticks").innerHTML = S.scene.split("").map((k) => '<i class="' + k + '"></i>').join("");
   $("scene-keys").innerHTML = "<span><i class=\"P\"></i><span><b>" + count("P") + "</b> of " + all.length + " starts pass</span></span><span><i class=\"T\"></i><span><b>" + count("T") + "</b> hit the floor</span></span><span><i class=\"O\"></i><span><b>" + count("O") + "</b> run out of time</span></span>";
+  if (!count("O")) $("scene-keys").lastChild.style.display = "none";
   const tally = {}; ["P", "T", "O"].forEach((k, i) => (tally[k] = $("scene-keys").querySelectorAll("b")[i]));
   slider.addEventListener("input", () => choose(+slider.value, false));
   slider.addEventListener("change", () => choose(+slider.value, true));

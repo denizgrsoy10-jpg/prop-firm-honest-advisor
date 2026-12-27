@@ -4,7 +4,7 @@
 .live .hero{position:relative;z-index:1;pointer-events:none;background:linear-gradient(var(--mist),var(--mist)) no-repeat 0 0/100% calc(100% - 235px);padding-bottom:0}
 .live .hero a{pointer-events:auto}
 .live .dig{margin-top:-235px}
-@media(max-width:760px){.live .hero{background-size:100% calc(100% - 150px)}.live .dig{margin-top:-150px}}
+@media(max-width:760px){.live .hero{background-size:100% calc(100% - 164px)}.live .dig{margin-top:-164px}.hero .small{max-width:15rem}}
 .hero h1{max-width:19ch}
 .hero .lead{margin-top:1.3rem;max-width:58ch}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:1.6rem}
@@ -68,6 +68,16 @@ html:not(.live):not(.still) .tool{display:none}
 .keys.light{color:#B9CCC1}
 
 /* a hundred attempts per rule set, one square each */
+/* the shelf: one row per moment a trader can be in */
+.shelf{list-style:none;border-top:2px solid var(--ink)}
+.shelf li{border-bottom:1px solid #B4C4B9}
+.shelf a{display:grid;grid-template-columns:4fr 6fr 12.5rem;gap:.3rem 2rem;align-items:baseline;padding:1.25rem .9rem;margin:0 -.9rem;color:var(--ink);text-decoration:none}
+.shelf b{font:800 clamp(1.2rem,2vw,1.5rem)/1.2 var(--head)}
+.shelf span{text-wrap:pretty}
+.shelf em{font-style:normal;font-weight:700;text-align:right}
+.shelf a:hover,.shelf a:focus-visible{background:var(--deep);color:#EAF1EC}
+.shelf a:hover em,.shelf a:focus-visible em{color:var(--lamp)}
+
 #core-keys{margin:1.6rem 0 1.4rem}
 .picks button{display:inline-flex;align-items:center;gap:.5rem;font:500 .9688rem/1.2 var(--text);color:var(--ink);background:none;border:0;border-radius:4px;padding:.55rem .7rem;margin:0 0 0 -.7rem;cursor:pointer}
 .picks button:hover{background:#E3EAE1}.picks button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -155,6 +165,7 @@ html:not(.live):not(.still) .tool{display:none}
 
 @media(max-width:900px){
   .split,.split.rev,.ways,.tool .in{grid-template-columns:1fr}
+  .shelf a{grid-template-columns:1fr}.shelf em{text-align:left}
   .cores{grid-template-columns:1fr;gap:1.25rem}
   .core{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.3rem 1rem}
   .core .nm{order:1;min-height:0;margin:0;font-size:1.0625rem}.core .pct{order:2;margin:0;font-size:1.5rem;text-align:right}

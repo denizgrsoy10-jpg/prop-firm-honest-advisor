@@ -29,6 +29,7 @@ ends it and what the retries would cost. Statistical simulation, not advice.
 | `payments.py` | License key check, see `LEMONSQUEEZY_SETUP.md` |
 | `build_site_data.py` | Writes the website's sample numbers from the engine |
 | `site/` | The website. Upload this folder to Netlify as it is |
+| `site/drawdown-calculator.html`, `site/payout-calculator.html` | Two free calculators, `site/tools.js`. Nothing typed there leaves the browser |
 | `site/dig.js`, `site/home.js` | The moving scene and the rest of the home page. Plain canvas, no libraries. `node test_site.js` checks the numbers and the sentences |
 
 `PAYMENT_MODE` is `mock` until a payment provider is connected. In that mode the full
