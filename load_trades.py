@@ -300,8 +300,15 @@ def _check_total(rows, trades):
 
 
 def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
+    """Returns (daily_pnls, meta). Raises TradeParseError with a friendly message."""
+    daily, meta, _ = load_trade_list(file_or_bytes)
+    return daily, meta
+
+
+def load_trade_list(file_or_bytes) -> tuple[list[float], dict, list]:
     """
-    Returns (daily_pnls, meta). Raises TradeParseError with a friendly message.
+    Returns (daily_pnls, meta, trades). Raises TradeParseError with a friendly message.
+    trades = [(day or None, profit after costs, costs)], costs being commission, swap and fees.
     meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings}
     """
     data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
@@ -374,4 +381,4 @@ def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
         "source_hint": hint,
         "start_balance": start,
         "warnings": warnings,
-    }
+    }, [(d, float(x), float(c)) for d, x, c in trades]

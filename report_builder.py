@@ -88,6 +88,7 @@ def fee_text(firm):
 
 def build_preview(daily_pnls, firms, meta, iters=4000):
     results = simulate_all(daily_pnls, firms, iters=iters)
+    few = insights.few_losses(daily_pnls)
     best = results[0]
     worst = results[-1]
     low = min(r.pass_prob for r in results)
@@ -101,7 +102,8 @@ def build_preview(daily_pnls, firms, meta, iters=4000):
         "worst_prob": worst.pass_prob,
         "odds_range": (low, high),
         "killer_rule": best.killer_rule_label,
-        "verdict": verdict_for(best.pass_prob, best.range_low),
+        "verdict": "untested" if few else verdict_for(best.pass_prob, best.range_low),
+        "few_losses": few,
         "_results": results,  # carried internally for the full report
     }
 
@@ -204,6 +206,7 @@ def _build_reality_summary(firm_rows, best, results, _leverage, _robust,
 def build_full_report(preview, daily_pnls, report_id=None):
     results = preview["_results"]
     _n_tr = preview["data"].get("n_trades")
+    _few = insights.few_losses(daily_pnls)
     firm_rows = []
     for r in results:
         fee = r.firm.get("fee", 0) or 0
@@ -216,7 +219,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "range": r.range_text,
             "range_low": r.range_low,
             "range_high": r.range_high,
-            "verdict": verdict_for(r.pass_prob, r.range_low),
+            "verdict": "untested" if _few else verdict_for(r.pass_prob, r.range_low),
             "killer_rule": r.killer_rule_label,
             "fee": fee,
             "fee_text": fee_text(r.firm),
@@ -277,6 +280,9 @@ def build_full_report(preview, daily_pnls, report_id=None):
 
     # --- After the pass: the firm's own payout rules, first payout or loss ----
     _payout = payout_mod.payout_report(results, daily_pnls)
+    if _few:
+        _payout["headline"] = ("This history has too few losing days to say what happens after a "
+                               "pass. The numbers below only repeat days that went well.")
 
     # --- Consistency cap layer (the "made money but still failed" trap) ------
     # Many firms cap how much of total profit a single day can represent.
@@ -288,6 +294,8 @@ def build_full_report(preview, daily_pnls, report_id=None):
     _reality = _build_reality_summary(
         firm_rows, best, results, _leverage, _robust,
         confidence_from(preview["data"]), _n_tr)
+    if _few:
+        _reality["stability_warning"] = {"headline": _few["headline"], "body": _few["body"]}
 
     return {
         "reality_summary": _reality,
