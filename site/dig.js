@@ -241,6 +241,9 @@
       }
       c.fillStyle = INK; c.fillRect(0, yS - 1.5, W, 3); if (live) c.fillRect(0, 0, W, 3);
 
+      const fade = c.createLinearGradient(0, H - top - 130, 0, H - top);          // the light ends before the picture does
+      fade.addColorStop(0, "rgba(14,33,25,0)"); fade.addColorStop(1, DEEP); c.fillStyle = fade; c.fillRect(0, Math.max(yF + 4, H - top - 130), W, 131);
+
       /* every purchase day at once */
       const sq = g.wide ? 9 : 5, gap = sq + (g.wide ? 1.5 : 1);
       const done = { P: 0, T: 0, O: 0 };
