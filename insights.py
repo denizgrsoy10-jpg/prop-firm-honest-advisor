@@ -278,3 +278,22 @@ def personal_danger_rules(autopsy: dict, dna: dict, best_result) -> dict:
             seen.add(r); final.append(r)
     return {"rules": final[:5],
             "label": "Notes from your own history. Not advice."}
+
+
+# ------------------------------------------------------------- too few losses
+def few_losses(daily_pnls) -> dict | None:
+    """A history with hardly any losing day cannot be simulated honestly: the engine can only
+    replay losses it has seen. Grid and martingale accounts look like this until they break."""
+    n = len(daily_pnls)
+    k = sum(1 for x in daily_pnls if x < 0)
+    if n == 0 or (k >= 5 and k >= 0.05 * n):
+        return None
+    who = "None" if k == 0 else f"Only {k}"
+    return {
+        "losing_days": k, "days": n,
+        "headline": "Too few losing days to judge",
+        "body": (f"{who} of your {n} trading days lost money. A simulation can only replay losses "
+                 "that are in the file. It cannot show the one that has not happened yet. Grid and "
+                 "martingale trading looks exactly like this until the day it breaks. Read the odds "
+                 "here as unknown, not as safe."),
+    }

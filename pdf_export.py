@@ -42,7 +42,8 @@ OUTCOMES = [
     ("target_not_reached", "Ran out of days", colors.HexColor("#AEB9B1")),
     ("other", "Other rule", colors.HexColor("#7C8790")),
 ]
-VERDICT = {"go": "Strong fit", "wait": "Borderline", "skip": "High mismatch"}
+VERDICT = {"go": "Strong fit", "wait": "Borderline", "skip": "High mismatch",
+           "untested": "Cannot tell yet"}
 W = 174 * mm
 
 

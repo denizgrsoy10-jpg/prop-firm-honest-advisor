@@ -558,6 +558,7 @@ VERDICT_COPY = {
     "go": ("Strong fit", "Even the low end of your range holds up against at least one rule set."),
     "wait": ("Borderline", "Your closest rule set could go either way on this history."),
     "skip": ("High mismatch", "This history rarely passes, even against the closest rule set."),
+    "untested": ("Cannot tell yet", "This history has too few losing days to judge."),
 }
 
 # --- header ------------------------------------------------------------------
@@ -718,6 +719,8 @@ if ss.daily_pnls is not None:
     _killer_name = p.get("killer_rule") or "None"
     _killer_found = bool(p.get("killer_rule"))
     vlabel, vmsg = VERDICT_COPY[p["verdict"]]
+    if p.get("few_losses"):
+        st.warning(f"**{p['few_losses']['headline']}.** {p['few_losses']['body']}")
     c1, c2 = st.columns(2)
     c1.metric("Rule that ends most attempts", _killer_name)
     c2.metric("Closest fit", vlabel)

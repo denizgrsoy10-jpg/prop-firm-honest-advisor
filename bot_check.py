@@ -54,7 +54,7 @@ def describe(trades) -> dict:
         "n": n, "net": float(net.sum()), "gross": float(gross.sum()), "costs": float(-cost.sum()),
         "has_costs": bool(np.any(cost != 0)),
         "avg": float(net.mean()), "avg_gross": float(gross.mean()), "avg_cost": float(-cost.mean()),
-        "win_rate": len(win) / n if n else 0.0,
+        "win_rate": len(win) / n if n else 0.0, "losers": len(lose),
         "avg_win": float(win.mean()) if len(win) else 0.0,
         "avg_loss": float(-lose.mean()) if len(lose) else 0.0,
         "edge": float(_edge(net)) if len(lose) else None,
@@ -144,6 +144,10 @@ def room_text(d: dict) -> str:
 
 
 def certainty_text(d: dict) -> str:
+    if d["losers"] < 10 or d["losers"] < 0.05 * d["n"]:
+        return (f"Only {d['losers']} of these {d['n']} trades lost money. That is too few to tell an edge "
+                "from a loss that has not come yet. Grid and martingale bots look exactly like this "
+                "until the day they break.")
     span = f"between {money(d['avg_low'])} and {money(d['avg_high'])}"
     if d["avg_low"] > 0:
         return (f"Redrawing these {d['n']} trades many times puts the average trade {span}. "
