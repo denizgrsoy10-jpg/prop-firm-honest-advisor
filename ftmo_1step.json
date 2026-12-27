@@ -51,5 +51,13 @@
   "consistency_effect": "extend",
   "drawdown_lock": null,
   "source_url": "https://ftmo.com/en/trading-objectives/",
-  "public_label": "One-step, 10%, 3% daily limit"
+  "public_label": "One-step, 10%, 3% daily limit",
+  "payout": {
+    "wait_days": 14,
+    "split_pct": 90,
+    "best_day_pct": 50,
+    "source_url": "https://ftmo.com/en/trading-objectives/",
+    "rule": "From the 14th day after the first trade, in profit, with the best day at most half of it. 90% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

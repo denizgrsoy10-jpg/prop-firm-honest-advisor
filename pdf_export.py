@@ -20,7 +20,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplate,
+from reportlab.platypus import (CondPageBreak, Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -88,7 +88,8 @@ class _Doc:
             self.el += [img, Spacer(1, 7 * mm)]
         self.el.append(Paragraph(t, self.s_title))
 
-    def h(self, t):
+    def h(self, t, room=42):
+        self.el.append(CondPageBreak(room * mm))    # never a heading alone at the foot of a page
         self.el.append(Paragraph(t, self.s_h))
 
     def p(self, t):
@@ -169,6 +170,11 @@ DISCLAIMER_LIMITS = (
     "likely to be lower than the ones shown.")
 
 
+BEST_DAY_TWICE = (
+    "This part is about the whole target. At a first payout the profit is still small, so the same "
+    "single day weighs more. That is why the rule holds back more accounts under \"After you pass\".")
+
+
 def build_pdf(full_report: dict, public: bool = False) -> bytes:
     r = full_report
     rows = r["firm_rows"]
@@ -184,6 +190,7 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
                 t = t.replace(escape(x["firm"]), name(x))
             for x in rows:
                 t = t.replace(escape(x["firm"].split(" — ")[0]), "this firm")
+            t = t[:1].upper() + t[1:]
         return t
 
     doc = _Doc("Prop Firm RealityCheck report",
@@ -252,6 +259,37 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
     doc.table([["Rule set", "Attempts and fees"]]
               + [[name(x), escape(x["fee_burn_msg"])] for x in rows], [70 * mm, 104 * mm])
 
+    pay = r.get("payout") or {}
+    if pay:
+        doc.h("After you pass: does it pay you?", room=110)
+        doc.p(anon(pay["headline"]))
+    if pay.get("rows"):
+        doc.table([["Rule set", "Pass", "Then reach a payout", "Lose it first", "Both, of 100",
+                    "Typical first payout"]]
+                  + [[by_firm.get(x["firm"], "Rule set"), _pc(x["pass_prob"]),
+                      f"{_pc(x['paid'])} ({x['range']})", _pc(x["lost"]), f"{x['both'] * 100:.0f}",
+                      f"{_money(x['amount'])}, day {x['day']}" if x["amount"] else "none"]
+                     for x in pay["rows"]],
+                  [54 * mm, 14 * mm, 35 * mm, 21 * mm, 18 * mm, 32 * mm])
+        held = [x for x in pay["rows"] if x["held"] >= 0.05]
+        if held:
+            doc.p("When one good day holds your money back:")
+            doc.bullets([f"{by_firm.get(x['firm'], 'Rule set')}: no day may be more than "
+                         f"{x['best_day_pct']:.0f}% of the profit. In {_pc(x['held'])} of accounts "
+                         "that delayed the first request." for x in held])
+        if not public:
+            doc.p("The payout rules we used:")
+            doc.bullets([f"{by_firm.get(x['firm'], '')}: {escape(x['rule'])} Read {x['read_on']}."
+                         for x in pay["rows"]])
+    for x in pay.get("missing", []):
+        doc.p(f"{by_firm.get(x, 'Rule set')}: we have not read the payout rules for this account "
+              "size yet.")
+    if pay:
+        doc.note(f"Range: the same 80% range as above. Funded accounts are followed for {pay['days']} "
+                 "trading days with your own days and the same loss limits, asking for money on the "
+                 "first day the rules allow. News and strategy bans, and a firm refusing a payout, "
+                 "are not simulated.")
+
     wi = r["what_if"]
     doc.h("If every position were smaller")
     doc.p(f"For the closest fit, {name(best)}.")
@@ -304,15 +342,8 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
         doc.h("Best-day rule")
         doc.p(anon(con["headline"]))
         doc.p(escape(con["detail"]))
-
-    fnd = r.get("funded_survival")
-    if fnd:
-        doc.h("After you pass")
-        doc.table([[f"Still funded after {h} days" for h in fnd["horizons"]],
-                   [_pc(x) for x in fnd["survival_rates"]]], [58 * mm] * len(fnd["horizons"]))
-        doc.p(f"{_pc(fnd['reach_payout_rate'])} of simulated accounts reach a first payout and "
-              f"{_pc(fnd['blow_before_payout_rate'])} hit the loss limit before it.")
-        doc.note(escape(fnd["label"]))
+        if any(x["held"] >= 0.05 for x in (r.get("payout") or {}).get("rows", [])):
+            doc.p(BEST_DAY_TWICE)
 
     reg = r.get("regime") or {}
     sh = reg.get("regime_shift") or {}

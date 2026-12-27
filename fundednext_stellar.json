@@ -56,5 +56,12 @@
   "size_tiers_verified": true,
   "fee_period": "once",
   "source_url": "https://help.fundednext.com/en/articles/17255124-stellar-2-step-challenge",
-  "public_label": "Two-step, 8% then 5%, five-day minimum"
+  "public_label": "Two-step, 8% then 5%, five-day minimum",
+  "payout": {
+    "wait_days": 21,
+    "split_pct": 80,
+    "source_url": "https://fundednext.com/cfds/stellar-2-step",
+    "rule": "The standard option: 21 days after trading starts, with the account in profit. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

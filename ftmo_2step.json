@@ -52,5 +52,12 @@
   "size_tiers_verified": true,
   "fee_period": "once",
   "source_url": "https://ftmo.com/en/trading-objectives/",
-  "public_label": "Two-step, 10% then 5%, four-day minimum"
+  "public_label": "Two-step, 10% then 5%, four-day minimum",
+  "payout": {
+    "wait_days": 14,
+    "split_pct": 80,
+    "source_url": "https://ftmo.com/en/faq/how-do-i-withdraw-my-profits/",
+    "rule": "From the 14th day after the first trade, with the account in profit. 80% is yours.",
+    "read_on": "2026-12-27"
+  }
 }

@@ -19,7 +19,7 @@ from rules_engine import (load_firms, verified, available_account_sizes,
                           apply_account_size, scale_history)
 from load_trades import load_trades_csv, TradeParseError
 from report_builder import build_preview, build_full_report
-from pdf_export import build_pdf, build_own_account_pdf
+from pdf_export import BEST_DAY_TWICE, build_pdf, build_own_account_pdf
 import payments
 import analytics
 import tracking
@@ -739,11 +739,11 @@ if ss.daily_pnls is not None:
                        "Payments are not connected yet.")
         st.markdown("In the full report:\n"
                     f"- All {len(filtered)} rule sets by name, with how often each one passes\n"
+                    "- After the pass: how often you reach a first payout, how much and when\n"
                     "- The rule that ends most attempts at each firm\n"
                     "- What the retries would cost\n"
                     "- What changes with smaller positions, and with half your edge\n"
                     "- A check of the odds on days the model has not seen\n"
-                    "- What happens after you pass\n"
                     "- A PDF to keep")
         st.markdown("[See a finished sample report](https://candorrealitycheck.com/"
                     "candor-sample-report.pdf)")
@@ -837,6 +837,31 @@ if ss.daily_pnls is not None:
         st.table([{"Rule set": r["firm"], "Attempts and fees": _md(r["fee_burn_msg"])}
                   for r in rows])
 
+        _pay = full.get("payout") or {}
+        st.markdown("#### After you pass: does it pay you?")
+        st.write(_md(_pay.get("headline", "")))
+        if _pay.get("rows"):
+            st.table([{"Rule set": x["firm"], "Pass": pct(x["pass_prob"]),
+                       "Then paid": f"{pct(x['paid'])} ({x['range']})",
+                       "Both, of 100": f"{x['both'] * 100:.0f}",
+                       "First payout": _md(f"${x['amount']:,.0f}, day {x['day']}")
+                       if x["amount"] else "none"} for x in _pay["rows"]])
+            _held = [x for x in _pay["rows"] if x["held"] >= 0.05]
+            if _held:
+                st.markdown("**When one good day holds your money back**\n" + "\n".join(
+                    f"- {x['firm']}: no day may be more than {x['best_day_pct']:.0f}% of the profit. "
+                    f"In {pct(x['held'])} of accounts that delayed the first request."
+                    for x in _held))
+            with st.expander("The payout rules we used, with the page we read"):
+                for x in _pay["rows"]:
+                    st.markdown(_md(f"**{x['firm']}.** {x['rule']} "
+                                    f"[Source, read {x['read_on']}]({x['source_url']})"))
+        for x in _pay.get("missing", []):
+            st.write(f"{x}: we have not read the payout rules for this account size yet.")
+        st.caption(f"In brackets: the 80% range. Funded accounts are followed for {_pay.get('days', 90)} trading days with your "
+                   "own days and the same loss limits, asking for money on the first day the rules "
+                   "allow. News and strategy bans, and a firm refusing a payout, are not simulated.")
+
         st.markdown("#### If every position were smaller")
         st.write(f"For {full['what_if']['firm']}.")
         st.table([{"Position size": f"{x['risk_pct']}%", "Passed": pct(x["pass_prob"]),
@@ -895,17 +920,8 @@ if ss.daily_pnls is not None:
             if _con and _con.get("applies"):
                 st.markdown("**Best-day rule**")
                 st.write(_md(f"{_con['headline']} {_con['detail']}"))
-
-        _fnd = full.get("funded_survival")
-        if _fnd:
-            with st.expander("After you pass"):
-                fc = st.columns(len(_fnd["horizons"]))
-                for col, h, x in zip(fc, _fnd["horizons"], _fnd["survival_rates"]):
-                    col.metric(f"Still funded after {h} days", pct(x))
-                st.write(f"{pct(_fnd['reach_payout_rate'])} of simulated accounts reach a first "
-                         f"payout and {pct(_fnd['blow_before_payout_rate'])} hit the loss limit "
-                         "before it.")
-                st.caption(_md(_fnd["label"]))
+                if any(x["held"] >= 0.05 for x in (full.get("payout") or {}).get("rows", [])):
+                    st.write(BEST_DAY_TWICE)
 
         _reg = full.get("regime") or {}
         _sh = _reg.get("regime_shift") or {}
