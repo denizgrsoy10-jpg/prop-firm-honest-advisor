@@ -152,3 +152,16 @@ def test_deals_only_report_charges_the_opening_commission():
                  "2026.01.07 08:00:00,4,EURUSD,sell,in,1,1.1,3,-5.00,0.00,0.00,1084.00\n"
                  "2026.01.07 10:00:00,5,EURUSD,buy,out,1,1.2,4,-5.00,0.00,0.00,1079.00\n")
     assert d == [89.0, -10.0] and m["n_trades"] == 2 and m["start_balance"] == 1000
+
+
+def test_history_exported_from_a_signal_page():
+    # MQL5 repeats "Time" and "Price", writes the newest trade first and mixes in balance rows
+    from load_trades import load_trade_list
+    csv = ("Time;Type;Volume;Symbol;Price;S/L;T/P;Time;Price;Commission;Swap;Profit;Comment\n"
+           "2026.03.04 10:00:00;Sell;0.40;EURUSD;1.08;;1.07;2026.03.05 11:00:00;1.07;-2.80;-0.50;40.00;\n"
+           "2026.03.04 08:00:00;Balance;;;;;;;;;;-500.00;\n"
+           "2026.03.03 09:00:00;Buy;0.20;EURUSD;1.09;1.08;;2026.03.03 12:00:00;1.08;-1.40;0.00;-20.00;[sl]\n"
+           "2026.03.02 08:00:00;Balance;;;;;;;;;;10000.00;\n")
+    daily, meta, trades = load_trade_list(csv.encode())
+    assert [round(x, 2) for x in daily] == [-21.4, 36.7]        # by closing day, after costs
+    assert len(trades) == 2 and meta["start_balance"] == 10000
