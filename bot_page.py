@@ -27,7 +27,9 @@ def render(types) -> None:
     st.subheader("1. Upload what your bot did")
     st.write("The history report of the account the bot trades on. Add the Strategy Tester report of "
              "the same bot and the two are compared. MT4 and MT5 reports work as saved, and so does "
-             "any CSV with one row per trade.")
+             "any CSV with one row per trade.\n\nThinking of buying a bot or a signal? Upload its trade "
+             "history instead of yours. On MQL5 it is on the signal's page: Trading history, then "
+             "Export to CSV: History.")
     ok = st.checkbox(tracking.UPLOAD_CONSENT, key="bot_consent")
     if not ok:
         st.caption("Tick the box above to enable the upload.")

@@ -22,7 +22,7 @@ def test_no_blank_is_left():
 
 
 def test_refund_promise_is_the_same_everywhere():
-    everything = " ".join(PAGES.values()) + (SITE / "index.html").read_text(encoding="utf-8")
+    everything = " ".join(p.read_text(encoding="utf-8") for p in SITE.glob("*.html"))
     assert "generally final" not in everything + tracking.PAY_CONSENT
     assert "14 days" in PAGES["refund"] and "14 days" in PAGES["terms"]
     assert "14-day money-back" in tracking.PAY_CONSENT
