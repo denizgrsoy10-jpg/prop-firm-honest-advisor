@@ -5,7 +5,7 @@ import streamlit as st
 import analytics
 import bot_check as bc
 import tracking
-from load_trades import TradeParseError, load_trade_list
+from load_trades import TradeParseError, load_history
 
 APP = "?mode=prop_firm"
 
@@ -15,11 +15,11 @@ def _t(text: str) -> str:
 
 
 def _read(upload, name: str):
-    trades = load_trade_list(upload.getvalue())[2]
+    _, _, trades, bets = load_history(upload.getvalue())
     if len(trades) < bc.MIN_TRADES:
         raise TradeParseError(f"The {name} file has {len(trades)} closed trades. "
                               f"This check needs at least {bc.MIN_TRADES}.")
-    return trades
+    return trades, bets
 
 
 def render(types) -> None:
@@ -49,11 +49,11 @@ def render(types) -> None:
         ss["legal_logged_upload"] = True
     try:
         if ss.get("bot_sample"):
-            live, test = bc.sample()
+            (live, test), bets = bc.sample(), None
             st.info("This is an invented bot. Upload your own file to see yours.")
         else:
-            live = _read(live_file, "account")
-            test = _read(test_file, "test") if test_file is not None else None
+            live, bets = _read(live_file, "account")
+            test = _read(test_file, "test")[0] if test_file is not None else None
     except TradeParseError as e:
         analytics.log_event("parse_failed", {"mode": "bot"})
         st.error(str(e))
@@ -61,7 +61,7 @@ def render(types) -> None:
     analytics.log_event("preview_viewed", {"mode": "bot"})
 
     with st.spinner("Redrawing the trades"):
-        one = bc.single(live)
+        one = bc.single(live, bets)
         both = bc.compare(live, test) if test else None
 
     st.subheader("2. What the trades say")
@@ -85,6 +85,9 @@ def render(types) -> None:
     elif test:
         st.warning("One of the files has no losing trade, so the two cannot be compared.")
 
+    if bc.bets_text(one):
+        st.markdown("#### Trades that belong together")
+        st.write(_t(bc.bets_text(one)))
     st.markdown("#### What the costs took")
     st.write(_t(bc.cost_text(one)))
     st.markdown("#### How much room is left")
