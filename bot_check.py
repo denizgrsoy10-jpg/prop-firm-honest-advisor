@@ -64,10 +64,15 @@ def describe(trades) -> dict:
     }
 
 
-def single(trades, seed: int = 11) -> dict:
-    """What one file can say on its own."""
+def single(trades, bets: dict | None = None, seed: int = 11) -> dict:
+    """What one file can say on its own. Trades that hang together are redrawn together: a grid
+    that closed 200 trades in 10 baskets has shown 10 results, not 200."""
     d = describe(trades)
-    net = np.array([t[1] for t in in_order(trades)], float)
+    d["bets"] = bets
+    together = bool(bets) and len(bets["nets"]) < len(trades)
+    net = np.array(bets["nets"] if together else [t[1] for t in in_order(trades)], float)
+    d["units"], d["unit"] = len(net), "bet" if together else "trade"
+    d["unit_losers"] = int((net < 0).sum())
     rng = np.random.default_rng(seed)
     avg = _runs(net, len(net), rng).mean(axis=1)
     d["avg_low"], d["avg_high"] = (float(q) for q in np.quantile(avg, [0.1, 0.9]))
@@ -133,7 +138,8 @@ def cost_text(d: dict) -> str:
         return (f"Before costs the trades made {money(d['gross'])}. Commission and swap took "
                 f"{money(d['costs'])}, which is all of it and more.")
     return (f"Before costs the trades made {money(d['gross'])}. Commission and swap took "
-            f"{money(d['costs'])}, which is {d['cost_share'] * 100:.0f}% of it.")
+            f"{money(d['costs'])}, which is "
+            f"{'less than 1' if d['cost_share'] < 0.01 else format(d['cost_share'] * 100, '.0f')}% of it.")
 
 
 def room_text(d: dict) -> str:
@@ -143,20 +149,46 @@ def room_text(d: dict) -> str:
             f"{money(d['avg'])} more, through a wider spread or a worse fill, nothing would be left.")
 
 
+def bets_text(d: dict) -> str:
+    """Only when trades were added to a loss, or the size grew after one."""
+    b = d["bets"]
+    if not b:
+        return ""
+    s = ""
+    if b["adds"] >= max(5, 0.05 * b["trades"]):
+        s = (f"{b['adds']} of the {b['trades']} trades were opened while the trades already open on the same "
+             "symbol, in the same direction, were losing. A grid or an averaging bot does this: the loss "
+             "is carried instead of taken, so it stays out of the win rate until it closes all at once. ")
+    if b["chases"]:
+        s += (f"After a losing trade the next one was at least 1.4 times as big in {b['up_after_loss']:.0%} of "
+              f"cases, after a winning one in {b['up_after_win']:.0%}. A martingale does this: many small wins, "
+              "then one loss that takes many of them back. ")
+    if s:
+        s += (f"Counted together, the {b['trades']} trades are {len(b['nets'])} separate bets, the largest made "
+              f"of {b['largest']} trades. Position sizes run from {b['size_min']:g} to {b['size_max']:g}.")
+    return s
+
+
 def certainty_text(d: dict) -> str:
-    if d["losers"] < 10 or d["losers"] < 0.05 * d["n"]:
-        return (f"Only {d['losers']} of these {d['n']} trades lost money. That is too few to tell an edge "
-                "from a loss that has not come yet. Grid and martingale bots look exactly like this "
-                "until the day they break.")
-    span = f"between {money(d['avg_low'])} and {money(d['avg_high'])}"
+    n, unit, losers = d["units"], d["unit"], d["unit_losers"]
+    lead = ""
+    if unit == "bet":
+        lead = f"Trades that hang together count as one bet here, which makes {n} bets. "
+    if losers < 10 or losers < 0.05 * n:
+        return lead + (f"Only {losers} of these {n} {unit}s lost money. That is too few to tell an edge "
+                       "from a loss that has not come yet. Grid and martingale bots look exactly like this "
+                       "until the day they break.")
+    span = (f"Redrawing these {n} {unit}s many times puts the average {unit} between "
+            f"{money(d['avg_low'])} and {money(d['avg_high'])}. ")
     if d["avg_low"] > 0:
-        return (f"Redrawing these {d['n']} trades many times puts the average trade {span}. "
-                "It stays above zero, so this history is hard to explain with luck alone.")
+        s = lead + span + "It stays above zero, so this history is hard to explain with luck alone."
+        if d["bets"] is None:
+            s += (" One thing is missing: the file does not say which trades were open together, and a "
+                  "grid would look better here than it is.")
+        return s
     if d["avg_high"] < 0:
-        return (f"Redrawing these {d['n']} trades many times puts the average trade {span}. "
-                "It stays below zero, so bad luck alone hardly explains it.")
-    return (f"Redrawing these {d['n']} trades many times puts the average trade {span}. "
-            "Zero is inside that range, so this history cannot tell a small edge from none.")
+        return lead + span + "It stays below zero, so bad luck alone hardly explains it."
+    return lead + span + "Zero is inside that range, so this history cannot tell a small edge from none."
 
 
 HEADLINE = {

@@ -26,6 +26,8 @@ from collections import defaultdict
 from datetime import datetime
 from html.parser import HTMLParser
 
+import bets
+
 PROFIT = ["net profit", "net p&l", "net p/l", "net pnl", "netprofit", "net_profit",
           "profit", "p/l", "p&l", "pnl", "pl", "realized pnl", "realized p&l",
           "realised pnl", "profit/loss", "profit & loss", "gain", "result", "net"]
@@ -37,6 +39,10 @@ TYPE = ["type", "side", "direction", "action"]
 NOT_TRADES = {"balance", "credit", "deposit", "withdrawal", "correction", "bonus", "charge",
               "commission", "interest", "dividend", "buy limit", "sell limit", "buy stop",
               "sell stop", "buy stop limit", "sell stop limit"}
+OPEN = ["open time", "opening time", "entry time", "entry date", "open date", "opened"]
+SYMBOL = ["symbol", "item", "instrument", "pair", "market"]
+SIZE = ["volume", "size", "lots", "lot", "qty", "quantity"]
+PRICE = ["open price", "entry price", "price"]
 MAX_BYTES = 25_000_000
 
 
@@ -193,6 +199,22 @@ def _day(cell: str, day_first: bool):
         return None
 
 
+def _moment(cell: str, day_first: bool):
+    day = _day(cell, day_first)
+    m = re.search(r"\b(\d{1,2}):(\d{2})(?::(\d{2}))?", str(cell))
+    if day is None or not m or int(m.group(1)) > 23:
+        return None
+    return datetime(day.year, day.month, day.day, int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+
+
+def _first(header: list[str], names: list[str], only_if_repeated: str = "") -> int | None:
+    """The opening side of a trade: where a report repeats "Time" and "Price", the first one."""
+    for n in names:
+        if n in header:
+            return header.index(n)
+    return header.index(only_if_repeated) if only_if_repeated and header.count(only_if_repeated) == 2 else None
+
+
 # ------------------------------------------------------------------------ parsing
 def _mt5_positions(norm):
     """MT5 writes its report in the platform's language, but the Positions table always
@@ -206,6 +228,8 @@ def _mt5_positions(norm):
         return norm
     out = list(norm)
     out[sl - 3] = "type"
+    if sl == 6:                                          # Time, Position, Symbol, Type, Volume, Price
+        out[0], out[2], out[4], out[5] = "time", "symbol", "volume", "price"
     for i, name in zip(after, ("time", "price", "commission", "swap", "profit")):
         out[i] = name
     return out
@@ -255,8 +279,23 @@ def _read_table(header, body):
         sign[i] = -1.0 if any(x > 0 for x in v) and not any(x < 0 for x in v) \
             and header[i] != "swap" else 1.0
 
+    at = {"open": _first(header, OPEN, "time"), "symbol": _first(header, SYMBOL),
+          "size": _first(header, SIZE), "price": _first(header, PRICE)}
+
+    def leg(r):
+        """When, what and how big, if the file says all of it. Only used to see trades that
+        were open together, never for the money."""
+        if None in at.values() or dc is None or tc is None or at["open"] == dc:
+            return None
+        a, b = _moment(cell(r, at["open"]), day_first), _moment(cell(r, dc), day_first)
+        side = {"b": "buy", "l": "buy", "s": "sell"}.get(_norm(cell(r, tc))[:1])
+        size, price = (_number(cell(r, at[k]), comma) for k in ("size", "price"))
+        if not (a and b and side and size and price and cell(r, at["symbol"])) or b < a or size < 0:
+            return None
+        return a, b, cell(r, at["symbol"]).upper(), side, size, price
+
     way = header.index("direction") if "direction" in header and "deal" in header else None
-    trades, deposits, opening = [], [], 0.0
+    trades, deposits, legs, opening = [], [], [], 0.0
     for r in body:
         x = _number(cell(r, pc), comma)
         if x is None:
@@ -273,7 +312,8 @@ def _read_table(header, body):
             continue
         cost, opening = cost + opening, 0.0
         trades.append((day, x + cost, cost))
-    return {"trades": trades, "deposits": deposits, "dated": dc is not None,
+        legs.append(leg(r))
+    return {"trades": trades, "legs": legs, "deposits": deposits, "dated": dc is not None,
             "unclear": unclear, "deals": "deal" in header,
             "entry": sum(1 for r in body if _norm(cell(r, tc)) in ("in",)) if tc is not None else 0}
 
@@ -306,9 +346,15 @@ def load_trades_csv(file_or_bytes) -> tuple[list[float], dict]:
 
 
 def load_trade_list(file_or_bytes) -> tuple[list[float], dict, list]:
+    """load_history without the bets."""
+    return load_history(file_or_bytes)[:3]
+
+
+def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     """
-    Returns (daily_pnls, meta, trades). Raises TradeParseError with a friendly message.
+    Returns (daily_pnls, meta, trades, bets). Raises TradeParseError with a friendly message.
     trades = [(day or None, profit after costs, costs)], costs being commission, swap and fees.
+    bets = bets.group(...), or None if the file does not say when and at what price trades opened.
     meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings}
     """
     data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
@@ -337,7 +383,7 @@ def load_trade_list(file_or_bytes) -> tuple[list[float], dict, list]:
     table, header = min(usable, key=lambda th: (th[0]["deals"], -len(th[0]["trades"])))
     deposits = [d for t, _ in found for d in t["deposits"]]
 
-    trades = table["trades"]
+    trades, legs = table["trades"], table["legs"]
     warnings: list[str] = []
     is_mt = any("s / l" in h or "deal" in h or "ticket" in h or "position" in h
                 for _, h in found)
@@ -346,7 +392,7 @@ def load_trade_list(file_or_bytes) -> tuple[list[float], dict, list]:
     if table["dated"] and len(dated) >= max(2, 0.5 * len(trades)):
         if len(dated) < len(trades):
             warnings.append(f"{len(trades) - len(dated)} row(s) without a readable date were left out.")
-        trades = dated
+        trades, legs = dated, [g for g, t in zip(legs, trades) if t[0] is not None]
         by_day = defaultdict(float)
         for day, x, _ in trades:
             by_day[day] += x
@@ -381,4 +427,4 @@ def load_trade_list(file_or_bytes) -> tuple[list[float], dict, list]:
         "source_hint": hint,
         "start_balance": start,
         "warnings": warnings,
-    }, [(d, float(x), float(c)) for d, x, c in trades]
+    }, [(d, float(x), float(c)) for d, x, c in trades], bets.group(legs, [t[1] for t in trades])
