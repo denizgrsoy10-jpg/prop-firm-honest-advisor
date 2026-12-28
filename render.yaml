@@ -1,12 +1,14 @@
-# The app on a server that never sleeps (Render). Nothing runs and nothing is charged
-# until someone opens a Render account and creates a Blueprint from this file.
+# The app on our own address, app.candorrealitycheck.com (Render). The payment company does not
+# accept a free hosting address. Nothing runs until someone opens a Render account and creates
+# a Blueprint from this file. The free plan sleeps after 15 idle minutes: good for the move and
+# the tests, not for the payment review or for customers. Then set plan to 0.5c-512mb.
 # Field names and plan ids: https://render.com/docs/blueprint-spec
 services:
   - type: web
     name: candor-app
     runtime: python
     region: frankfurt
-    plan: 0.5c-512mb            # the app measured about 200 MB
+    plan: free                  # the app measured about 200 MB, both plans have 512 MB
     buildCommand: pip install -r requirements.txt
     startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
     healthCheckPath: /_stcore/health
