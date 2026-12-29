@@ -46,11 +46,14 @@ def _round_sig(x, sig=2):
     return round(x, sig - int(math.floor(math.log10(abs(x)))) - 1)
 
 
-def _expected_fee_burn(cost, pass_prob, low, high, cur="$"):
+def _expected_fee_burn(cost, pass_prob, low, high, cur="$", pass_fee=0, pass_fee_unknown=False):
     """Average fees paid up to and including the first pass, as a range.
 
     On average it takes 1/p attempts to pass once. The low end of the odds gives
     the many-attempts end of the cost, and the high end gives the few-attempts end.
+    `pass_fee` is what the firm charges once for the attempt that passes, so it is added
+    once and never multiplied by the attempts. `pass_fee_unknown` means the firm charges
+    one but does not publish the amount: the message says so instead of guessing.
     Returns (midpoint total for sorting, message).
     """
     if pass_prob <= 0.0:
@@ -63,14 +66,20 @@ def _expected_fee_burn(cost, pass_prob, low, high, cur="$"):
 
     if many > MAX_ATTEMPTS_SHOWN:
         attempts = f"{_n(few)} to more than {MAX_ATTEMPTS_SHOWN} attempts"
-        money = (f"{cur}{_round_sig(cost * few):,.0f} to more than "
-                 f"{cur}{_round_sig(cost * MAX_ATTEMPTS_SHOWN):,.0f}")
+        money = (f"{cur}{_round_sig(cost * few + pass_fee):,.0f} to more than "
+                 f"{cur}{_round_sig(cost * MAX_ATTEMPTS_SHOWN + pass_fee):,.0f}")
     else:
         a, b = _n(few), _n(many)
         attempts = f"{a} attempts" if a == b else f"{a} to {b} attempts"
-        c1, c2 = _round_sig(cost * few), _round_sig(cost * many)
+        c1, c2 = _round_sig(cost * few + pass_fee), _round_sig(cost * many + pass_fee)
         money = f"{cur}{c1:,.0f}" if c1 == c2 else f"{cur}{c1:,.0f} to {cur}{c2:,.0f}"
-    return cost / pass_prob, f"{attempts} on average, about {money} in fees"
+    msg = f"{attempts} on average, about {money} in fees"
+    if pass_fee:
+        msg += f", including {cur}{pass_fee:,.0f} charged once when you pass"
+    elif pass_fee_unknown:
+        msg += (". An activation fee after you pass comes on top; the firm's rules page "
+                "does not give the amount")
+    return cost / pass_prob + pass_fee, msg
 
 
 def currency(firm):
@@ -212,7 +221,8 @@ def build_full_report(preview, daily_pnls, report_id=None):
         fee = r.firm.get("fee", 0) or 0
         burn_total, burn_msg = _expected_fee_burn(
             attempt_cost(r.firm, r.mean_days), r.pass_prob, r.range_low, r.range_high,
-            currency(r.firm))
+            currency(r.firm), float(r.firm.get("pass_fee") or 0),
+            bool(r.firm.get("pass_fee_unknown")))
         firm_rows.append({
             "firm": f"{r.firm['firm_name']} — {r.firm['product']}",
             "pass_prob": r.pass_prob,

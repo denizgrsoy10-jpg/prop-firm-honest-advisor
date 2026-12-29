@@ -21,7 +21,7 @@
   "fee": 49,
   "fee_currency": "USD",
   "last_verified_date": "2026-12-27",
-  "source_note": "Read on help.topstep.com 27 Dec 2026. 50K: target 3,000, maximum loss limit 2,000 trailing the end-of-day balance and locking at the start balance. Best day above 55% raises the target instead of failing you. Daily loss limit is optional and only pauses the day. No time limit. The fee is a monthly subscription, plus 149 once when you pass.",
+  "source_note": "Read on help.topstep.com 27 Dec 2026. 50K: target 3,000, maximum loss limit 2,000 trailing the end-of-day balance and locking at the start balance. Best day above 55% raises the target instead of failing you. Daily loss limit is optional and only pauses the day. No time limit. The fee is a monthly subscription, plus 149 once when you pass (standard path, read 29 Dec 2026). The other path costs 95 a month on a 50K with nothing to pay when you pass, and is not modelled.",
   "verification_status": "verified",
   "size_tiers": [
     {
@@ -44,6 +44,7 @@
   "drawdown_lock": "start",
   "consistency_effect": "extend",
   "fee_period": "month",
+  "pass_fee": 149,
   "source_url": "https://help.topstep.com/en/articles/8284197-trading-combine-parameters",
   "public_label": "Futures, 6%, floor locks at the start",
   "payout": {

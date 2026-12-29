@@ -21,7 +21,7 @@
   "fee": 99,
   "fee_currency": "USD",
   "last_verified_date": "2026-12-27",
-  "source_note": "Read on apextraderfunding.com 27 Dec 2026. 50K: target 3,000, end-of-day trailing drawdown 2,000, 30 calendar days, no minimum days. The 1,000 daily limit pauses trading for the day and does not fail the evaluation. The 50% best-day rule applies to funded payouts only. Fees vary by offer and are estimates.",
+  "source_note": "Read on apextraderfunding.com 27 Dec 2026. 50K: target 3,000, end-of-day trailing drawdown 2,000, 30 calendar days, no minimum days. The 1,000 daily limit pauses trading for the day and does not fail the evaluation. The 50% best-day rule applies to funded payouts only. Fees vary by offer and are estimates. Passing also costs an activation fee, once per account; its page (read 29 Dec 2026) does not give the amount, and some offers have none.",
   "verification_status": "verified",
   "size_tiers": [
     {
@@ -55,6 +55,7 @@
   "time_limit_calendar_days": 30,
   "funded_consistency_pct": 50.0,
   "fee_period": "once",
+  "pass_fee_unknown": true,
   "source_url": "https://apextraderfunding.com/help-center/eod-trailing-drawdown-accounts/eod-evaluations/",
   "public_label": "Futures, 6%, 30 days, 4% trailing floor",
   "payout": {
