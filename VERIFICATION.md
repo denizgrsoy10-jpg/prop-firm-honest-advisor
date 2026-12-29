@@ -23,6 +23,17 @@ cannot hide behind eight fresh ones. The website never says a person checked the
 
 Fees that could not be confirmed carry `fee_estimated: true` and are shown with "(est.)".
 
+A fee the firm charges once, only for the attempt that passes, is `pass_fee`. The report adds it once,
+never per attempt. If the firm charges one but does not publish the amount, the file says
+`pass_fee_unknown: true` and the report says so in words. Never put a guess in `pass_fee`.
+
+- Topstep: $149 on the standard path, the same for 50K, 100K and 150K
+  ([pricing page](https://help.topstep.com/en/articles/14289835-topstep-pricing-and-payment-questions), read 29 Dec 2026).
+  The path without this fee costs more per month ($95 on a 50K) and is not modelled.
+- Apex: charged once per account, amount not stated
+  ([activation page](https://apextraderfunding.com/help-center/billing/pa-activation-process-deadline-explained/), read 29 Dec 2026).
+  Some offers come without it.
+
 ## Payout rules (the `payout` part of each file)
 
 Read on 27 December 2026. One payout option per firm: the standard one a trader gets without add-ons.

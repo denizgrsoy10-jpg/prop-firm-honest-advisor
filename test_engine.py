@@ -8,7 +8,7 @@ import pytest
 import engine
 from load_trades import load_trades_csv
 from pdf_export import build_own_account_pdf, build_pdf
-from report_builder import build_full_report, build_preview
+from report_builder import _expected_fee_burn, build_full_report, build_preview
 from rules_engine import (apply_account_size, evaluate_phase, load_firms, ruleset_version,
                           scale_history, verified)
 from simulator import simulate_firm, verdict_for
@@ -144,6 +144,30 @@ def test_reports_build_and_the_public_one_names_no_firm(sample):
         for f in AT100:
             assert f["firm_name"] not in text, f["firm_name"]
     os.remove(path)
+
+
+def test_fee_for_passing_is_added_once():
+    plain, msg = _expected_fee_burn(50, .5, .25, 1.0)
+    total, with_fee = _expected_fee_burn(50, .5, .25, 1.0, pass_fee=149)
+    assert (plain, total) == (100, 249)
+    assert "$50 to $200 in fees" in msg and "when you pass" not in msg
+    assert "$200 to $350 in fees, including $149 charged once when you pass" in with_fee
+    assert "more than $1,100 in fees" in _expected_fee_burn(50, .02, .01, .5, pass_fee=149)[1]
+    total, unknown = _expected_fee_burn(50, .5, .25, 1.0, pass_fee_unknown=True)
+    assert total == 100 and unknown.startswith(msg) and "does not give the amount" in unknown
+
+
+def test_reports_show_what_passing_costs(sample):
+    days, meta = sample
+    at50 = [f for f in (apply_account_size(f, 50000) for f in FIRMS) if f]
+    rows = {r["firm"].split(" ")[0]: r["fee_burn_msg"]
+            for r in build_full_report(build_preview(days, at50, meta), days)["firm_rows"]}
+    assert "$230 to $310 in fees, including $149 charged once" in rows["Topstep"]
+    assert "activation fee" in rows["Apex"]
+    assert not any("activation fee" in m or "when you pass" in m
+                   for k, m in rows.items() if k not in ("Topstep", "Apex"))
+    assert all(apply_account_size(f, s)["pass_fee"] == 149 for f in FIRMS
+               if f["id"] == "topstep_50k_combine" for s in (50000, 100000, 150000))
 
 
 @pytest.mark.parametrize("days", [[100.0] * 12, [-100.0] * 12, [50, -20, 30], [0.0] * 20])
