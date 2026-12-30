@@ -19,7 +19,7 @@ import streamlit as st
 import fresh_code
 fresh_code.drop_old_modules()          # must stay above our own imports
 
-from rules_engine import (load_firms, verified, available_account_sizes,
+from rules_engine import (BREACH_LABELS, load_firms, verified, available_account_sizes,
                           apply_account_size, scale_history)
 from load_trades import load_trades_csv, TradeParseError
 from report_builder import build_preview, build_full_report
@@ -558,7 +558,7 @@ VERDICT_COPY = {
     "go": ("Strong fit", "Even the low end of your range holds up against at least one rule set."),
     "wait": ("Borderline", "Your closest rule set could go either way on this history."),
     "skip": ("High mismatch", "This history rarely passes, even against the closest rule set."),
-    "untested": ("Cannot tell yet", "This history has too few losing days to judge."),
+    "untested": ("Cannot tell yet", "The losses that would decide this are not in the history."),
 }
 
 # --- header ------------------------------------------------------------------
@@ -717,10 +717,10 @@ if ss.daily_pnls is not None:
     st.subheader("3. Your free preview")
     _n = p["data"].get("n_trades")
     _killer_name = p.get("killer_rule") or "None"
-    _killer_found = bool(p.get("killer_rule"))
+    _killer_found = bool(p.get("killer_rule")) and _killer_name != BREACH_LABELS["none"]
     vlabel, vmsg = VERDICT_COPY[p["verdict"]]
-    if p.get("few_losses"):
-        st.warning(f"**{p['few_losses']['headline']}.** {p['few_losses']['body']}")
+    if p["unseen_losses"]:
+        st.warning(f"**{p['unseen_losses']['headline']}.** {p['unseen_losses']['body']}")
     c1, c2 = st.columns(2)
     c1.metric("Rule that ends most attempts", _killer_name)
     c2.metric("Closest fit", vlabel)

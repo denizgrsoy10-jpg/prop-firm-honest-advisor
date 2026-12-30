@@ -28,6 +28,7 @@ BREACH_LABELS = {
     "min_trading_days": "Minimum trading days not met",
     "min_profitable_days": "Minimum profitable days not met",
     "target_not_reached": "Profit target not reached",
+    "none": "None stands out",
 }
 
 

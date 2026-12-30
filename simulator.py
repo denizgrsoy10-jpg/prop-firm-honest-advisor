@@ -57,7 +57,9 @@ def simulate_firm(daily_pnls: list[float], firm: dict, iters: int = DEFAULT_ITER
     lo, hi = (engine.pass_range(daily_pnls, firm, prob, rng) if with_range
               else (prob, prob))
     total = sum(counts.values()) or 1
-    key = max(counts, key=counts.get) if counts else "target_not_reached"
+    # With almost no failed attempt there is no rule to blame, and naming one next to
+    # "over 99% passed" would contradict it.
+    key = "none" if prob >= 0.99 else max(counts, key=counts.get) if counts else "target_not_reached"
 
     d = np.asarray(daily_pnls, dtype=float)
     one = d[engine.block_indices(d.size, 1, engine.phase_days(firm),
@@ -79,11 +81,12 @@ def simulate_all(daily_pnls: list[float], firms: list[dict],
     return results
 
 
-def verdict_for(prob: float, low: float) -> str:
-    """'go' needs more than a good middle: even the low end of the range has to
+def verdict_for(prob: float, low: float, unseen: bool = False) -> str:
+    """`unseen`: the losses that would decide it are not in the history. Then nothing better than
+    'untested' is said; a history that fails anyway is still a mismatch. 'go' needs more than a good middle: even the low end of the range has to
     hold up, so a lucky short history is never called a strong fit."""
     if prob >= 0.55 and low >= 0.30:
-        return "go"
+        return "untested" if unseen else "go"
     if prob >= 0.30:
-        return "wait"
+        return "untested" if unseen else "wait"
     return "skip"
