@@ -189,3 +189,16 @@ def test_website_numbers_come_from_this_engine(sample):
     p = build_preview(days, AT100, meta)
     assert [r["p"] for r in data["rows"]] == [round(r.pass_prob * 100) for r in p["_results"]]
     assert [r["range"] for r in data["rows"]] == [r.range_text for r in p["_results"]]
+
+
+def test_attempts_read_day_by_day_equal_the_whole_table():
+    """The fast lookup must give the numbers the full table gives, for every attempt and day."""
+    hist = np.random.default_rng(3).normal(20, 300, size=(4, 37))
+    lazy = engine._paths(hist, 5, 53, 4, np.random.default_rng(9))
+    idx = engine.block_indices(37, 20, 53, 4, np.random.default_rng(9))
+    table = hist[np.repeat(np.arange(4), 5)[:, None], idx]
+    assert lazy.shape == table.shape
+    live = np.array([0, 3, 7, 19])
+    for t in range(53):
+        assert (lazy[:, t] == table[:, t]).all()
+        assert (lazy[live, t] == table[live, t]).all()

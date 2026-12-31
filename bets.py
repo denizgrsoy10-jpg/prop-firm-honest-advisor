@@ -71,3 +71,11 @@ def group(legs, nets) -> dict | None:
             "adds": adds, "largest": max(map(len, bets)), "chases": chases,
             "up_after_loss": up_loss, "up_after_win": up_win,
             "size_min": min(sizes), "size_max": max(sizes)}
+
+
+def summary(b: dict | None) -> dict | None:
+    """The same, small enough to travel with the file's facts."""
+    if not b:
+        return None
+    return {**{k: v for k, v in b.items() if k != "nets"},
+            "bets": len(b["nets"]), "losing": sum(1 for x in b["nets"] if x < 0)}

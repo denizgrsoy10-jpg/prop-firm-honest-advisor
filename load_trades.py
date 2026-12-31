@@ -355,7 +355,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     Returns (daily_pnls, meta, trades, bets). Raises TradeParseError with a friendly message.
     trades = [(day or None, profit after costs, costs)], costs being commission, swap and fees.
     bets = bets.group(...), or None if the file does not say when and at what price trades opened.
-    meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings}
+    meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings, bets}
     """
     data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
         else file_or_bytes.read()
@@ -420,6 +420,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
         early = [x for d, x in deposits if t0 is None or d is None or d <= t0]
         start = sum(early) or None
 
+    joined = bets.group(legs, [t[1] for t in trades])
     return [float(x) for x in daily], {
         "n_trades": len(trades),
         "n_days": len(daily),
@@ -427,4 +428,5 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
         "source_hint": hint,
         "start_balance": start,
         "warnings": warnings,
-    }, [(d, float(x), float(c)) for d, x, c in trades], bets.group(legs, [t[1] for t in trades])
+        "bets": bets.summary(joined),
+    }, [(d, float(x), float(c)) for d, x, c in trades], joined

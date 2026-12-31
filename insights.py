@@ -173,6 +173,11 @@ _AUTOPSY = {
 
 def killer_rule_autopsy(best_result) -> dict:
     label = (getattr(best_result, "killer_rule_label", "") or "")
+    if getattr(best_result, "killer_rule_key", "") == "none":
+        return {"rule": label, "path": [], "reduce": [],
+                "mechanism": ("Nearly every simulated attempt on the closest rule set passed, so no rule "
+                              "ended enough of them to be named."),
+                "label": "General failure mechanism for this rule type — not advice."}
     key = next((k for k in _AUTOPSY if k in label.lower()), None)
     tpl = _AUTOPSY.get(key)
     if not tpl:
@@ -280,7 +285,33 @@ def personal_danger_rules(autopsy: dict, dna: dict, best_result) -> dict:
             "label": "Notes from your own history. Not advice."}
 
 
-# ------------------------------------------------------------- too few losses
+# ------------------------------------------------- losses that are not in the file
+def unseen_losses(daily_pnls, bets: dict | None = None) -> dict | None:
+    """Why this history cannot be simulated honestly, or None if it can.
+
+    Three ways to hide a loss: there are hardly any losing days, the size grows after a loss
+    (martingale), or losing trades are added to instead of closed (grid). Holding several trades
+    at once is ordinary, so additions only count when almost no position closed at a loss."""
+    few = few_losses(daily_pnls)
+    if few or not bets:
+        return few
+    end = ("It cannot show the one that has not happened yet, and that one is the size of many wins. "
+           "Read the odds here as unknown, not as safe.")
+    if bets["chases"]:
+        return {"headline": "Your size grows after a loss",
+                "body": (f"After a losing trade the next one was at least 1.4 times as big in "
+                         f"{bets['up_after_loss']:.0%} of cases, after a winning one in "
+                         f"{bets['up_after_win']:.0%}. Wins stay small and one long losing run takes many of "
+                         f"them back. A simulation can only replay the runs that are in the file. {end}")}
+    if bets["adds"] >= max(5, 0.05 * bets["trades"]) and bets["losing"] < 0.10 * bets["bets"]:
+        return {"headline": "Your losing trades are added to, not closed",
+                "body": (f"{bets['adds']} of your {bets['trades']} trades were opened while the trades already "
+                         f"open on the same symbol, in the same direction, were losing. Counted together they "
+                         f"are {bets['bets']} positions, and {bets['losing']} of them closed at a loss. A "
+                         f"simulation can only replay losses that are in the file. {end}")}
+    return None
+
+
 def few_losses(daily_pnls) -> dict | None:
     """A history with hardly any losing day cannot be simulated honestly: the engine can only
     replay losses it has seen. Grid and martingale accounts look like this until they break."""
