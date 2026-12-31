@@ -175,9 +175,6 @@ def _sync_unlock(kind):
 
 def _live_paywall(kind, consent, log_consent, success_event):
     """Buy, or open the report with a paid license key."""
-    if not payments.live_ready():
-        st.info(LICENSE_MESSAGES["not_configured"])
-        return
     if ss.license_key and ss.license_status is None:
         ss.license_status = payments.check_license(ss.license_key)
     stat = ss.license_status or {}
@@ -967,7 +964,7 @@ if ss.daily_pnls is not None:
             tracking.log_pdf_download(full["report_id"])
 
         st.divider()
-        if payments.live_ready():
+        if payments.is_live():
             st.link_button("Three reports, " + payments.get_price_display("bundle3"),
                            payments.create_checkout("bundle3")["checkout_url"])
 
