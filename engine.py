@@ -163,11 +163,24 @@ def evaluate_paths(paths: np.ndarray, firm: dict, phase_index: int):
     return passed, reason, used
 
 
-def _paths(hist: np.ndarray, rows_per_hist: int, days: int, block: int, rng):
-    """hist: (H, n) histories -> (H*rows_per_hist, days) attempts."""
-    h, n = hist.shape
-    idx = block_indices(n, h * rows_per_hist, days, block, rng)
-    return hist[np.repeat(np.arange(h), rows_per_hist)[:, None], idx]
+class _paths:
+    """hist: (H, n) histories -> (H*rows_per_hist, days) attempts, read one day at a time.
+
+    Most attempts are over within weeks, so a day is looked up only for the attempts still
+    running: paths[live, t]. Same draws and same numbers as building the whole table first.
+    """
+    def __init__(self, hist: np.ndarray, rows_per_hist: int, days: int, block: int, rng):
+        h, self.n = hist.shape
+        self.shape = (h * rows_per_hist, days)
+        self.block = block
+        self.starts = rng.integers(0, self.n, size=(self.shape[0], -(-days // block)))
+        self.first = np.repeat(np.arange(h) * self.n, rows_per_hist)
+        self.flat = hist.ravel()
+
+    def __getitem__(self, key):
+        live, t = key
+        k, step = divmod(t, self.block)
+        return self.flat[self.first[live] + (self.starts[live, k] + step) % self.n]
 
 
 def simulate(daily, firm: dict, iters: int, rng):
