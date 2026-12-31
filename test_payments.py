@@ -88,9 +88,8 @@ def test_reopen_only_for_the_same_report(ls):
 
 def test_live_without_ids_sells_nothing(ls, monkeypatch):
     monkeypatch.delenv("LEMONSQUEEZY_STORE_ID")
-    assert not payments.live_ready() and not payments.redeem(KEY1, "r1")["ok"]
-    with pytest.raises(payments.PaymentError):
-        payments.create_checkout("full_report")
+    assert not payments.is_live() and not payments.redeem(KEY1, "r1")["ok"]
+    assert payments.create_checkout("full_report")["checkout_url"] == "MOCK_CHECKOUT"
 
 def test_mock_session_never_counts_in_live(ls):
     assert not payments.verify_payment("mock_x") and not payments.verify_payment("ls_x")
@@ -148,7 +147,9 @@ def test_foreign_key_in_the_app(ls):
 def test_live_without_ids_shows_no_checkout(ls, monkeypatch):
     monkeypatch.delenv("LEMONSQUEEZY_VARIANT_FULL")
     at = _upload_demo(_app(license_key=KEY1))
-    assert not _open(at) and any("not available" in i.value for i in at.info)
+    assert not _open(at) and not at.get("link_button")          # nothing to pay
+    at.checkbox(key="consent_payment").check().run()
+    assert _open(_press(at, "Open the full report (no charge)")) and not ls.calls
 
 def test_demo_mode_still_works(ls, monkeypatch):
     monkeypatch.setenv("PAYMENT_MODE", "mock")

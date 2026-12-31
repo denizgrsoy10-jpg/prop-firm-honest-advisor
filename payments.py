@@ -21,7 +21,8 @@ A URL parameter alone never unlocks anything.
 
 Live mode needs two IDs (they are not secrets, but they live with the other
 settings): LEMONSQUEEZY_STORE_ID, LEMONSQUEEZY_VARIANT_FULL and, for the bundle,
-LEMONSQUEEZY_VARIANT_BUNDLE. Without them nothing is sold and nothing opens.
+LEMONSQUEEZY_VARIANT_BUNDLE. Without them payments count as not open yet: nothing is
+sold and the full report opens free of charge, as in mock mode.
 
 NO API KEY IS STORED IN THIS REPO, and none is needed for license checks.
 """
@@ -64,7 +65,10 @@ _KEY_RE = re.compile(r"^[A-Za-z0-9-]{16,64}$")
 
 
 def mode() -> str:
-    return os.environ.get("PAYMENT_MODE", "mock").strip().lower()
+    """'live' only when the provider's numbers are there too. Without them nothing can be
+    sold, and the site says the full report is free until payments open, so it opens free."""
+    wanted = os.environ.get("PAYMENT_MODE", "mock").strip().lower()
+    return wanted if _store_id() and _full_id() else "mock"
 
 
 def is_live() -> bool:
@@ -75,16 +79,13 @@ def _store_id() -> str:
     return os.environ.get("LEMONSQUEEZY_STORE_ID", "").strip()
 
 
+def _full_id() -> str:
+    return os.environ.get("LEMONSQUEEZY_VARIANT_FULL", "").strip()
+
+
 def _variant_ids() -> set[str]:
     names = ("LEMONSQUEEZY_VARIANT_FULL", "LEMONSQUEEZY_VARIANT_BUNDLE")
     return {v for v in (os.environ.get(n, "").strip() for n in names) if v}
-
-
-def live_ready() -> bool:
-    """Live mode with everything a license check needs. If this is False the app
-    must not sell: a buyer could pay and still not be able to open the report."""
-    return is_live() and bool(_store_id()) and bool(
-        os.environ.get("LEMONSQUEEZY_VARIANT_FULL", "").strip())
 
 
 class PaymentError(Exception):
@@ -109,8 +110,6 @@ def create_checkout(product_key: str, report_id: str = "", **_kw) -> dict:
             "checkout_url": "MOCK_CHECKOUT",
             "session_id": f"mock_{uuid.uuid4().hex[:12]}",
         }
-    if not live_ready():
-        raise PaymentError("Live payments are not fully configured.")
     return {
         "checkout_url": PRODUCTS[product_key]["checkout_url"],
         "session_id": f"ls_{uuid.uuid4().hex[:12]}",
@@ -191,7 +190,7 @@ def _fail(reason: str) -> dict:
 
 def check_license(key: str) -> dict:
     """Is this a paid Candor key, and how many reports are left? Uses nothing up."""
-    if not live_ready():
+    if not is_live():
         return _fail("not_configured")
     key = clean_key(key)
     if not key:
@@ -227,7 +226,7 @@ def reopen(key: str, instance_id: str, report_fp: str) -> bool:
     """True if this activation was made for this same report (page refreshed, or
     the buyer came back later). Uses nothing up."""
     key, instance_id = clean_key(key), clean_key(instance_id)
-    if not (live_ready() and key and instance_id):
+    if not (is_live() and key and instance_id):
         return False
     a = _post("validate", {"license_key": key, "instance_id": instance_id})
     return bool(a and a.get("valid") and _is_ours(a)

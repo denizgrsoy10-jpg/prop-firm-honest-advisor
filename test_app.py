@@ -8,9 +8,14 @@ def click(at, text):
     return at.run()
 
 
-@pytest.mark.parametrize("mode", ["prop_firm", "own_account"])
-def test_sample_to_full_report(mode, monkeypatch, tmp_path):
-    monkeypatch.setenv("PAYMENT_MODE", "mock")
+# "live" without the provider's numbers is a server where payments are not open yet: the site
+# says the full report is free until they are, so it has to open there too.
+@pytest.mark.parametrize("mode,payment", [("prop_firm", "mock"), ("own_account", "mock"),
+                                          ("prop_firm", "live"), ("own_account", "live")])
+def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
+    monkeypatch.setenv("PAYMENT_MODE", payment)
+    for name in ("STORE_ID", "VARIANT_FULL", "VARIANT_BUNDLE"):
+        monkeypatch.delenv("LEMONSQUEEZY_" + name, raising=False)
     monkeypatch.setenv("ANALYTICS_LOG", str(tmp_path / "a.jsonl"))
     monkeypatch.chdir(tmp_path)
     at = AppTest.from_file(__file__.replace("test_app.py", "app.py"), default_timeout=90)
