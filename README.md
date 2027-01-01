@@ -26,7 +26,8 @@ ends it and what the retries would cost. Statistical simulation, not advice.
 | `engine.py` | The simulation. Read the note at the top first |
 | `simulator.py`, `what_if.py` | Results per rule set, smaller positions, less edge |
 | `report_builder.py`, `pdf_export.py` | The report and its PDF |
-| `payments.py` | License key check, see `LEMONSQUEEZY_SETUP.md` |
+| `home_page.py` | The last page of both reports, for somebody who does not trade, in seven languages |
+| `payments.py` | Checkout and license keys at Creem, see `CREEM_SETUP.md` |
 | `build_site_data.py` | Writes the website's sample numbers from the engine |
 | `site/` | The website. Upload this folder to Netlify as it is |
 | `site/drawdown-calculator.html`, `site/payout-calculator.html` | Two free calculators, `site/tools.js`. Nothing typed there leaves the browser |
@@ -35,4 +36,4 @@ ends it and what the retries would cost. Statistical simulation, not advice.
 `PAYMENT_MODE` is `mock` until a payment provider is connected. In that mode the full
 report opens without a charge and the app says so.
 
-Fonts: Besley and National Park, SIL Open Font License (`fonts/`).
+Font: Overpass, SIL Open Font License (`fonts/`).

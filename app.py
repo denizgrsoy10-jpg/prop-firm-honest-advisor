@@ -14,6 +14,7 @@ Run locally:
 from __future__ import annotations
 import os
 import threading
+import time
 import streamlit as st
 
 import fresh_code
@@ -30,6 +31,7 @@ import tracking
 import own_account
 import insights
 import expiry
+import home_page
 import bot_page
 
 
@@ -68,24 +70,34 @@ _daily_cleanup()
 st.markdown(
     '<meta name="google" content="notranslate">'
     '<style>html{-webkit-translate:no;}'
-    '[data-testid=stMetricValue]{font-size:1.5rem;white-space:normal;line-height:1.25}'
+    '[data-testid=stMetricValue]{font-size:1.75rem;font-weight:800;white-space:normal;line-height:1.2}'
     '[data-testid=stMetricValue]>div{white-space:normal;overflow:visible}'
     '.cores{width:100%;border-collapse:collapse;margin:.4rem 0 1rem}'
     '.cores th{text-align:left;font-weight:700;font-size:.9rem;padding:.4rem .6rem .4rem 0;'
-    'border:0;border-bottom:2px solid #16241D}'
-    '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #D5DBD0;'
+    'border:0;border-bottom:2px solid #11182C}'
+    '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #B9CCD8;'
     'vertical-align:middle;font-size:.95rem;line-height:1.3}'
-    '.cores td:nth-child(2){width:38%;min-width:110px}'
-    '.core{display:flex;height:16px;border-radius:2px;overflow:hidden;background:#D5DBD0}'
+    '.cores td:nth-child(2){width:33%;min-width:110px}.cores td:nth-child(n+3):nth-child(-n+4){white-space:nowrap}'
+    '.core{display:flex;gap:2px;height:18px;overflow:hidden;background:none}'
     '.core i{display:block;height:100%}'
     '.keys{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.9rem;margin:.2rem 0}'
     '.keys span{display:inline-flex;align-items:center;gap:.4rem}'
     '.keys i{width:12px;height:12px;border-radius:2px}'
     '@media(max-width:560px){.cores,.cores tbody,.cores tr,.cores td{display:block}'
-    '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #D5DBD0}'
+    '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #B9CCD8}'
     '.cores td{border:0;padding:.12rem 0}.cores td:nth-child(2){width:100%;padding:.35rem 0}'
     '.cores td[data-l]{display:inline-block;margin-right:1.1rem}h1{font-size:2.1rem!important}'
-    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4F6057}}'
+    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4B5669}}'
+    # the same road signs as candorrealitycheck.com: the question is a green sign, the button to press is yellow
+    'h1,h2,h3,h4{font-weight:800!important;letter-spacing:-.015em!important}'
+    '[data-testid=stHeading] h1{background:#00774C;color:#F8FAFD;border-radius:24px;padding:1.9rem 2rem 1.7rem;'
+    'box-shadow:inset 0 0 0 7px #00774C,inset 0 0 0 11px #F8FAFD;line-height:1.05;margin:.6rem 0 .5rem}'
+    '[data-testid=stBaseButton-primary]{background:#FFCC00;border-color:#FFCC00;color:#11182C;padding:.8rem 1.4rem .7rem}'
+    '[data-testid=stBaseButton-primary] p{font-weight:800;font-size:1.125rem}'
+    '[data-testid=stBaseButton-primary]:hover,[data-testid=stBaseButton-primary]:focus{background:#11182C;border-color:#11182C;color:#F8FAFD}'
+    '[data-testid=stBaseButton-primary]:disabled{background:#B9CCD8;border-color:#B9CCD8;color:#4B5669}'
+    '[data-testid=stBaseButton-secondary],[data-testid=stBaseLinkButton-secondary]{border:2px solid #11182C!important}'
+    '@media(max-width:560px){[data-testid=stHeading] h1{padding:1.5rem 1.5rem 1.3rem}}'
     '</style>',
     unsafe_allow_html=True,
 )
@@ -110,8 +122,8 @@ if _page in ("outcome", "ledger", "honesty-ledger", "admin", "signal", "autopilo
 # --- session state -----------------------------------------------------------
 ss = st.session_state
 
-# Landing'den gelen ?mode=own_account / ?mode=prop_firm linkleri:
-# kullanıcı modu sayfa açılınca seçsin diye, radio'yu manuel oynatmasına gerek kalmasın.
+# The website links here with ?mode=own_account or ?mode=prop_firm, so the right part is open
+# without touching the selector.
 _qp_mode = _qp.get("mode")
 if _qp_mode in ("own", "own_account"):
     ss["mode"] = "own_account"
@@ -135,8 +147,8 @@ ss.setdefault("mode", "prop_firm")
 ss.setdefault("paid", False)
 
 # --- PAYMENT RETURN --------------------------------------------------------
-# After paying, the buyer comes back with ?license_key=<key>. The key is only
-# remembered here; a report opens when LemonSqueezy confirms the key
+# After paying, the buyer comes back with ?checkout_id=<id>, and Creem is asked which key
+# belongs to it. The key is only remembered here; a report opens when Creem confirms it
 # (see payments.redeem). No URL parameter unlocks anything on its own.
 LIVE = payments.is_live()
 ss.setdefault("license_key", "")
@@ -147,6 +159,14 @@ if LIVE and payments.clean_key(_qp.get("license_key")):
     _k = payments.clean_key(_qp.get("license_key"))
     if _k != ss.license_key:
         ss.license_key, ss.license_status = _k, None
+elif LIVE and _qp.get("checkout_id") and ss.get("checkout_done") != _qp.get("checkout_id"):
+    _back = payments.key_from_checkout(_qp.get("checkout_id"))
+    ss["came_back"] = _back["reason"] or "paid"
+    if _back["reason"] != "network":              # then it is worth asking again on a reload
+        ss["checkout_done"] = _qp.get("checkout_id")
+    if _back["ok"]:
+        ss.license_key, ss.license_status = _back["key"], None
+        st.query_params.from_dict({"mode": ss["mode"], "license_key": _back["key"]})
 
 LICENSE_MESSAGES = {
     "invalid": "This license key was not recognised. Check that you copied all of it "
@@ -159,6 +179,29 @@ LICENSE_MESSAGES = {
     "not_configured": "Checkout is not available right now. Your free preview still "
                       "works.",
 }
+
+
+CAME_BACK = {
+    "paid": "**Payment received, thank you.** Upload the same trade history below, then press "
+            "**Open my full report**.",
+    "no_key": "Payment received, but your key is not here yet. It is in your receipt e-mail: "
+              "upload your file, then paste the key under \"Already paid?\".",
+    "network": "We could not reach the payment provider yet. Nothing is lost: reload this page in a "
+               "minute, or use the key in your receipt e-mail.",
+    "invalid": "We could not find a finished payment for this link. If you have paid, the key in "
+               "your receipt e-mail opens the report.",
+}
+
+
+def _pay_link(product, kind):
+    """Creem's page for this product. Asked for once, then kept for twenty minutes: the script
+    runs again at every click."""
+    links = ss.setdefault("pay_links", {})
+    url, at = links.get((product, kind), ("", 0))
+    if time.time() - at > 1200:
+        url = payments.create_checkout(product, kind=kind)["checkout_url"]
+        links[(product, kind)] = url, time.time()
+    return url
 
 
 def _sync_unlock(kind):
@@ -211,19 +254,21 @@ def _live_paywall(kind, consent, log_consent, success_event):
 
     c1, c2 = st.columns(2)
     if consent:
-        c1.link_button("Full report, " + payments.get_price_display("full_report"),
-                       payments.create_checkout("full_report")["checkout_url"], type="primary")
-        c2.link_button("Three reports, " + payments.get_price_display("bundle3"),
-                       payments.create_checkout("bundle3")["checkout_url"])
-        log_consent()
+        try:
+            c1.link_button("Full report, " + payments.get_price_display("full_report"),
+                           _pay_link("full_report", kind), type="primary")
+            c2.link_button("Three reports, " + payments.get_price_display("bundle3"),
+                           _pay_link("bundle3", kind))
+            log_consent()
+        except payments.PaymentError:
+            st.error("The checkout page did not open. Nothing was charged. Please try again in a minute.")
     else:
         c1.button("Full report, " + payments.get_price_display("full_report"),
                   disabled=True, key=f"{kind}_buy_off")
         c2.button("Three reports, " + payments.get_price_display("bundle3"),
                   disabled=True, key=f"{kind}_bundle_off")
-    st.caption("Checkout opens in a new tab. After paying, use the button on the "
-               "confirmation or in your receipt e-mail to come back, then upload the "
-               "same file.")
+    st.caption("Checkout opens in a new tab. After paying you come straight back here: upload the "
+               "same file and open the report. Your key is in the receipt e-mail too.")
     with st.expander("Already paid? Enter your license key"):
         typed = st.text_input("License key", key=f"{kind}_key_input",
                               placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX")
@@ -300,11 +345,11 @@ def _is_example(upload) -> bool:
     return len(data) < 2000 and data.split() == EXAMPLE_CSV.encode().split()
 
 
-OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#D9962B"),
-            ("max_drawdown", "Maximum drawdown", "#40566A"),
-            ("daily_loss_limit", "Daily loss limit", "#B5412C"),
-            ("target_not_reached", "Ran out of days", "#AEB9B1"),
-            ("other", "Other rule", "#7C8790")]
+OUTCOMES = [("passed", "Passed", "#00774C"), ("trailing_drawdown", "Trailing floor", "#FE8921"),
+            ("max_drawdown", "Maximum drawdown", "#0C54AC"),
+            ("daily_loss_limit", "Daily loss limit", "#C21821"),
+            ("target_not_reached", "Ran out of days", "#7E8AA3"),
+            ("other", "Other rule", "#4B5669")]
 
 
 def _cores_html(rows):
@@ -334,7 +379,8 @@ def _cores_html(rows):
 # ============================================================================
 def _expiry_date(start):
     """The day this account runs out of money if it goes on like its file, or why there is none."""
-    balance, meta, found = start + sum(ss.daily_pnls), ss.meta or {}, None
+    meta, found = ss.meta or {}, None
+    put, out, balance = home_page.balance(ss.daily_pnls, meta, start)
     hidden = insights.unseen_losses(ss.daily_pnls, meta.get("bets"))
     if balance <= 0:
         head, text = "This account has already run out", "The losses in the file are larger than the balance it started with."
@@ -354,12 +400,27 @@ def _expiry_date(start):
     st.markdown(f"### {head}")
     st.write(_md(text))
     st.caption("A replay of your own days, not a forecast. Run out means nine tenths of the money is gone. "
-               "Later deposits and withdrawals are not counted.")
+               + ("Deposits and withdrawals in the file are counted." if meta.get("added_later") is not None else
+                  "Later deposits and withdrawals are not counted."))
     # Plain words for somebody who has never traded. The amounts travel in the part of the address
     # that browsers keep to themselves, and the page removes them as it opens.
-    home = {"in": round(start), "left": max(0, round(balance)), "m": round((meta.get("calendar_days") or 0) / 30.4)}
+    home = {"in": round(put), "out": round(out), "left": round(balance),
+            "m": round((meta.get("calendar_days") or 0) / 30.4)}
     st.link_button("Make a page for the person at home", "https://candorrealitycheck.com/tell.html#"
                    + "&".join(f"{k}={v}" for k, v in (home | ({"day": found.isoformat()} if found else {})).items()))
+    return found, bool(hidden)
+
+
+def _last_page(kind, make):
+    """Both reports end with a sheet for somebody who has never traded, in their language."""
+    st.markdown("#### The last page isn't for you")
+    st.write("It is for the person at home. One sheet, no trading words: what your file says, lines to fill "
+             "in for what no file can know, and a limit you can both sign.")
+    page = make(st.selectbox("Language of that page", list(home_page.LANGS), format_func=home_page.LANGS.get,
+                             key=f"{kind}_home_lang"))
+    st.download_button("Download only that page", data=home_page.sheet(page), mime="application/pdf",
+                       file_name="for-the-person-at-home.pdf", key=f"{kind}_home_dl")
+    return page
 
 
 def _render_own_account():
@@ -456,7 +517,7 @@ def _render_own_account():
         st.caption(w)
 
     st.subheader("3. Free preview")
-    _expiry_date(float(start_balance))
+    runs_out, unseen = _expiry_date(float(start_balance))
     ss_score = rep.get("survival_score") or {}
     bands = rep.get("drawdown_bands") or {}
     kb = rep.get("killer_behavior") or {}
@@ -479,7 +540,7 @@ def _render_own_account():
         _full_report_head()
         st.write("Locked: drawdown-band table, killer behavior detail, "
                  "margin pressure, what-if lab, personal risk-control "
-                 "checklist, PDF.")
+                 "checklist, PDF with a last page for the person at home.")
         _consent_payment = LIVE and st.checkbox(PAY_CONSENT_TEXT,
                                                 key="oa_consent_payment")
         def _log_consent():
@@ -590,7 +651,8 @@ def _render_own_account():
         # PDF
         st.divider()
         try:
-            pdf_bytes = build_own_account_pdf(rep)
+            pdf_bytes = build_own_account_pdf(rep, _last_page("oa", lambda lang: home_page.own(
+                ss.daily_pnls, ss.meta or {}, float(start_balance), runs_out, lang, unseen)))
             if st.download_button("Download PDF report",
                                   data=pdf_bytes,
                                   file_name=f"{rep['report_id']}_own_account.pdf",
@@ -653,7 +715,7 @@ _new_mode = st.radio(
           "Bot: is the gap between test and account cost, luck or something else?"),
 )
 if _new_mode != ss.mode:
-    # mode degisti -> daha onceki state'i temizle
+    # another part of the app: nothing from the last one may stay on the screen
     _reset()
     ss.mode = _new_mode
 
@@ -663,9 +725,11 @@ st.caption("Statistical simulation of your own history. No signals, no guarantee
 
 # Buyer back from checkout: the upload is gone after the page change, so say what
 # to do next. The key itself is checked when the report is opened.
-if LIVE and ss.license_key and ss.daily_pnls is None:
-    st.success("**Thank you!** Upload the same trade history CSV below, then press "
-               "**Open my full report**.")
+if LIVE and ss.daily_pnls is None:
+    if ss.get("came_back"):
+        (st.success if ss.came_back == "paid" else st.warning)(CAME_BACK[ss.came_back])
+    elif ss.license_key:
+        st.success("Your key is in. Upload the same trade history below, then press **Open my full report**.")
 
 # --- mode branch -------------------------------------------------------------
 if ss.mode == "own_account":
@@ -828,7 +892,7 @@ if ss.daily_pnls is not None:
                     "- What the retries would cost\n"
                     "- What changes with smaller positions, and with half your edge\n"
                     "- A check of the odds on days the model has not seen\n"
-                    "- A PDF to keep")
+                    "- A PDF to keep, with a last page in plain words for the person at home")
         st.markdown("[See a finished sample report](https://candorrealitycheck.com/"
                     "candor-sample-report.pdf)")
 
@@ -971,7 +1035,7 @@ if ss.daily_pnls is not None:
             st.markdown("#### One simulated attempt")
             st.line_chart({"Profit or loss ($)": [round(x - full["equity_start"])
                                                   for x in full["equity_curve"]]},
-                          color="#2E5E3E")
+                          color="#00774C")
             st.caption("One of thousands. It shows what an attempt looks like, not what to expect.")
 
         _dna = full["risk_dna"]
@@ -1021,7 +1085,8 @@ if ss.daily_pnls is not None:
             st.write(f"- {r}")
 
         st.divider()
-        pdf_bytes = build_pdf(full)
+        pdf_bytes = build_pdf(full, home=_last_page("pf", lambda lang: home_page.challenge(
+            full, st.selectbox("The challenge it is about", [r["firm"] for r in rows], key="pf_home_firm"), lang)))
         if st.download_button("Download PDF report", data=pdf_bytes,
                               file_name=f"{full['report_id']}.pdf",
                               mime="application/pdf"):
@@ -1030,8 +1095,11 @@ if ss.daily_pnls is not None:
 
         st.divider()
         if payments.is_live():
-            st.link_button("Three reports, " + payments.get_price_display("bundle3"),
-                           payments.create_checkout("bundle3")["checkout_url"])
+            try:
+                st.link_button("Three reports, " + payments.get_price_display("bundle3"),
+                               _pay_link("bundle3", "prop_firm"))
+            except payments.PaymentError:
+                pass                                  # nothing to sell right now
 
         # --- Watchtower waitlist --------------------------------------------
         st.markdown("**Know when a firm changes its rules**")

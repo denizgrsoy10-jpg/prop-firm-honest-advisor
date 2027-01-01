@@ -13,10 +13,13 @@ import csv
 import json
 import os
 
+import home_page
 from load_trades import load_trades_csv
 from pdf_export import build_pdf
 from report_builder import build_full_report, build_preview
 from rules_engine import apply_account_size, evaluate_phase, load_firms, verified
+from simulator import simulate_firm
+from what_if import EDGE_PRESETS, fade_edge
 
 SIZE = 100000
 STORY = 95          # the purchase day the page tells: over with money still made, and the day before passes
@@ -42,6 +45,12 @@ def walk(days, firm):
     return "P", at
 
 
+def weaker(days, firm, keep):
+    """How the attempts end when only `keep` of the average day is left. The report works it out the same way."""
+    r = simulate_firm(fade_edge(days, keep), firm, iters=4000, seed=7, with_range=False)
+    return {"p": round(r.pass_prob * 100), "o": {k: round(float(v), 3) for k, v in r.outcomes.items()}}
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "demo_trades.csv"), "rb") as fh:
@@ -60,7 +69,8 @@ def main():
     for r, x in zip(preview["_results"], full["firm_rows"]):
         rows.append({"name": x["public_label"], "o": {k: round(v, 3) for k, v in x["outcomes"].items()},
                      "p": round(x["pass_prob"] * 100), "range": x["range"], "fee": x["fee_text"],
-                     "burn": x["fee_burn_msg"], "checked": r.firm["last_verified_date"]})
+                     "burn": x["fee_burn_msg"], "checked": r.firm["last_verified_date"],
+                     "fade": [weaker(days, r.firm, keep) for keep in EDGE_PRESETS[1:]]})
     with open(os.path.join(here, "demo_trades.csv"), encoding="utf-8") as fh:
         ledger = [r for r in csv.DictReader(fh) if r["Type"] in ("buy", "sell")]
     names = sorted({r["Symbol"] for r in ledger})
@@ -78,7 +88,8 @@ def main():
         fh.write("/* Written by build_site_data.py. The trades are invented. */\nwindow.SAMPLE="
                  + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
     with open(os.path.join(here, "site", "candor-sample-report.pdf"), "wb") as fh:
-        fh.write(build_pdf(full, public=True))
+        fh.write(build_pdf(full, public=True, home=home_page.challenge(
+            full, full["firm_rows"][0]["firm"], "en", public=True)))
     n = len(scene)
     print({c: sum(1 for k, _ in scene if k == c) for c in "PTO-"}, "of", n)
     for f, i in zip(order, range(9)):

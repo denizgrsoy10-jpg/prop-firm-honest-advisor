@@ -20,27 +20,27 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (CondPageBreak, Image, KeepTogether, Paragraph, SimpleDocTemplate,
+from reportlab.platypus import (CondPageBreak, Flowable, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-LOGO = os.path.join(HERE, "assets", "candor-logo-primary-light.png")
+import home_page
 
-INK = colors.HexColor("#16241D")
-MUTED = colors.HexColor("#4F6057")
-MOSS = colors.HexColor("#2E5E3E")
-LAMP = colors.HexColor("#F4B62C")
-LINE = colors.HexColor("#D5DBD0")
-PANEL = colors.HexColor("#EEF2EA")
+HERE = os.path.dirname(os.path.abspath(__file__))
+MARK = os.path.join(HERE, "assets", "candor-mark.png")
+
+INK = colors.HexColor("#11182C")
+MUTED = colors.HexColor("#4B5669")
+GREEN = colors.HexColor("#00774C")
+LINE = colors.HexColor("#B9CCD8")
 
 # What ended the simulated attempts. Same colours as the website.
 OUTCOMES = [
-    ("passed", "Passed", colors.HexColor("#4F8A5B")),
-    ("trailing_drawdown", "Trailing floor", colors.HexColor("#D9962B")),
-    ("max_drawdown", "Maximum drawdown", colors.HexColor("#40566A")),
-    ("daily_loss_limit", "Daily loss limit", colors.HexColor("#B5412C")),
-    ("target_not_reached", "Ran out of days", colors.HexColor("#AEB9B1")),
-    ("other", "Other rule", colors.HexColor("#7C8790")),
+    ("passed", "Passed", colors.HexColor("#00774C")),
+    ("trailing_drawdown", "Trailing floor", colors.HexColor("#FE8921")),
+    ("max_drawdown", "Maximum drawdown", colors.HexColor("#0C54AC")),
+    ("daily_loss_limit", "Daily loss limit", colors.HexColor("#C21821")),
+    ("target_not_reached", "Ran out of days", colors.HexColor("#7E8AA3")),
+    ("other", "Other rule", colors.HexColor("#4B5669")),
 ]
 VERDICT = {"go": "Strong fit", "wait": "Borderline", "skip": "High mismatch",
            "untested": "Cannot tell yet"}
@@ -49,16 +49,48 @@ W = 174 * mm
 
 def _fonts() -> tuple[str, str, str]:
     try:
-        for name, f in (("Besley", "Besley-ExtraBold.ttf"),
-                        ("Park", "NationalPark-Regular.ttf"),
-                        ("Park-Bold", "NationalPark-Bold.ttf")):
+        for name, f in (("Sign", "Overpass-ExtraBold.ttf"),
+                        ("Road", "Overpass-Regular.ttf"),
+                        ("Road-Bold", "Overpass-Bold.ttf")):
             if name not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont(name, os.path.join(HERE, "fonts", f)))
-        pdfmetrics.registerFontFamily("Park", normal="Park", bold="Park-Bold",
-                                      italic="Park", boldItalic="Park-Bold")
-        return "Besley", "Park", "Park-Bold"
+        pdfmetrics.registerFontFamily("Road", normal="Road", bold="Road-Bold",
+                                      italic="Road", boldItalic="Road-Bold")
+        return "Sign", "Road", "Road-Bold"
     except Exception:
-        return "Times-Bold", "Helvetica", "Helvetica-Bold"
+        return "Helvetica-Bold", "Helvetica", "Helvetica-Bold"
+
+
+def plate(c, x, y, w, h, fill, line, r=8):
+    """A road sign: one flat plate with its line inside the edge."""
+    c.setFillColor(fill)
+    c.roundRect(x, y, w, h, r, stroke=0, fill=1)
+    c.setStrokeColor(line)
+    c.setLineWidth(1.8)
+    c.roundRect(x + 4, y + 4, w - 8, h - 8, max(2, r - 3.5), stroke=1, fill=0)
+
+
+class _Masthead(Flowable):
+    """The sign at the top of a report."""
+
+    def __init__(self, title, font):
+        super().__init__()
+        self.title, self.font = title, font
+
+    def wrap(self, width, height):
+        self.width, self.height = W, 27 * mm
+        return width, self.height + 7 * mm
+
+    def draw(self):
+        c, h, x = self.canv, self.height, 9 * mm
+        c.translate(0, 7 * mm)
+        plate(c, 0, 0, self.width, h, GREEN, colors.white, 11)
+        if os.path.exists(MARK):
+            c.drawImage(MARK, x, 4 * mm, 18.1 * mm, 19 * mm, mask="auto")
+            x += 24 * mm
+        c.setFillColor(colors.white)
+        c.setFont(self.font, 25)
+        c.drawString(x, h / 2 - 8.5, self.title)
 
 
 class _Doc:
@@ -72,8 +104,7 @@ class _Doc:
             self.buf, pagesize=A4, title=title, author="Candor RealityCheck",
             leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=18 * mm)
         S = lambda **k: ParagraphStyle(name=str(len(k)) + str(k.get("fontSize")), **k)
-        self.s_title = S(fontName=self.head, fontSize=24, leading=28, textColor=INK, spaceAfter=4)
-        self.s_h = S(fontName=self.head, fontSize=13.5, leading=17, textColor=INK, spaceBefore=14, spaceAfter=4)
+        self.s_h = S(fontName=self.head, fontSize=14.5, leading=17.5, textColor=INK, spaceBefore=15, spaceAfter=4)
         self.s_p = S(fontName=self.text, fontSize=10, leading=14.5, textColor=INK, spaceAfter=4)
         self.s_note = S(fontName=self.text, fontSize=8.5, leading=12, textColor=MUTED, spaceAfter=4)
         self.s_cell = S(fontName=self.text, fontSize=9, leading=12, textColor=INK)
@@ -81,13 +112,7 @@ class _Doc:
         self.el = []
 
     def title(self, t):
-        if os.path.exists(LOGO):
-            from reportlab.lib.utils import ImageReader
-            iw, ih = ImageReader(LOGO).getSize()
-            img = Image(LOGO, width=44 * mm, height=44 * mm * ih / iw)
-            img.hAlign = "LEFT"
-            self.el += [img, Spacer(1, 7 * mm)]
-        self.el.append(Paragraph(t, self.s_title))
+        self.el.append(_Masthead(t, self.head))
 
     def h(self, t, room=42):
         self.el.append(CondPageBreak(room * mm))    # never a heading alone at the foot of a page
@@ -122,11 +147,11 @@ class _Doc:
     def facts(self, rows):
         """The box at the top: what matters, in one look."""
         data = [[Paragraph(a, self.s_note), Paragraph(b, self.s_cellb)] for a, b in rows]
-        t = Table(data, colWidths=[44 * mm, W - 44 * mm], hAlign="LEFT")
+        t = Table(data, colWidths=[52 * mm, W - 52 * mm], hAlign="LEFT")
         t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), PANEL), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LINEBEFORE", (0, 0), (0, -1), 3, LAMP), ("LEFTPADDING", (0, 0), (0, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+            ("BOX", (0, 0), (-1, -1), 1.8, INK), ("ROUNDEDCORNERS", [7, 7, 7, 7]),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (0, -1), 12),
+            ("TOPPADDING", (0, 0), (-1, -1), 4.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5)]))
         self.el += [Spacer(1, 4), t, Spacer(1, 6)]
 
     def build(self) -> bytes:
@@ -176,7 +201,8 @@ BEST_DAY_TWICE = (
     "single day weighs more. That is why the rule holds back more accounts under \"After you pass\".")
 
 
-def build_pdf(full_report: dict, public: bool = False) -> bytes:
+def build_pdf(full_report: dict, public: bool = False, home: dict | None = None) -> bytes:
+    """`home` is a page from home_page.challenge(): the last sheet, for somebody who does not trade."""
     r = full_report
     rows = r["firm_rows"]
     name = (lambda x: escape(x.get("public_label") or x["firm"])) if public \
@@ -217,10 +243,7 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
           "set. The bar shows how those attempts ended.")
     legend = [(lab, col) for key, lab, col in OUTCOMES
               if any((x["outcomes"].get(key) or 0) > 0.004 for x in rows)]
-    doc.note(" &nbsp; ".join(
-        f'<font color="{c.hexval().replace("0x", "#")}">&#9632;</font> {l}' if doc.text != "Park"
-        else f'<font name="Helvetica" color="#{c.hexval()[2:]}">&#8226;</font> {l}'
-        for l, c in legend))
+    doc.note(" &nbsp; ".join(f'<font color="#{c.hexval()[2:]}">&#9632;</font> {l}' for l, c in legend))
     t = [["Rule set", "Attempts ended by", "Passed", "Range", "Fee"]]
     for x in rows:
         t.append([name(x), _core(x["outcomes"], 52 * mm), _pc(x["pass_prob"]), x["range"],
@@ -375,10 +398,12 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
     doc.h("What this report is not")
     doc.note(escape(r["disclaimer"]))
     doc.note("We do not tell you what to buy, sell, trade, enter, avoid, or attempt. " + DISCLAIMER_LIMITS)
+    if home:
+        home_page.add(doc.el, home, (doc.head, doc.text, doc.bold))
     return doc.build()
 
 
-def build_own_account_pdf(rep: dict) -> bytes:
+def build_own_account_pdf(rep: dict, home: dict | None = None) -> bytes:
     doc = _Doc("Own Account RealityCheck report",
                f"Candor RealityCheck   {rep.get('report_id', '')}   candorrealitycheck.com")
     score = rep.get("survival_score") or {}
@@ -445,4 +470,6 @@ def build_own_account_pdf(rep: dict) -> bytes:
     doc.note(escape(rep.get("disclaimer", "")))
     doc.note("We do not tell you what to buy, sell, trade, enter, avoid, or attempt. We show statistical "
              "estimates and risk patterns based on the data you uploaded.")
+    if home:
+        home_page.add(doc.el, home, (doc.head, doc.text, doc.bold))
     return doc.build()

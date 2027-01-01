@@ -18,6 +18,12 @@ services:
         value: 3.13.5
       - key: PAYMENT_MODE       # stays "mock" until payments are connected on purpose
         value: mock
+      - key: CREEM_API_KEY      # these three open the payments, see CREEM_SETUP.md
+        sync: false
+      - key: CREEM_PRODUCT_FULL
+        sync: false
+      - key: CREEM_PRODUCT_BUNDLE
+        sync: false
       - key: SUPABASE_ENABLED
         sync: false
       - key: SUPABASE_URL

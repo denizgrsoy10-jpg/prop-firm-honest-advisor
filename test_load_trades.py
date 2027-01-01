@@ -165,3 +165,22 @@ def test_history_exported_from_a_signal_page():
     daily, meta, trades = load_trade_list(csv.encode())
     assert [round(x, 2) for x in daily] == [-21.4, 36.7]        # by closing day, after costs
     assert len(trades) == 2 and meta["start_balance"] == 10000
+
+
+def test_money_moved_later_is_not_part_of_the_start():
+    # MT4 writes the day of a deposit under Open Time and leaves Close Time empty
+    def move(ticket, day, x):
+        return (f"<tr><td>{ticket}</td><td>{day} 00:00:00</td><td>balance</td><td colspan=10>Moved</td>"
+                f"<td>{x}</td></tr></table></html>")
+    page = MT4.replace("</table></html>", move(5, "2026.01.06", "2 500.00")).replace(
+        "</table></html>", move(6, "2026.01.07", "-1 200.00"))
+    d, m = load_trades_csv(page.encode())
+    assert d == [200, -100] and m["start_balance"] == 10000
+    assert m["added_later"] == 2500 and m["taken_out"] == 1200
+
+
+def test_what_a_file_can_tell_somebody_who_never_traded():
+    d, m = daily("Close Time,Commission,Profit\n2026-01-05,-3,100\n2026-01-06,-3,-250\n2026-01-14,-3,40\n")
+    assert (str(m["worst_day"][0]), m["worst_day"][1]) == ("2026-01-06", -253)
+    assert m["weeks"] == (1, 2) and m["costs"] == -9 and str(m["last_day"]) == "2026-01-14"
+    assert m["added_later"] is None and m["taken_out"] is None      # no such rows, so nothing is claimed
