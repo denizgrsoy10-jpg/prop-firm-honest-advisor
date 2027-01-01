@@ -28,6 +28,7 @@ def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
     assert not at.exception
     if mode == "own_account":
         assert at.number_input[0].value == 100000          # deposit found in the file
+        assert any("expiry date" in m.value or "Expires" in m.value for m in at.markdown)
     # No payment, no payment box and no price on the step that opens the report.
     assert len(at.checkbox) == 1
     step = " ".join([h.value for h in at.subheader] + [m.value for m in at.markdown])

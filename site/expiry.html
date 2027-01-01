@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>When will my trading account run out? Get its expiry date, free</title>
+<meta name="description" content="Put in six numbers, five of them from your MT4 or MT5 report. Candor plays them forward 5,000 times and prints the day the money runs out. Free, nothing is uploaded.">
+<link rel="canonical" href="https://candorrealitycheck.com/expiry.html">
+<link rel="icon" type="image/png" sizes="32x32" href="candor-favicon-32.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Candor RealityCheck">
+<meta property="og:url" content="https://candorrealitycheck.com/expiry.html">
+<meta property="og:title" content="Most trading accounts have an expiry date. Find yours.">
+<meta property="og:description" content="Put in six numbers and see the day the money runs out. Free, and nothing leaves your browser.">
+<meta property="og:image" content="https://candorrealitycheck.com/candor-expiry-og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@CandorReality">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body class="notranslate">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a href="index.html"><img src="candor-logo.webp" width="150" height="55" alt="Candor RealityCheck"></a>
+  <nav aria-label="Main"><a href="index.html#shop">Free tools</a><a href="index.html#rule-sets">Rule sets</a><a href="index.html#report">The report</a><a href="index.html#price">Price</a></nav>
+  <a class="btn" href="index.html#check">Check my history</a>
+</div></header>
+<main id="main">
+<div class="tool-top"><div class="in">
+  <h1>Most trading accounts have an expiry date. Find yours.</h1>
+  <p class="lead">Put in six numbers, five of them from your MT4 or MT5 report. Candor plays your trading forward 5,000 times and prints the day the money runs out.</p>
+</div></div>
+<section class="desk"><div class="in two dated">
+<form id="expiry" class="form">
+  <label for="money">Money in the account now ($)</label><input id="money" type="number" inputmode="decimal" min="0" step="any" value="2000">
+  <label for="week">Trades in a normal week</label><input id="week" type="number" inputmode="decimal" min="0" max="400" step="any" value="15">
+  <label for="wins">Winning trades (%)</label><input id="wins" type="number" inputmode="decimal" min="0" max="100" step="any" value="46" aria-describedby="find">
+  <label for="win">Average winning trade ($)</label><input id="win" type="number" inputmode="decimal" min="0" step="any" value="42" aria-describedby="find">
+  <label for="loss">Average losing trade ($)</label><input id="loss" type="number" inputmode="decimal" min="0" step="any" value="45" aria-describedby="find">
+  <label for="seen">Trades in the report</label><input id="seen" type="number" inputmode="numeric" min="0" step="1" value="120" aria-describedby="find">
+  <p class="small" id="find">In MetaTrader, right-click your history and save the report. It lists Profit Trades (% of total), Average profit trade, Average loss trade and Total Trades. Nothing you type leaves this page.</p>
+  <fieldset><legend>The account is over when</legend>
+    <label><input type="radio" name="over" value="own" checked> nine tenths of the money is gone</label>
+    <label><input type="radio" name="over" value="prop"> I reach my prop firm's maximum loss</label>
+  </fieldset>
+  <div id="room-in" hidden><label for="room-left">Room left before the maximum loss ($)</label><input id="room-left" type="number" inputmode="decimal" min="0" step="any" value="" aria-describedby="room-help"><p class="small" id="room-help">Not sure? <a href="drawdown-calculator.html">Work it out here.</a> If your limit follows your best close, the date comes sooner than this.</p></div>
+  <fieldset><legend>When the account shrinks, my trades</legend>
+    <label><input type="radio" name="size" value="same" checked> stay the same size</label>
+    <label><input type="radio" name="size" value="shrink"> shrink with it</label>
+  </fieldset>
+</form>
+<div class="answer stamp">
+  <p id="miss" class="say" role="status" hidden></p>
+  <div class="found">
+    <p class="small" id="example">Example numbers. Put in your own to get your date.</p>
+    <div aria-live="polite">
+      <p class="big date" id="when"></p>
+      <p class="say" id="when-t"></p>
+    </div>
+    <div class="milk"><canvas id="carton" role="img" aria-label="A milk carton with the expiry date of this account"></canvas></div>
+    <p class="acts tight"><button type="button" class="btn" id="save">Save the picture</button><button type="button" class="btn plain" id="copy">Copy the link</button></p>
+    <p class="small" id="said" role="status"></p>
+  </div>
+</div>
+<div class="answer why"><div class="found">
+  <p id="edge"></p>
+  <p id="range"></p>
+  <h3 class="part">How many of 100 accounts are still going</h3>
+  <svg id="alive" role="img" aria-label="Accounts that are still going, month by month"></svg>
+  <h3 class="part">What moves the date</h3>
+  <table class="moves"><tbody id="moves"></tbody></table>
+</div></div>
+</div></section>
+<section class="mist"><div class="in two">
+  <h2>What this date is, and what it isn't</h2>
+  <div><p><b>Why "most"?</b> European regulators looked at retail CFD accounts and found <a href="https://www.esma.europa.eu/node/84933" target="_blank" rel="noopener">74 to 89 in every 100 losing money</a> (2018). An account that makes money steadily gets "No date found" on this page.</p>
+  <p><b>It is a replay, not a forecast.</b> It shows where your averages lead if nothing changes. You can change, and so can the market.</p>
+  <p><b>Run out</b> means nine tenths of the money that is there today is gone, or that you reached the maximum loss you put in. New deposits are not counted.</p>
+  <p><b>The picture is not a certificate.</b> Anybody can type in good numbers. If a seller shows you one, ask for the trade history behind it.</p>
+  <p><b>Averages hide things.</b> Losing streaks, one huge loss and trades that are still open don't show up in six numbers. They show up in your file.</p></div>
+</div></section>
+<section class="next"><div class="in">
+  <h2>Averages give a rough date. Your file gives yours.</h2>
+  <div id="own-next"><p>Upload the history report and Candor replays your real days, streaks and worst losses included. The preview is free.</p>
+  <p class="acts"><a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">Get the date from my file</a><a href="index.html#check">Buying a challenge? Check it against nine rule sets</a></p></div>
+  <div id="prop-next" hidden><p>Upload the history report and Candor replays your real days against nine prop firm rule sets, daily limits included. The preview is free.</p>
+  <p class="acts"><a class="btn" href="index.html#check">Check my history free</a><a href="payout-calculator.html">Passed already? Check your payout</a></p></div>
+</div></section>
+</main>
+<footer class="foot"><div class="in">
+  <ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refund.html">Refund</a></li><li><a href="risk-disclaimer.html">Risk Disclaimer</a></li><li><a href="mailto:support@candorrealitycheck.com">Contact</a></li><li><a href="https://x.com/CandorReality" rel="noopener">X</a></li><li><a href="https://reddit.com/user/CandorReality" rel="noopener">Reddit</a></li><li><a href="https://tiktok.com/@candorrealitycheck.com" rel="noopener">TikTok</a></li></ul>
+  <p ><b>Not financial advice.</b> Candor RealityCheck is a statistical simulation and educational tool. It does not provide financial, investment or trading advice, trading signals, or any guaranteed outcome. Pass-odds are statistical estimates derived from the trade history you provide; past performance does not guarantee future results, and no outcome with any prop firm is guaranteed. Candor is independent and is not affiliated with, endorsed by, sponsored by, or approved by any prop firm. Prop firm names, if referenced inside the app or a report, are used only to identify publicly available rule sets for compatibility and statistical simulation purposes. All trademarks and trade names belong to their respective owners. <span><b>Privacy:</b> your trade history is used only to run your simulation and is not sold.</span> <span><b>Refunds:</b> you can have your money back within 14 days of buying. Write to <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</span> &copy; 2026 Candor.</p>
+</div></footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="mole" viewBox="0 0 208 218" overflow="visible">
+    <path fill="var(--fur,#D09A33)" d="M161.5 64.5C161.5 62 160 60.5 157 60C149 59.5 141 57 134 51.5C126 45 118 43 107 43C93 43 82 48 74 59C61 77 50 96 43 114C39 125 37 137 37.5 149C38 168 48 186 70 186H124C129.500 186 130.500 182 127 180.500C122 178.500 117 180 113 178.500C118 173 121.500 166 121.500 158.500C119 160 115 162 111 163C108 163.500 108 160 107 157C102 149 95 146 88 143.500C80 141 73 138 71.500 134.500C71.500 132 74 133 77 135.500C84 140 92 141 98 143.500C104 146 108 151 110.500 156C111 158.500 112 159.500 113 158.500C113.500 156 112.500 154 113 153.500C114.500 154 115 158 116.500 157.500C118 156.500 116.500 153 117 151.500C119 152 118.500 155 120 154.500C121.500 151 120.500 146 118.500 142C113 134 103 126 97.500 121C95 118 93.500 115.500 94 115C95 114.500 99 119 101.500 121C108 125.500 116 133 120.500 140.500C122 143 123 144 124.500 140C125 128 124 113 122.800 100C122.500 93 124 88 129 86C140 82 151 77 158 70C160.500 68 161.500 66.500 161.500 64.500Z"/>
+    <ellipse cx="120.800" cy="60.800" rx="3" ry="2.100" fill="var(--eye,#1C120B)"/>
+    <path fill="var(--fur,#D09A33)" d="M125 103.500C125 102 126 101.500 128 101.500H135C145 99 149 91 160 89.700H168C174 91 177 96 177.500 104C177.500 109 176 112 175.500 114H161C160 110 159.500 107 157.500 107C154 110 150 114.500 146 118C140 122.500 136 126.500 130 126.500C127 126.500 125.700 126 125.700 124Z"/>
+    <path fill="var(--iron,#D09A33)" fill-rule="evenodd" d="M160.500 113.500H176.500L187.500 120C190 121.500 189.800 124.500 188.500 126.500L186.500 128V158.500L188.500 160.500C190 163 189.500 167.500 186 167.500H152C148.700 167.500 148.200 163 149.500 160.500L151.500 158.500V128L149.500 126.500C148.200 124.500 148 121.500 150.500 120ZM157 128V157H181V128Z"/>
+    <path fill="var(--flame,#F4B62C)" d="M169 132.500C173 137 177.500 141 177.500 147C177.500 151 175 153.800 172.300 153.800C170.300 153.500 169.700 150 169 145.500C168.300 150 167.500 154 165.500 154C162.500 153.500 160.500 151 160.500 147C160.500 141 165 137 169 132.500Z"/>
+  </symbol>
+</defs></svg>
+<script src="expiry.js"></script>
+</body>
+</html>
