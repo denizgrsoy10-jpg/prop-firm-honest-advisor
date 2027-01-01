@@ -1,17 +1,4 @@
 /* Candor RealityCheck, home page. */
-.dark{background:var(--night);color:var(--white)}
-
-/* The way in */
-.top{position:absolute;inset:0 0 auto;z-index:6;color:var(--white)}
-.top .in{display:flex;align-items:center;gap:1.9rem;height:84px}
-.mark{display:flex;align-items:center;gap:.7rem;text-decoration:none;font-size:1.5rem;line-height:1;margin-right:auto}
-.mark svg{width:52px;height:52px;flex:none}
-.mark b{display:block;font-weight:800;letter-spacing:-.01em}
-.mark span span{display:block;font-size:.98rem;font-weight:400;margin-top:.12rem}
-.top nav{display:flex;gap:1.7rem}
-.top nav a{font-weight:600;text-decoration:none;white-space:nowrap}
-.top nav a:hover{text-decoration:underline}
-
 /* The drive: the page is the windscreen, the scrollbar is the pedal. Without motion, script or height the signs simply follow each other. */
 .drive{position:relative;padding:0;background:var(--night);color:var(--white)}
 .stage{position:relative}
@@ -53,7 +40,6 @@ h1 .s{display:none}
 .gantry p{font-size:clamp(1.05rem,2.2vw,1.85rem);font-weight:600;line-height:1.25;margin-top:.5rem}
 .gantry .same{grid-column:1/-1;justify-self:center;padding:clamp(.9rem,1.5vw,1.3rem) clamp(1.3rem,2.6vw,2.2rem);--r:10px;--e:5px;box-shadow:inset 0 0 0 5px var(--p),inset 0 0 0 8px var(--l);font-size:clamp(1.1rem,2.1vw,1.75rem);font-weight:800;margin-top:0;line-height:1.15;text-align:center;text-wrap:balance}
 @media(max-width:760px){
-  .top .in{height:68px}.mark svg{width:42px;height:42px}.mark{font-size:1.3rem;gap:.55rem}.mark span span{font-size:.88rem}
   .exit h1{font-size:min(15.8vw,max(9.4svh,3.1rem))}
   h1 .s{display:inline}
   .exit h1,.exit .up{grid-row:1;grid-column:1/-1}
@@ -64,7 +50,6 @@ h1 .s{display:none}
   .fact h2{font-size:min(11.2vw,7svh)}
 }
 
-.top .menu{display:none}
 
 @keyframes wait{from{visibility:hidden}}
 
@@ -102,9 +87,6 @@ h1 .s{display:none}
 .posts b{display:block;font-size:1.3rem;line-height:1.18;font-weight:800;letter-spacing:-.005em;text-wrap:balance}
 .posts a>span{display:block;color:var(--pale);line-height:1.42;margin-top:.45rem;text-wrap:pretty}
 .posts a:hover b{text-decoration:underline;text-decoration-thickness:3px}
-.posts text{font-weight:800;text-anchor:middle;letter-spacing:-.01em}
-.posts .tri{stroke:var(--red);stroke-width:19;stroke-linejoin:round}
-.posts .ring{stroke:var(--red);stroke-width:17}
 .posts a:focus-visible{outline-offset:6px}
 @media(min-width:761px){
   .posts{--u:calc(min(1240px,100vw - 2.5rem)/5.05/220);margin-top:.9rem}
@@ -234,16 +216,8 @@ h1 .s{display:none}
 @media(max-width:1000px){
   .gets ul,.blind{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rates{grid-template-columns:1fr}
-  .top nav{gap:1.2rem}
 }
 @media(max-width:760px){
-  .top nav{display:none}
-  .top .menu{display:block;position:relative}
-  .menu summary{list-style:none;cursor:pointer;font-weight:700;font-size:1.125rem;padding:.7rem 0 .6rem 1rem}
-  .menu summary::-webkit-details-marker{display:none}
-  .menu ul{position:absolute;right:0;top:100%;width:min(300px,78vw);list-style:none;--e:6px;--r:12px;padding:1.3rem 1.5rem}
-  .menu li+li{border-top:2px solid rgba(248,250,253,.35)}
-  .menu li a{display:block;font-size:1.3rem;font-weight:800;text-decoration:none;padding:.75rem 0 .6rem}
   .result{grid-template-columns:1fr;gap:1rem}
   .tell{min-height:4.2em}
   .pick{grid-template-columns:auto auto;justify-content:space-between}

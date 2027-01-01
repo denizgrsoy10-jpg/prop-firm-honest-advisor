@@ -5,8 +5,12 @@
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const $ = (id) => document.getElementById(id);
   const say = (t) => { $("said").textContent = t; };
+  const css = {};
   const S = window.SHARE = {
     $: $, say: say,
+    /* a colour from the style sheet, by its name there */
+    ink: (n) => css[n] || (css[n] = getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim()),
+    face: "Overpass,\"Helvetica Neue\",sans-serif",
     num: (id) => Math.max(0, parseFloat($(id).value) || 0),
     tidy: (x, n) => String(+x.toFixed(n === undefined ? 1 : n)),
     cash: (x) => {
@@ -47,12 +51,12 @@
       form.addEventListener("input", () => { $("example").hidden = true; clearTimeout(wait); wait = setTimeout(draw, 120); say(""); });
       form.addEventListener("submit", (e) => e.preventDefault());
       addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; paint(); } });
-      if (document.fonts) Promise.all([document.fonts.load("800 69px Besley"), document.fonts.load("600 33px \"National Park\"")]).then(paint);
+      if (document.fonts) Promise.all([document.fonts.load("800 69px Overpass"), document.fonts.load("600 33px Overpass")]).then(paint);
     },
     sheet: (canvas, W, H, scale) => { canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale); const g = canvas.getContext("2d"), u = W / 1000; g.setTransform(scale * u, 0, 0, scale * u, 0, 0); return g; },
     band: (g, h, left, right) => {
-      g.fillStyle = "#0E2119"; g.fillRect(0, h - 84, 1000, 84); g.font = "600 34px \"National Park\",sans-serif"; g.fillStyle = "#EAF1EC"; g.fillText(left, 40, h - 31);
-      g.textAlign = "right"; g.fillStyle = "#F4B62C"; g.fillText(right, 960, h - 31); g.textAlign = "left";
+      g.fillStyle = S.ink("ink"); g.fillRect(0, h - 84, 1000, 84); g.font = "600 34px " + S.face; g.fillStyle = S.ink("white"); g.fillText(left, 40, h - 31);
+      g.textAlign = "right"; g.fillStyle = S.ink("yellow"); g.fillText(right, 960, h - 31); g.textAlign = "left";
     }
   };
 })();

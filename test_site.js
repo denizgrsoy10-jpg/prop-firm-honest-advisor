@@ -16,10 +16,18 @@ for (let d = 1; d <= S.scene.length; d++) {
 if (process.argv[2]) console.log(out.join("  "));
 // The sentences that are typed into the page must say what the numbers say.
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8"), usd = (x) => "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
-const ten = w.CANDOR_ATTEMPT(S.story), nine = w.CANDOR_ATTEMPT(S.story - 1), avg = S.days.reduce((a, b) => a + b, 0) / S.days.length, n = (k) => S.scene.split(k).length - 1;
-for (const t of ["Over after " + (ten.pts.length - 1) + " trading days", "still " + usd(ten.up) + " up", "Up " + usd(nine.up), S.trades + " trades over " + S.days.length + " trading days",
-  "the same " + usd(avg), n("P") + " of " + S.scene.length + " starts pass. " + n("T") + " hit the floor." + (n("O") ? " " + n("O") + " run out of time" : ""), "Buy an evaluation on day " + S.story, "A " + usd(S.rules.size) + " account. The goal is " + usd(S.rules.target) + " in " + S.rules.days + " trading days", usd(S.rules.room) + " below it", 'id="start" type="range" min="1" max="' + S.scene.length + '" value="' + S.story, "still passes " + S.edge[2].p + " times in 100", 'id="edge-n">' + S.edge[0].p + "%"])
+const ten = w.CANDOR_ATTEMPT(S.story), nine = w.CANDOR_ATTEMPT(S.story - 1), n = (k) => S.scene.split(k).length - 1;
+const up = S.days.reduce((a, b) => a + b, 0), size = (a) => a.pts.length - 1;
+for (const t of [usd(up) + " up after " + S.trades + " trades over " + S.days.length + " trading days", "Started on day " + (S.story - 1) + "</span> Passed</h2><p>in " + size(nine) + " trading days", "Started on day " + S.story + "</span> Over</h2><p>in " + size(ten) + " trading days, while " + usd(ten.up) + " up",
+  "<dd>" + usd(S.rules.target) + "</dd>", "<dd>" + usd(S.rules.room) + "</dd>", "<dd>" + S.rules.days + "</dd>", ctx.window.CANDOR.sentence(S.story, ten),
+  n("P") + " of " + S.scene.length + " starts pass. " + n("T") + " hit the floor." + (n("O") ? " " + n("O") + " run out of time" : ""), 'id="start" type="range" min="1" max="' + S.scene.length + '" value="' + S.story, "still passes " + S.edge[2].p + " times in 100"])
   if (!html.includes(t)) { bad++; console.log("the page no longer says:", t); }
+// The nine signs, and the sign that is open when the page loads, are typed into the page too.
+const signs = [...html.matchAll(/class="limit"[^>]*><span>([^<]+)<\/span><b>(\d+)<\/b>/g)].map((m) => m[1] + " " + m[2]), kinds = S.rows.map((r) => r.name.split(",")[0] + " " + r.p);
+if (signs.join() !== kinds.join()) { bad++; console.log("the nine signs say", signs.join(", "), "and the engine", kinds.join(", ")); }
+for (const t of [S.rows[0].name, S.rows[0].p + " of 100 pass.", "somewhere between " + S.rows[0].range.replace("%", "").replace("–", " and ")]) if (!html.includes(t)) { bad++; console.log("the open sign no longer says:", t); }
+for (const r of S.rows) for (const o of [r.o, r.fade[0].o, r.fade[1].o]) if (ctx.window.CANDOR.shares(o).reduce((a, q) => a + q.n, 0) !== 100) { bad++; console.log("a hundred tries do not add up for", r.name); }
+if (S.rows.some((r) => !(r.p >= r.fade[0].p && r.fade[0].p >= r.fade[1].p)) || S.edge.some((e, i) => i && e.p !== S.rows[0].fade[i - 1].p)) { bad++; console.log("taking the edge away must not help, and the best rule set must match the report"); }
 if (nine.end !== "P" || ten.end !== "T" || ten.up <= 0) { bad++; console.log("the story no longer holds: the chosen day must end at the floor in profit, the day before must pass"); }
 // The free calculators, against answers worked out by hand.
 vm.runInContext(fs.readFileSync(path.join(dir, "tools.js"), "utf8"), ctx);

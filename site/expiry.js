@@ -84,6 +84,8 @@
   const input = () => ({ money: num("money"), week: Math.min(400, num("week")), wins: num("wins") <= 1 ? num("wins") : Math.min(100, num("wins")) / 100, win: num("win"), loss: num("loss"), seen: Math.round(num("seen")),
     shrink: document.querySelector("[name=size]:checked").value === "shrink", prop: prop(), room: prop() ? Math.min(num("room-left"), num("money")) : 0 });
 
+  const css = {}, ink = (n) => css[n] || (css[n] = getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim()), TYPE = "Overpass,\"Helvetica Neue\",sans-serif";
+
   /* The carton. Drawn on a canvas so that the picture people save is the one they see. */
   const art = Array.from(document.querySelectorAll("#mole path, #mole ellipse"), (n) => {
     const p = new Path2D(n.getAttribute("d") || ""), c = (n.getAttribute("fill").match(/--(\w+)/) || [])[1];
@@ -95,20 +97,20 @@
     const g = canvas.getContext("2d"), u = W / 1000;
     g.setTransform(scale * u, 0, 0, scale * u, 0, 0);
     const h = H / u, fill = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); g.fill(); };
-    fill(v.kind === "date" ? "#F4B62C" : "#BFD6C6", [[0, 0], [1000, 0], [1000, h], [0, h]]);
+    fill(v.kind === "date" ? ink("yellow") : ink("sky"), [[0, 0], [1000, 0], [1000, h], [0, h]]);
     const L = 70, R = 790, top = 372, dx = 150, dy = -44, y1 = 212, y0 = 62, a = L + dx / 2, b = R + dx / 2;      // front, depth, ridge, seam
-    fill("rgba(14,33,25,.16)", [[R + dx, top + dy], [1000, top + 30], [1000, h], [R + dx, h]]);
-    fill("#F8FAF4", [[L, top], [R, top], [R, h], [L, h]]);
-    fill("#CFDCD1", [[R, top], [R + dx, top + dy], [R + dx, h], [R, h]]);
-    fill("#E9EFE6", [[L, top], [R, top], [b, y1], [a, y1]]);
-    fill("#B9CBBD", [[R, top], [R + dx, top + dy], [b, y1]]);
-    fill("#FDFEFA", [[a, y0], [b, y0], [b, y1], [a, y1]]);
-    g.strokeStyle = "rgba(22,36,29,.14)"; g.lineWidth = 2;
+    fill("rgba(17,24,44,.16)", [[R + dx, top + dy], [1000, top + 30], [1000, h], [R + dx, h]]);
+    fill(ink("white"), [[L, top], [R, top], [R, h], [L, h]]);
+    fill(ink("rule"), [[R, top], [R + dx, top + dy], [R + dx, h], [R, h]]);
+    fill(ink("day"), [[L, top], [R, top], [b, y1], [a, y1]]);
+    fill(ink("steel"), [[R, top], [R + dx, top + dy], [b, y1]]);
+    fill(ink("white"), [[a, y0], [b, y0], [b, y1], [a, y1]]);
+    g.strokeStyle = "rgba(17,24,44,.14)"; g.lineWidth = 2;
     for (const y of [y0 + 12, y1 - 12]) { g.beginPath(); g.moveTo(a, y); g.lineTo(b, y); g.stroke(); }
-    fill("rgba(22,36,29,.10)", [[a, y1 - 3], [b, y1 - 3], [b, y1 + 6], [a, y1 + 6]]);
+    fill("rgba(17,24,44,.10)", [[a, y1 - 3], [b, y1 - 3], [b, y1 + 6], [a, y1 + 6]]);
     // the code
     const print = (text, x, y, pitch, room) => {
-      const d = dots(text); pitch = Math.min(pitch, room / d.width); g.fillStyle = "#1B2A3A"; let j = 7;
+      const d = dots(text); pitch = Math.min(pitch, room / d.width); g.fillStyle = ink("ink"); let j = 7;
       for (const [cx, cy] of d.at) { j = j * 16807 % 2147483647; const q = (j % 100 - 50) / 900; g.beginPath(); g.arc(x + (cx + q + (6 - cy) * .05) * pitch, y + (cy - q) * pitch, pitch * (.43 + q * .5), 0, 7); g.fill(); }
     };
     const pc = (x) => tidy(x / o.money * 100) + "%";
@@ -116,21 +118,21 @@
     print(v.kind === "date" ? "1 OF 4 BY " + short(day(v.r.early)) : lasts(v.r) + " OF 100 LAST 5 YEARS", a + 34, y0 + 98, 3.5, b - a - 68);
     // the label: on the sloping roof, then on the front
     g.save(); g.transform(1, 0, -(a - L) / (top - y1), 1, L + (a - L) / (top - y1) * top, 0);
-    g.fillStyle = "#2E5E3E"; g.font = "700 40px \"National Park\",sans-serif"; g.fillText("Candor RealityCheck", 40, top - 34);
+    g.fillStyle = ink("blue"); g.font = "700 40px " + TYPE; g.fillText("Candor RealityCheck", 40, top - 34);
     g.restore();
     const band = top + 196;
-    fill("#2E5E3E", [[L, band], [R, band - 26], [R, h], [L, h]]); fill("#224A30", [[R, band - 26], [R + dx, band - 26 + dy], [R + dx, h], [R, h]]);
-    g.fillStyle = "#16241D"; g.font = "800 " + (o.prop ? 63 : 69) + "px Besley,Georgia,serif"; g.fillText(o.prop ? "Prop firm account" : "Trading account", L + 40, top + 104);
-    g.fillStyle = "#F8FAF4"; g.font = "500 33px \"National Park\",sans-serif";
+    fill(ink("blue"), [[L, band], [R, band - 26], [R, h], [L, h]]); fill(ink("blue-deep"), [[R, band - 26], [R + dx, band - 26 + dy], [R + dx, h], [R, h]]);
+    g.fillStyle = ink("ink"); g.font = "800 " + (o.prop ? 63 : 69) + "px " + TYPE; g.fillText(o.prop ? "Prop firm account" : "Trading account", L + 40, top + 104);
+    g.fillStyle = ink("white"); g.font = "500 33px " + TYPE;
     const words = ("Ingredients: " + of100(o.wins) + " winning trades in 100, average win " + pc(o.win) + ", average loss " + pc(o.loss) + ", " + tidy(o.week) + " trades a week" + (o.prop ? ", " + pc(o.room) + " room to lose" : "") + ".").split(" ");
     let line = "", y = band + 62; const width = 430;
     for (const w of words) { if (g.measureText(line + w).width > width) { g.fillText(line, L + 40, y); y += 43; line = ""; } line += w + " "; }
     g.fillText(line, L + 40, y);
-    g.font = "700 33px \"National Park\",sans-serif"; g.fillStyle = "#F4B62C"; g.fillText("May contain traces of luck.", L + 40, y + 52);
-    g.font = "500 25px \"National Park\",sans-serif"; g.fillStyle = "#C9DACD"; g.fillText("Typed in by the owner, not verified.", L + 40, y + 92);
-    const skin = { fur: "#F8FAF4", eye: "#224A30", iron: "#F8FAF4", flame: "#F4B62C" };
-    g.save(); g.translate(L + 426, band + 66); g.scale(1.5, 1.5); for (const s of art) { g.fillStyle = skin[s.c] || "#F8FAF4"; g.fill(s.p, s.rule); } g.restore();
-    if (link) { fill("#0E2119", [[0, h - 84], [1000, h - 84], [1000, h], [0, h]]); g.fillStyle = "#EAF1EC"; g.font = "600 34px \"National Park\",sans-serif"; g.fillText("When does yours run out?", 40, h - 31); g.textAlign = "right"; g.fillStyle = "#F4B62C"; g.fillText("candorrealitycheck.com/expiry", 960, h - 31); g.textAlign = "left"; }
+    g.font = "700 33px " + TYPE; g.fillStyle = ink("yellow"); g.fillText("May contain traces of luck.", L + 40, y + 52);
+    g.font = "500 25px " + TYPE; g.fillStyle = ink("day"); g.fillText("Typed in by the owner, not verified.", L + 40, y + 92);
+    const skin = { fur: ink("white"), eye: ink("blue"), iron: ink("white"), flame: ink("yellow") };
+    g.save(); g.translate(L + 426, band + 66); g.scale(1.5, 1.5); for (const s of art) { g.fillStyle = skin[s.c] || ink("white"); g.fill(s.p, s.rule); } g.restore();
+    if (link) { fill(ink("ink"), [[0, h - 84], [1000, h - 84], [1000, h], [0, h]]); g.fillStyle = ink("white"); g.font = "600 34px " + TYPE; g.fillText("When does yours run out?", 40, h - 31); g.textAlign = "right"; g.fillStyle = ink("yellow"); g.fillText("candorrealitycheck.com/expiry", 960, h - 31); g.textAlign = "left"; }
   }
 
   window.EXPIRY.carton = carton;
@@ -140,11 +142,11 @@
     const svg = $("alive"), W = Math.max(300, svg.clientWidth || 640), H = 218, l = 0, t = 34, b = H - 30, c = v.r.curve;
     let last = 60; while (last > 12 && c[last - 1] < .02) last--;
     const w = (W - l) / (last + 1); let g = "";
-    for (let m = 0; m <= last; m++) { const hgt = c[m] * (b - t); g += '<rect x="' + (l + m * w + .75).toFixed(1) + '" y="' + t + '" width="' + Math.max(1, w - 1.5).toFixed(1) + '" height="' + (b - t) + '" fill="#DDE8E0"/><rect x="' + (l + m * w + .75).toFixed(1) + '" y="' + (b - hgt).toFixed(1) + '" width="' + Math.max(1, w - 1.5).toFixed(1) + '" height="' + hgt.toFixed(1) + '" fill="#4F8A5B"/>'; }
+    for (let m = 0; m <= last; m++) { const hgt = c[m] * (b - t); g += '<rect x="' + (l + m * w + .75).toFixed(1) + '" y="' + t + '" width="' + Math.max(1, w - 1.5).toFixed(1) + '" height="' + (b - t) + '" class="was"/><rect x="' + (l + m * w + .75).toFixed(1) + '" y="' + (b - hgt).toFixed(1) + '" width="' + Math.max(1, w - 1.5).toFixed(1) + '" height="' + hgt.toFixed(1) + '" class="is"/>'; }
     const now = new Date(), step = last > 30 ? 12 : last > 15 ? 6 : 3;
     for (let m = 0; m <= last; m += step) { if (m && m * w > W - 70 && (m - step) * w > W - 134) break; const d = new Date(now.getFullYear(), now.getMonth() + m, 1); g += '<text x="' + (l + m * w + 1).toFixed(1) + '" y="' + (H - 9) + '"' + (m && m * w > W - 70 ? ' text-anchor="end" dx="' + w.toFixed(1) + '"' : "") + ">" + (m ? MON[d.getMonth()].slice(0, 3) + " " + d.getFullYear() : "Today") + "</text>"; }
     if (v.kind === "date") { const x = l + (v.r.half / 7 / (WEEKS / 60) + .5) * w, end = x > W * .6;
-      g += '<path d="M' + x.toFixed(1) + " " + (t - 8) + "V" + b + '" stroke="#B5412C" stroke-width="2.5"/><text class="mark" x="' + (x + (end ? -7 : 7)).toFixed(1) + '" y="' + (t - 12) + '"' + (end ? ' text-anchor="end"' : "") + ">half are over</text>"; }
+      g += '<path d="M' + x.toFixed(1) + " " + (t - 8) + "V" + b + '" class="line"/><text class="mark" x="' + (x + (end ? -7 : 7)).toFixed(1) + '" y="' + (t - 12) + '"' + (end ? ' text-anchor="end"' : "") + ">half are over</text>"; }
     svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = g;
     svg.setAttribute("aria-label", "Of 100 replays, " + of100(c[12]) + " are still going after one year, " + of100(c[24]) + " after two and " + of100(c[60]) + " after five.");
   }
@@ -219,5 +221,5 @@
   form.addEventListener("submit", (e) => e.preventDefault());
   window.addEventListener("hashchange", () => { open(); draw(); });
   let wide = 0; window.addEventListener("resize", () => { if (shown && innerWidth !== wide) { wide = innerWidth; paint(); } });
-  open(); draw(); if (document.fonts) Promise.all([document.fonts.load("800 69px Besley"), document.fonts.load("600 33px \"National Park\"")]).then(() => shown && paint());
+  open(); draw(); if (document.fonts) Promise.all([document.fonts.load("800 69px Overpass"), document.fonts.load("600 33px Overpass")]).then(() => shown && paint());
 })();

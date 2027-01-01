@@ -107,19 +107,19 @@
 
   /* A note on a fridge door: the limit the two of them agreed on. */
   function note(canvas, W, H, scale, o) {
-    const g = S.sheet(canvas, W, H, scale), h = H / W * 1000, c = T[o.lang].card, ink = "#16241D", closed = o.next === "stop", x = 210, y = 96, w = 580, hh = h - 190, mid = x + w / 2;
-    g.fillStyle = "#BFD3C6"; g.fillRect(0, 0, 1000, h); g.fillStyle = "#CCDDD2"; g.fillRect(0, 0, 1000, h * .74); g.fillStyle = "rgba(22,36,29,.16)"; g.fillRect(0, h * .74, 1000, 5); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(0, h * .74 + 5, 1000, 4);
-    g.fillStyle = "#F6F8F3"; g.fillRect(46, h * .2, 26, h * .4); g.fillStyle = "rgba(22,36,29,.14)"; g.fillRect(72, h * .2 + 8, 9, h * .4);
+    const g = S.sheet(canvas, W, H, scale), h = H / W * 1000, c = T[o.lang].card, ink = S.ink("ink"), closed = o.next === "stop", x = 210, y = 96, w = 580, hh = h - 190, mid = x + w / 2;
+    g.fillStyle = S.ink("rule"); g.fillRect(0, 0, 1000, h); g.fillStyle = S.ink("day"); g.fillRect(0, 0, 1000, h * .74); g.fillStyle = "rgba(17,24,44,.16)"; g.fillRect(0, h * .74, 1000, 5); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(0, h * .74 + 5, 1000, 4);
+    g.fillStyle = S.ink("white"); g.fillRect(46, h * .2, 26, h * .4); g.fillStyle = "rgba(17,24,44,.14)"; g.fillRect(72, h * .2 + 8, 9, h * .4);
     g.save(); g.translate(mid, y); g.rotate(.022); g.translate(-mid, -y);
-    g.fillStyle = "rgba(14,33,25,.18)"; g.fillRect(x + 12, y + 16, w, hh); g.fillStyle = "#FDFEFA"; g.fillRect(x, y, w, hh);
+    g.fillStyle = "rgba(17,24,44,.18)"; g.fillRect(x + 12, y + 16, w, hh); g.fillStyle = S.ink("white"); g.fillRect(x, y, w, hh);
     const line = (text, yy, size, weight, face, color) => { g.fillStyle = color || ink; const f = weight + " #px " + face; size = S.fit(g, [text], w - 80, size, f); g.font = f.replace("#", size); g.fillText(text, mid, yy); };
-    const head = "Besley,Georgia,\"Hiragino Mincho ProN\",\"Noto Serif CJK JP\",serif", body = "\"National Park\",\"Hiragino Sans\",\"Noto Sans CJK JP\",\"Noto Sans Devanagari\",sans-serif"; g.textAlign = "center";
-    line(closed ? c[4] : c[0], y + 168, 66, 800, head); line(closed ? c[5] : c[1], y + 250, 37, 500, body, "#4F6057");
-    if (o.next === "both") { g.fillStyle = ink; g.fillRect(mid - 170, y + 372, 340, 5); } else line(money(o, closed ? o.left : o.limit), y + 372, 124, 800, head, "#2E5E3E");
-    if (closed) line(day(o, new Date()), y + 458, 42, 600, body); else { line(c[2], y + 462, 48, 700, body); line(c[3], y + 524, 32, 500, body, "#4F6057"); }
+    const body = "Overpass,\"Hiragino Sans\",\"Noto Sans CJK JP\",\"Noto Sans Devanagari\",sans-serif", head = body; g.textAlign = "center";
+    line(closed ? c[4] : c[0], y + 168, 66, 800, head); line(closed ? c[5] : c[1], y + 250, 37, 500, body, S.ink("soft"));
+    if (o.next === "both") { g.fillStyle = ink; g.fillRect(mid - 170, y + 372, 340, 5); } else line(money(o, closed ? o.left : o.limit), y + 372, 124, 800, head, S.ink("blue"));
+    if (closed) line(day(o, new Date()), y + 458, 42, 600, body); else { line(c[2], y + 462, 48, 700, body); line(c[3], y + 524, 32, 500, body, S.ink("soft")); }
     g.fillStyle = ink; g.fillRect(x + 54, y + hh - 62, 200, 3); g.fillRect(x + w - 254, y + hh - 62, 200, 3); g.textAlign = "left"; g.restore();
-    g.fillStyle = "rgba(14,33,25,.25)"; g.beginPath(); g.arc(mid + 5, y + 20, 56, 0, 7); g.fill(); g.fillStyle = "#2E5E3E"; g.beginPath(); g.arc(mid, y + 12, 56, 0, 7); g.fill();
-    g.save(); g.translate(mid - 47, y - 32); g.scale(.41, .41); S.mole(g, { fur: "#F6F8F3", eye: "#2E5E3E", iron: "#F6F8F3", flame: "#F4B62C" }); g.restore();
+    g.fillStyle = "rgba(17,24,44,.25)"; g.beginPath(); g.arc(mid + 5, y + 20, 56, 0, 7); g.fill(); g.fillStyle = S.ink("blue"); g.beginPath(); g.arc(mid, y + 12, 56, 0, 7); g.fill();
+    g.save(); g.translate(mid - 47, y - 32); g.scale(.41, .41); S.mole(g, { fur: S.ink("white"), eye: S.ink("blue"), iron: S.ink("white"), flame: S.ink("yellow") }); g.restore();
   }
   window.TELL.note = note;
 

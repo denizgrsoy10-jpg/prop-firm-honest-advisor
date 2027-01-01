@@ -21,34 +21,34 @@
 
   /* A playing card: you the right way up, your opposite upside down. */
   function face(g, x, y, k, turn, you, other) {
-    const w = 590, h = 826, a = w / 2, b = h / 2, l = 46, t = 92, INK = "#16241D";
+    const w = 590, h = 826, a = w / 2, b = h / 2, l = 46, t = 92, INK = S.ink("ink"), BOLD = "800 #px " + S.face;
     g.save(); g.translate(x, y); g.scale(k, k); g.rotate(turn);
     const box = (X, Y, W, H, r) => { g.beginPath(); g.moveTo(X + r, Y); g.arcTo(X + W, Y, X + W, Y + H, r); g.arcTo(X + W, Y + H, X, Y + H, r); g.arcTo(X, Y + H, X, Y, r); g.arcTo(X, Y, X + W, Y, r); g.closePath(); };
     g.fillStyle = "rgba(0,0,0,.35)"; box(-a + 12, -b + 16, w, h, 34); g.fill();
-    g.fillStyle = "#FDFEFA"; box(-a, -b, w, h, 34); g.fill();
+    g.fillStyle = S.ink("white"); box(-a, -b, w, h, 34); g.fill();
     const half = (back, skin, name, sum) => {
       g.save(); g.beginPath(); g.moveTo(-a + l, -b + t); g.lineTo(a - l, -b + t); g.lineTo(a - l, -44); g.lineTo(-a + l, 44); g.closePath(); g.clip();
       g.fillStyle = back; g.fillRect(-a, -b, w, h); g.translate(-236, -369); g.scale(2.05, 2.05); S.mole(g, skin); g.restore();
-      g.fillStyle = INK; g.font = "800 " + Math.min(50, S.fit(g, [name + "  " + sum], w - 2 * l - 20, 50, "800 #px Besley,Georgia,serif")) + "px Besley,Georgia,serif";
+      g.fillStyle = INK; g.font = "800 " + Math.min(50, S.fit(g, [name + "  " + sum], w - 2 * l - 20, 50, BOLD)) + "px " + S.face;
       g.fillText(name, -a + l, -b + 66); g.textAlign = "right"; g.fillText(sum, a - l, -b + 66); g.textAlign = "left";
     };
-    half("#2E5E3E", { fur: "#F6F8F3", eye: "#2E5E3E", iron: "#F6F8F3", flame: "#F4B62C" }, "You", you);
-    g.rotate(Math.PI); half("#F4B62C", { fur: "#16241D", eye: "#F4B62C", iron: "#16241D", flame: "#F6F8F3" }, "Opposite", other); g.rotate(-Math.PI);
+    half(S.ink("green"), { fur: S.ink("white"), eye: S.ink("green"), iron: S.ink("white"), flame: S.ink("yellow") }, "You", you);
+    g.rotate(Math.PI); half(S.ink("yellow"), { fur: INK, eye: S.ink("yellow"), iron: INK, flame: S.ink("white") }, "Opposite", other); g.rotate(-Math.PI);
     g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(-a + l, -b + t, w - 2 * l, h - 2 * t); g.beginPath(); g.moveTo(-a + l, 44); g.lineTo(a - l, -44); g.stroke();
     g.restore();
   }
   function card(canvas, W, H, scale, v, turn) {
-    const g = S.sheet(canvas, W, H, scale), h = H / W * 1000; g.fillStyle = "#0E2119"; g.fillRect(0, 0, 1000, h);
+    const g = S.sheet(canvas, W, H, scale), h = H / W * 1000; g.fillStyle = S.ink("dusk"); g.fillRect(0, 0, 1000, h);
     face(g, 500, h / 2, Math.min(1, (h - 70) / 826), turn - .05, signed(v.you), signed(v.other));
   }
   /* The picture people share says what happened to every $100, never the real amounts. */
   function share(canvas, v) {
     const g = S.sheet(canvas, 1080, 1080, 1), k = Math.abs(v.you) > .005 ? 100 / Math.abs(v.you) : 0, you = v.you * k, other = v.other * k, lost = v.you < 0;
-    g.fillStyle = "#0E2119"; g.fillRect(0, 0, 1000, 1000); face(g, 318, 452, .93, -.07, signed(you), signed(other));
-    g.fillStyle = "#F6F8F3"; const lines = ["For every", "$100 I " + (lost ? "lost," : "made,")], more = ["my opposite", (other < 0 ? "lost " : "made ") + cash(other) + (lost === other < 0 ? " too." : ".")];
-    const size = S.fit(g, lines.concat(more), 324, 66, "800 #px Besley,Georgia,serif"); g.font = "800 " + size + "px Besley,Georgia,serif";
+    g.fillStyle = S.ink("dusk"); g.fillRect(0, 0, 1000, 1000); face(g, 318, 452, .93, -.07, signed(you), signed(other));
+    g.fillStyle = S.ink("white"); const lines = ["For every", "$100 I " + (lost ? "lost," : "made,")], more = ["my opposite", (other < 0 ? "lost " : "made ") + cash(other) + (lost === other < 0 ? " too." : ".")];
+    const size = S.fit(g, lines.concat(more), 324, 66, "800 #px " + S.face); g.font = "800 " + size + "px " + S.face;
     let y = 300; for (const t of lines.concat(more)) { g.fillText(t, 632, y); y += size * 1.16; }
-    g.font = "500 34px \"National Park\",sans-serif"; g.fillStyle = "#C9DACD"; S.wrap(g, "Same trades, other side. " + (v.costs ? "The costs hit both of us." : "No costs counted."), 632, y + 26, 324, 44);
+    g.font = "500 34px " + S.face; g.fillStyle = S.ink("pale"); S.wrap(g, "Same trades, other side. " + (v.costs ? "The costs hit both of us." : "No costs counted."), 632, y + 26, 324, 44);
     S.band(g, 1000, "Who is yours?", "candorrealitycheck.com/opposite");
   }
   window.OPPOSITE.card = card; window.OPPOSITE.share = share;

@@ -35,27 +35,22 @@
       const up = now - size;
       $("room-s").textContent = out || up <= 0 ? "" : kind === "trail" ? "The account is " + money(up) + " up, but this floor follows it. Your room can never be more than " + money(max) + "."
         : kind === "lock" ? (r.floor >= size ? "The floor has stopped at the starting balance, so from here new profit adds room." : "Until the floor stops at " + money(size) + ", new profit adds no room.") : "This floor stays where it is, so every dollar of profit adds room.";
-      // the picture: best close on top, floor below, the losses that still fit as blocks
-      const W = Math.max(300, pic.clientWidth || 640), H = W < 480 ? 300 : 340, top = 46, base = H - 44, span = Math.max(r.best - r.floor, 1);
-      const Y = (v) => Math.min(H - 14, Math.max(top, top + (r.best - v) / span * (base - top)));
-      const y = Y(now), m = W < 480 ? 62 : 78, x = W * .3, n = Math.min(r.fits, 60), step = loss / span * (base - top);
-      let g = '<rect width="' + W + '" height="' + H + '" fill="#122A20"/><rect width="' + W + '" height="' + top + '" fill="#DDE8E0"/>';
-      for (let i = 0; i < 6; i += 2) g += '<rect y="' + (top + i * (base - top) / 6) + '" width="' + W + '" height="' + (base - top) / 6 + '" fill="#163126"/>';
-      g += '<rect y="' + base + '" width="' + W + '" height="' + (H - base) + '" fill="#0E2119"/>';
-      if (y > top + 2) g += '<rect x="' + (x - m * .31) + '" y="' + top + '" width="' + m * .62 + '" height="' + (y - top) + '" fill="#050F0A"/><circle cx="' + x + '" cy="' + y + '" r="' + m * .31 + '" fill="#050F0A"/>';
-      if (!out && loss) {
-        const bx = W * .56, bw = W * .4;
-        for (let i = 0; i <= n; i++) {
-          const a = y + i * step, b = Math.min(base, a + step); if (a >= base - .5) break;
-          g += '<rect class="block" x="' + bx + '" y="' + (a + 1) + '" width="' + bw + '" height="' + Math.max(1, b - a - 2) + '" fill="' + (i === r.fits ? "#B5412C" : "#D9962B") + '"/>';
-          if (b - a > 21) g += '<text x="' + (bx + bw / 2) + '" y="' + ((a + b) / 2 + 5) + '" text-anchor="middle" fill="' + (i === r.fits ? "#fff" : "#16241D") + '">\u2212' + money(loss) + "</text>";
-        }
+      // the picture: best close on top, the floor as a road block below, and between them the losses that still fit
+      const W = Math.max(300, pic.clientWidth || 640), H = W < 480 ? 330 : 380, top = 52, base = H - 66, span = Math.max(r.best - r.floor, 1);
+      const Y = (v) => Math.min(H - 12, Math.max(top, top + (r.best - v) / span * (base - top)));
+      const y = Y(now), n = Math.min(r.fits, 60), step = loss / span * (base - top), bx = W * .56, bw = W - bx - 16, ax = W * (W < 480 ? .5 : .47), tag = "You " + money(now), tw = tag.length * 9.4 + 24;
+      let g = '<rect class="bg" width="' + W + '" height="' + H + '"/><path class="best" d="M16 ' + top + "H" + (W - 16) + '"/><text x="16" y="' + (top - 16) + '">Best close ' + money(r.best) + "</text>";
+      if (!out && loss) for (let i = 0; i <= n; i++) {
+        const last = i === r.fits, p = y + i * step, q = Math.min(last ? H - 8 : base, p + step); if (p >= base - .5) break;   // the last one goes through the floor
+        g += '<rect class="block' + (last ? " hit" : "") + '" x="' + bx + '" y="' + (p + 3) + '" width="' + bw + '" height="' + Math.max(1, q - p - 4) + '" rx="3"/>';
+        if (!last && q - p > 24) g += '<text class="' + (last ? "" : "on") + '" x="' + (bx + bw / 2) + '" y="' + ((p + q) / 2 + 6) + '" text-anchor="middle">\u2212' + money(loss) + "</text>";
       }
-      g += '<path d="M0 ' + base + "H" + W + '" stroke="#F4B62C" stroke-width="3" stroke-dasharray="14 8"/>';
-      g += '<text x="14" y="28" fill="#16241D">' + "Best close " + money(r.best) + '</text><text x="14" y="' + (H - 16) + '" fill="#EAF1EC">Floor ' + money(r.floor) + "</text>";
-      g += '<text x="' + (W - 14) + '" y="28" text-anchor="end" fill="#16241D">You ' + money(now) + "</text>";
-      // never on the light strip: the words "Best close" stand there
-      g += '<svg x="' + (x - m * .45) + '" y="' + Math.max(top + 3, y - m * .55) + '" width="' + m + '" height="' + m * .9 + '" viewBox="30 38 168 150" style="--fur:#EAF1EC;--eye:#16241D;--iron:#EAF1EC"><use href="#mole"/></svg>';
+      if (!out && base - y > 34) g += '<path class="room" d="M' + ax + " " + (y + 12) + "V" + (base - 10) + '"/><path class="tip" d="M' + (ax - 9) + " " + (y + 20) + "l9-15 9 15zM" + (ax - 9) + " " + (base - 18) + 'l9 15 9-15z"/>';
+      const lean = 20; g += '<g class="stop"><rect x="0" y="' + base + '" width="' + W + '" height="20"/>';
+      for (let x = -lean; x < W; x += 56) g += '<path d="M' + x + " " + (base + 20) + "l" + lean + "-20h28l-" + lean + ' 20z"/>';
+      g += '</g><text x="16" y="' + (H - 18) + '">Floor ' + money(r.floor) + "</text>";
+      const py = out ? H - 46 : y + 42 > base ? y - 40 : y + 6, px = out ? W - tw - 16 : 16;
+      g += (out ? "" : '<path class="you" d="M16 ' + y + "H" + (W - 16) + '"/>') + '<rect class="plate' + (out ? " hit" : "") + '" x="' + px + '" y="' + py + '" width="' + tw + '" height="34" rx="6"/><text x="' + (px + 12) + '" y="' + (py + 23) + '">' + tag + "</text>";
       pic.setAttribute("viewBox", "0 0 " + W + " " + H); pic.innerHTML = g;
       pic.setAttribute("aria-label", "Best close " + money(r.best) + ", balance " + money(now) + ", floor " + money(r.floor));
     };
