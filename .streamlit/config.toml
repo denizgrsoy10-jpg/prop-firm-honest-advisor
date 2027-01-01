@@ -9,22 +9,17 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#2E5E3E"
-backgroundColor = "#F6F8F3"
-secondaryBackgroundColor = "#E3EBE3"
-textColor = "#16241D"
-linkColor = "#2E5E3E"
-borderColor = "#C9D2C6"
-baseRadius = "4px"
-font = "National Park, sans-serif"
-headingFont = "Besley, serif"
+primaryColor = "#00774C"
+backgroundColor = "#DCEDF6"
+secondaryBackgroundColor = "#F8FAFD"
+textColor = "#11182C"
+linkColor = "#0C54AC"
+borderColor = "#9DB3C4"
+baseRadius = "10px"
+font = "Overpass, sans-serif"
+headingFont = "Overpass, sans-serif"
 
 [[theme.fontFaces]]
-family = "Besley"
-url = "app/static/besley.woff2"
-weight = "400 900"
-
-[[theme.fontFaces]]
-family = "National Park"
-url = "app/static/national-park.woff2"
-weight = "200 800"
+family = "Overpass"
+url = "app/static/overpass.woff2"
+weight = "300 900"

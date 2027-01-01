@@ -70,24 +70,34 @@ _daily_cleanup()
 st.markdown(
     '<meta name="google" content="notranslate">'
     '<style>html{-webkit-translate:no;}'
-    '[data-testid=stMetricValue]{font-size:1.5rem;white-space:normal;line-height:1.25}'
+    '[data-testid=stMetricValue]{font-size:1.75rem;font-weight:800;white-space:normal;line-height:1.2}'
     '[data-testid=stMetricValue]>div{white-space:normal;overflow:visible}'
     '.cores{width:100%;border-collapse:collapse;margin:.4rem 0 1rem}'
     '.cores th{text-align:left;font-weight:700;font-size:.9rem;padding:.4rem .6rem .4rem 0;'
-    'border:0;border-bottom:2px solid #16241D}'
-    '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #D5DBD0;'
+    'border:0;border-bottom:2px solid #11182C}'
+    '.cores td{padding:.6rem .6rem .6rem 0;border:0;border-bottom:1px solid #B9CCD8;'
     'vertical-align:middle;font-size:.95rem;line-height:1.3}'
-    '.cores td:nth-child(2){width:38%;min-width:110px}'
-    '.core{display:flex;height:16px;border-radius:2px;overflow:hidden;background:#D5DBD0}'
+    '.cores td:nth-child(2){width:33%;min-width:110px}.cores td:nth-child(n+3):nth-child(-n+4){white-space:nowrap}'
+    '.core{display:flex;gap:2px;height:18px;overflow:hidden;background:none}'
     '.core i{display:block;height:100%}'
     '.keys{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.9rem;margin:.2rem 0}'
     '.keys span{display:inline-flex;align-items:center;gap:.4rem}'
     '.keys i{width:12px;height:12px;border-radius:2px}'
     '@media(max-width:560px){.cores,.cores tbody,.cores tr,.cores td{display:block}'
-    '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #D5DBD0}'
+    '.cores .hd{display:none}.cores tr{padding:.7rem 0;border-bottom:1px solid #B9CCD8}'
     '.cores td{border:0;padding:.12rem 0}.cores td:nth-child(2){width:100%;padding:.35rem 0}'
     '.cores td[data-l]{display:inline-block;margin-right:1.1rem}h1{font-size:2.1rem!important}'
-    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4F6057}}'
+    '.cores td[data-l]:before{content:attr(data-l) " ";color:#4B5669}}'
+    # the same road signs as candorrealitycheck.com: the question is a green sign, the button to press is yellow
+    'h1,h2,h3,h4{font-weight:800!important;letter-spacing:-.015em!important}'
+    '[data-testid=stHeading] h1{background:#00774C;color:#F8FAFD;border-radius:24px;padding:1.9rem 2rem 1.7rem;'
+    'box-shadow:inset 0 0 0 7px #00774C,inset 0 0 0 11px #F8FAFD;line-height:1.05;margin:.6rem 0 .5rem}'
+    '[data-testid=stBaseButton-primary]{background:#FFCC00;border-color:#FFCC00;color:#11182C;padding:.8rem 1.4rem .7rem}'
+    '[data-testid=stBaseButton-primary] p{font-weight:800;font-size:1.125rem}'
+    '[data-testid=stBaseButton-primary]:hover,[data-testid=stBaseButton-primary]:focus{background:#11182C;border-color:#11182C;color:#F8FAFD}'
+    '[data-testid=stBaseButton-primary]:disabled{background:#B9CCD8;border-color:#B9CCD8;color:#4B5669}'
+    '[data-testid=stBaseButton-secondary],[data-testid=stBaseLinkButton-secondary]{border:2px solid #11182C!important}'
+    '@media(max-width:560px){[data-testid=stHeading] h1{padding:1.5rem 1.5rem 1.3rem}}'
     '</style>',
     unsafe_allow_html=True,
 )
@@ -335,11 +345,11 @@ def _is_example(upload) -> bool:
     return len(data) < 2000 and data.split() == EXAMPLE_CSV.encode().split()
 
 
-OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#D9962B"),
-            ("max_drawdown", "Maximum drawdown", "#40566A"),
-            ("daily_loss_limit", "Daily loss limit", "#B5412C"),
-            ("target_not_reached", "Ran out of days", "#AEB9B1"),
-            ("other", "Other rule", "#7C8790")]
+OUTCOMES = [("passed", "Passed", "#00774C"), ("trailing_drawdown", "Trailing floor", "#FE8921"),
+            ("max_drawdown", "Maximum drawdown", "#0C54AC"),
+            ("daily_loss_limit", "Daily loss limit", "#C21821"),
+            ("target_not_reached", "Ran out of days", "#7E8AA3"),
+            ("other", "Other rule", "#4B5669")]
 
 
 def _cores_html(rows):
@@ -1025,7 +1035,7 @@ if ss.daily_pnls is not None:
             st.markdown("#### One simulated attempt")
             st.line_chart({"Profit or loss ($)": [round(x - full["equity_start"])
                                                   for x in full["equity_curve"]]},
-                          color="#2E5E3E")
+                          color="#00774C")
             st.caption("One of thousands. It shows what an attempt looks like, not what to expect.")
 
         _dna = full["risk_dna"]

@@ -36,4 +36,4 @@ ends it and what the retries would cost. Statistical simulation, not advice.
 `PAYMENT_MODE` is `mock` until a payment provider is connected. In that mode the full
 report opens without a charge and the app says so.
 
-Fonts: Besley and National Park, SIL Open Font License (`fonts/`).
+Font: Overpass, SIL Open Font License (`fonts/`).

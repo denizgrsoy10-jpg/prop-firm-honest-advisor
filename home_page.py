@@ -25,7 +25,7 @@ from reportlab.platypus import Flowable, PageBreak, Paragraph
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAGNET = os.path.join(HERE, "assets", "candor-magnet.png")
 HELP = "gamblingtherapy.org"
-GREEN, LIGHT, GOLD, BRICK = "#2E5E3E", "#8DB596", "#F4B62C", "#B5412C"
+GREEN, LIGHT, GOLD, BRICK = "#00774C", "#7DC2A4", "#FFCC00", "#C21821"
 MANY = 50                     # from here on "about so many attempts" says nothing any more
 
 LANGS = {"en": "English", "es": "Español", "pt": "Português", "fr": "Français", "de": "Deutsch",
@@ -344,7 +344,10 @@ def challenge(report: dict, firm: str, lang: str, public: bool = False) -> dict:
 
 
 # ------------------------------------------------------------------------------- the sheet
-INK, MUTED, LINE = colors.HexColor("#16241D"), colors.HexColor("#4F6057"), colors.HexColor("#D5DBD0")
+INK, MUTED, LINE = colors.HexColor("#11182C"), colors.HexColor("#4B5669"), colors.HexColor("#B9CCD8")
+BLUE = colors.HexColor("#0C54AC")
+
+
 def _blank(n: int) -> str:
     return '<u width="0.7" offset="-2.5">' + "&nbsp;" * n + "</u>"
 
@@ -354,7 +357,7 @@ class Sheet(Flowable):
     height is left goes to the lines people write on. Where a language needs more room than that,
     the type gets a little smaller, never the margins."""
 
-    NOTE, WRITE = 66 * mm, 8.5 * mm
+    NOTE, WRITE = 64.5 * mm, 8.5 * mm
 
     def __init__(self, page: dict, fonts: tuple[str, str, str]):
         super().__init__()
@@ -377,8 +380,13 @@ class Sheet(Flowable):
         p.drawOn(self.c, x, y - h)
         return y - h
 
+    @staticmethod
+    def _plate(c, x, y, w, h, fill, line, r):
+        from pdf_export import plate
+        plate(c, x, y, w, h, fill, line, r)
+
     def draw(self):
-        for self.k in (1, .97, .94, .91):        # tried out on a sheet nobody sees
+        for self.k in (1, .97, .94, .91, .89):        # tried out on a sheet nobody sees
             self._body(Canvas(io.BytesIO()))
             if self.pitch >= self.WRITE:
                 break
@@ -387,17 +395,19 @@ class Sheet(Flowable):
     def _body(self, c):
         self.c, p, full = c, self.page, self.width
         c.saveState()
-        y = self._put(escape(p["title"]), 0, self.height, full, 27, 1.15, self.head)
-        y = self._put(escape(p["lead"]), 0, y - 8, full, 11.5, 1.4)
+        q, h = self._text(escape(p["title"]), full - 44, 24, 1.1, self.head, colors.white)
+        y = self.height - h - 22                 # blue, because on a road blue is where you rest
+        self._plate(c, 0, y, full, h + 22, BLUE, colors.white, 10)
+        q.drawOn(c, 22, y + 13)
+        y = self._put(escape(p["lead"]), 0, y - 11, full, 11.5, 1.4)
         y = self._put(escape(p["says"]), 0, y - 14, full, 15, 1.2, self.head) - 5
         for row in p["rows"]:
             y = self._row(c, p, full, y, row)
         if p["then"]:
-            top = y - 10
-            low = self._put(escape(p["then"]), 12, top, full - 12, 11.5, 1.4, self.bold)
-            c.setFillColor(colors.HexColor(GOLD))
-            c.rect(0, low - 2, 3.5, top - low + 2, stroke=0, fill=1)
-            y = low - 2
+            q, h = self._text(escape(p["then"]), full - 28, 12, 1.35, self.bold)
+            y -= h + 20
+            self._plate(c, 0, y, full, h + 14, colors.HexColor(GOLD), INK, 7)
+            q.drawOn(c, 14, y + 8)
         if p["small"]:
             y = self._put(escape(p["small"]), 0, y - 6, full, 9.5, 1.35, color=MUTED)
         y = self._put(escape(p["cannot"]), 0, y - 15, full, 15, 1.2, self.head)
@@ -467,7 +477,8 @@ class Sheet(Flowable):
         self._put(escape(p["cut"]), 0, top + 1 * mm, full, 8.5, 1.3, color=MUTED)
         c.setStrokeColor(INK)
         c.setLineWidth(1)
-        c.roundRect(x, 0, wide, top - 10 * mm, 3, stroke=1, fill=0)
+        c.setLineWidth(1.8)
+        c.roundRect(x, 0, wide, top - 10 * mm, 9, stroke=1, fill=0)
         c.setFillColor(colors.white)
         c.circle(full / 2, top - 10 * mm, 7.8 * mm, stroke=0, fill=1)
         if os.path.exists(MAGNET):
