@@ -98,6 +98,12 @@ def render_admin():
     st.caption(f"Storage backend: **{a['backend']}**"
                + ("  ⚠️ local (ephemeral) — set Supabase secrets for real persistence."
                   if a["backend"] == "local" else "  ✓ persistent"))
+    st.markdown("**Visits that read a file, by week**")
+    st.table([{"Week from": w["week"], "Own file": w["own"], "Our sample": w["sample"],
+               "Own: prop firm": w["prop_firm"], "Own: own account": w["own_account"],
+               "Own: bot check": w["bot"]} for w in tracking.file_reads_by_week()[:8]]
+             or [{"Week from": "none yet", "Own file": 0, "Our sample": 0}])
+    st.caption("Visits, not people. Our own tries are in here too.")
     c = st.columns(4)
     c[0].metric("Reports", a["total_reports"])
     c[1].metric("Leads", a["leads"])

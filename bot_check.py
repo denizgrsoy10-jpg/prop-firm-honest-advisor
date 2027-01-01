@@ -80,7 +80,14 @@ def single(trades, bets: dict | None = None, seed: int = 11) -> dict:
     return d
 
 
-def compare(live, test, seed: int = 12) -> dict | None:
+def carries_losses(b: dict | None) -> bool:
+    """Martingale, or a grid that closes almost no position at a loss. Its losses are rare and
+    huge, so two stretches of the very same bot can look like two different bots."""
+    return bool(b) and (b["chases"] or (b["adds"] >= max(5, 0.05 * b["trades"])
+                                        and sum(x < 0 for x in b["nets"]) < 0.10 * len(b["nets"])))
+
+
+def compare(live, test, seed: int = 12, bets=()) -> dict | None:
     """If the bot had not changed, how often would a gap this wide still show up?
 
     Both sides are samples, so both are redrawn: one stretch as long as the test and one as
@@ -104,6 +111,8 @@ def compare(live, test, seed: int = 12) -> dict | None:
         kind = "unclear"
     else:
         kind = "different"
+    if kind in ("unclear", "different") and any(carries_losses(b) for b in bets):
+        kind = "unsure"
     return {"live": a, "test": b, "gap": float(gap), "as_weak": as_weak, "kind": kind,
             "cost_part": float(min(1.0, max(0.0, extra_cost / gap))) if gap > 0 else 0.0,
             "needed": _trades_needed(x, len(live), gap, rng) if kind in ("luck", "unclear") else None}
@@ -196,6 +205,7 @@ HEADLINE = {
     "luck": "A gap like this is normal luck",
     "unclear": "Luck could explain this gap, but not easily",
     "different": "Luck does not explain this gap",
+    "unsure": "This gap cannot be judged for a bot like this",
 }
 
 
@@ -204,6 +214,11 @@ def compare_text(c: dict) -> str:
     often = "fewer than 1" if k < 1 else f"about {k:.0f}"
     if c["kind"] == "no_gap":
         return (f"Per average loss, the {n} live trades did as well as the tested ones or better.")
+    if c["kind"] == "unsure":
+        return ("In these files the size grows after a loss, or losing trades are added to instead of "
+                "closed. Such a bot looks calm for a long time and then gives a lot back at once. Two "
+                "stretches of the same unchanged bot can differ this much, so the gap does not show "
+                "that the bot changed. It does not show that the bot is fine either.")
     s = (f"If the bot had not changed at all, a gap this wide would still show up in {often} of 100 "
          f"cases, given {n} live trades and {c['test']['n']} tested ones.")
     if c["kind"] == "different":

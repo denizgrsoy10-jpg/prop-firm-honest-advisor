@@ -148,12 +148,12 @@ def test_live_without_ids_shows_no_checkout(ls, monkeypatch):
     monkeypatch.delenv("LEMONSQUEEZY_VARIANT_FULL")
     at = _upload_demo(_app(license_key=KEY1))
     assert not _open(at) and not at.get("link_button")          # nothing to pay
-    at.checkbox(key="consent_payment").check().run()
-    assert _open(_press(at, "Open the full report (no charge)")) and not ls.calls
+    assert all(c.key != "consent_payment" for c in at.checkbox)   # no payment, no payment box
+    assert _open(_press(at, "Open the full report, free")) and not ls.calls
 
 def test_demo_mode_still_works(ls, monkeypatch):
     monkeypatch.setenv("PAYMENT_MODE", "mock")
     at = _upload_demo(_app())
     assert not _open(at)
-    at.checkbox(key="consent_payment").check().run()
-    assert _open(_press(at, "Open the full report (no charge)"))
+    assert all(c.key != "consent_payment" for c in at.checkbox)   # no payment, no payment box
+    assert _open(_press(at, "Open the full report, free"))

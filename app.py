@@ -232,6 +232,19 @@ def _live_paywall(kind, consent, log_consent, success_event):
             st.error(LICENSE_MESSAGES["invalid"])
 
 
+def _full_report_head():
+    """While payments are closed the report is free, and the page says only that."""
+    price = payments.get_price_display("full_report")
+    if LIVE:
+        st.subheader(f"4. Full report, {price}")
+        st.write("Candor is in early access. The engine works and the reports are real. "
+                 f"{_md(price)} is the early price for one full report.")
+    else:
+        st.subheader("4. Full report, free for now")
+        st.write("Payments are not open yet, so the full report opens free of charge. No card "
+                 f"needed. Once they open, one report will cost {_md(price)}.")
+
+
 def _reset():
     for k in ("daily_pnls", "meta", "preview", "checkout", "market_label",
               "preview_market", "report_id", "oa_preview", "account_size"):
@@ -242,6 +255,14 @@ def _reset():
     ss["logged"] = False
     ss["legal_logged_upload"] = False
     ss["legal_logged_payment"] = False
+    ss["oa_balance"] = None                # the next file may come from another account
+
+
+def _new_file():
+    """Another file, or the sample, replaces the one on screen. Without this the page kept
+    showing the results of the first file."""
+    if ss.daily_pnls is not None:
+        _reset()
 
 
 def _demo_path():
@@ -256,6 +277,26 @@ UPLOAD_TYPES = ["csv", "xlsx", "html", "htm"]
 UPLOAD_HELP = ("The history report from **MT4 or MT5** as you saved it, or any **CSV** with "
                "one row per trade. Your file is used only for this simulation and is not "
                "stored.")
+
+NO_BALANCE = ("Your file does not say how large the account was. Type the balance you started "
+              "with in the box above, and the preview opens.")
+# The file people can download to see the layout. It has a deposit row, so its balance is known.
+EXAMPLE_CSV = (
+    "Open Time,Symbol,Type,Volume,Close Time,Commission,Swap,Profit\n"
+    "2026-01-02 09:00,,balance,,2026-01-02 09:00,0.00,0.00,10000.00\n"
+    "2026-01-05 09:14,XAUUSD,buy,0.50,2026-01-05 14:32,-3.20,-0.80,125.40\n"
+    "2026-01-05 15:02,EURUSD,sell,0.30,2026-01-05 16:10,-1.90,0.00,-60.20\n"
+    "2026-01-06 08:47,NAS100,buy,0.20,2026-01-06 11:05,-1.10,-0.40,88.00\n"
+    "2026-01-07 07:33,GBPUSD,sell,0.40,2026-01-07 09:48,-2.40,0.00,-42.10\n"
+    "2026-01-07 13:05,XAUUSD,buy,0.60,2026-01-07 15:20,-3.80,-1.20,210.75\n"
+)
+
+
+def _is_example(upload) -> bool:
+    """Our own example file, downloaded and sent back. Not a person's history."""
+    data = upload.getvalue()
+    return len(data) < 2000 and data.split() == EXAMPLE_CSV.encode().split()
+
 
 OUTCOMES = [("passed", "Passed", "#4F8A5B"), ("trailing_drawdown", "Trailing floor", "#D9962B"),
             ("max_drawdown", "Maximum drawdown", "#40566A"),
@@ -304,19 +345,19 @@ def _render_own_account():
 
     # --- 1) account inputs ---------------------------------------------------
     st.subheader("1. Your account")
-    ss.setdefault("oa_balance", 10000.0)
     if ss.get("oa_found_balance"):        # a deposit read from the file just uploaded
         ss["oa_balance"] = max(100.0, float(ss.pop("oa_found_balance")))
     c1, c2, c3 = st.columns(3)
-    start_balance = c1.number_input("Starting balance (USD)", min_value=100.0,
-                                    step=500.0, key="oa_balance")
+    start_balance = c1.number_input("Starting balance (USD)", min_value=100.0, value=None,
+                                    step=500.0, key="oa_balance", placeholder="From your file")
     leverage = c2.number_input("Leverage (e.g. 30 for 1:30)",
                                min_value=1.0, value=30.0, step=1.0)
     stop_out_pct = c3.number_input("Broker stop-out % (optional)",
                                    min_value=10.0, max_value=100.0,
                                    value=50.0, step=5.0)
     st.caption("Used only for margin-pressure context. Estimated from "
-               "uploaded history; not a forecast.")
+               "uploaded history; not a forecast. Leave the balance empty if your file shows "
+               "the first deposit.")
 
     # --- 2) upload (with consent) -------------------------------------------
     st.subheader("2. Upload your trade history")
@@ -327,10 +368,10 @@ def _render_own_account():
         st.caption("Tick the box above to enable the upload.")
 
     up = st.file_uploader("Trade history", type=UPLOAD_TYPES,
-                          key="oa_uploader",
+                          key="oa_uploader", on_change=_new_file,
                           disabled=not _consent_upload)
     use_demo = st.button("No file at hand? Try the invented sample", key="oa_demo",
-                         disabled=not _consent_upload)
+                         on_click=_new_file, disabled=not _consent_upload)
 
     if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
         analytics.log_event("oa_upload_started", {"demo": bool(use_demo)})
@@ -350,6 +391,7 @@ def _render_own_account():
             ss.daily_pnls, ss.meta = daily, meta
             ss.used_demo = bool(use_demo)
             analytics.log_event("oa_parse_success", {"n_days": meta["n_days"]})
+            tracking.count_file_read(ss, "own_account", own=not use_demo and not _is_example(up))
             if meta.get("start_balance"):
                 ss["oa_found_balance"] = meta["start_balance"]
                 st.rerun()
@@ -359,6 +401,11 @@ def _render_own_account():
 
     if ss.daily_pnls is None:
         st.button("Start over", on_click=_reset, key="oa_reset_top")
+        return
+
+    if not start_balance:                 # never guess it: every band below depends on it
+        st.info(NO_BALANCE)
+        st.button("Start over", on_click=_reset, key="oa_reset_no_balance")
         return
 
     # --- 3) free preview ----------------------------------------------------
@@ -396,17 +443,12 @@ def _render_own_account():
     _sync_unlock("own_account")
     # --- 4) paywall / locked report -----------------------------------------
     if not ss.unlocked:
-        st.subheader("4. Full report, $9")
-        st.write("Candor is in early access. The engine works and the reports are real. "
-                 "\\$9 is the early price for one full report.")
-        if payments.mode() == "mock":
-            st.warning("Test mode: the button below does **not** charge anything. "
-                       "Payments are not connected yet.")
+        _full_report_head()
         st.write("Locked: drawdown-band table, killer behavior detail, "
                  "margin pressure, what-if lab, personal risk-control "
                  "checklist, PDF.")
-        _consent_payment = st.checkbox(PAY_CONSENT_TEXT,
-                                       key="oa_consent_payment")
+        _consent_payment = LIVE and st.checkbox(PAY_CONSENT_TEXT,
+                                                key="oa_consent_payment")
         def _log_consent():
             if not ss.get("legal_logged_payment"):
                 tracking.log_legal_acceptance(
@@ -417,10 +459,8 @@ def _render_own_account():
         if LIVE:
             _live_paywall("own_account", _consent_payment, _log_consent,
                           "oa_payment_success")
-        elif st.button("Open the full report (no charge)", type="primary",
-                       disabled=not _consent_payment, key="oa_unlock"):
+        elif st.button("Open the full report, free", type="primary", key="oa_unlock"):
             analytics.log_event("oa_unlock_clicked")
-            _log_consent()
             ss.checkout = payments.create_checkout("full_report")
         if ss.checkout:
             if ss.checkout["checkout_url"] == "MOCK_CHECKOUT":
@@ -623,17 +663,9 @@ with st.expander("Where do I get the file?"):
         "**Anything else**\n\n"
         "A CSV with one row per trade and a **Profit** column. Add a close time column so "
         "trades can be grouped by day. Commission and swap columns are included when "
-        "they are there."
+        "they are there. If the file has no deposit row, we ask you for the account balance."
     )
-    _sample_csv = (
-        "Open Time,Symbol,Type,Volume,Close Time,Commission,Swap,Profit\n"
-        "2026-01-05 09:14,XAUUSD,buy,0.50,2026-01-05 14:32,-3.20,-0.80,125.40\n"
-        "2026-01-05 15:02,EURUSD,sell,0.30,2026-01-05 16:10,-1.90,0.00,-60.20\n"
-        "2026-01-06 08:47,NAS100,buy,0.20,2026-01-06 11:05,-1.10,-0.40,88.00\n"
-        "2026-01-07 07:33,GBPUSD,sell,0.40,2026-01-07 09:48,-2.40,0.00,-42.10\n"
-        "2026-01-07 13:05,XAUUSD,buy,0.60,2026-01-07 15:20,-3.80,-1.20,210.75\n"
-    )
-    st.download_button("Download an example file", _sample_csv,
+    st.download_button("Download an example file", EXAMPLE_CSV,
                        file_name="candor-example-trades.csv", mime="text/csv")
 
 # Pre-upload consent (clickwrap, logged to Supabase on first valid upload)
@@ -642,8 +674,10 @@ _consent_upload = st.checkbox(
 if not _consent_upload:
     st.caption("Tick the box above to enable the upload.")
 
-up = st.file_uploader("Trade history", type=UPLOAD_TYPES, disabled=not _consent_upload)
-use_demo = st.button("No file at hand? Try the invented sample", disabled=not _consent_upload)
+up = st.file_uploader("Trade history", type=UPLOAD_TYPES, on_change=_new_file,
+                      disabled=not _consent_upload)
+use_demo = st.button("No file at hand? Try the invented sample", on_click=_new_file,
+                     disabled=not _consent_upload)
 
 if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
     analytics.log_event("upload_started", {"demo": bool(use_demo)})
@@ -667,6 +701,7 @@ if (up is not None or use_demo) and ss.daily_pnls is None and _consent_upload:
         ss.used_demo = bool(use_demo)
         ss.market_label = "All"
         analytics.log_event("parse_success", {"n_days": meta["n_days"]})
+        tracking.count_file_read(ss, "prop_firm", own=not use_demo and not _is_example(up))
     except TradeParseError as e:
         analytics.log_event("parse_failed")
         st.error(str(e))
@@ -687,15 +722,18 @@ if ss.daily_pnls is not None:
     _found = (ss.meta or {}).get("start_balance")
     _bal = st.number_input(
         "Balance of the account these trades come from (USD)", min_value=0.0,
-        value=float(_found or 0.0), step=1000.0,
+        value=float(_found) if _found else None, step=1000.0, placeholder="For example 10000",
         help="Used to keep your risk the same. If you made 1% a day on a 10,000 account, we "
              "test 1% a day on the challenge.")
-    if _bal > 0:
-        st.caption(("Read from the deposits in your file. " if _found and _bal == _found else "")
-                   + f"Your results are resized by {_size / _bal:.2g}x to fit a "
-                     f"\\${_size:,.0f} challenge.")
-    else:
-        st.caption("Leave it at 0 to test the same dollar amounts as in your file.")
+    if not _bal:
+        # Without it a small account's dollars would meet a large challenge's limits,
+        # and the preview would be wrong. So no preview until we know.
+        st.info(NO_BALANCE)
+        st.button("Start over", on_click=_reset, key="reset_no_balance")
+        st.stop()
+    st.caption(("Read from the deposits in your file. " if _found and _bal == _found else "")
+               + f"Your results are resized by {_size / _bal:.2g}x to fit a "
+                 f"\\${_size:,.0f} challenge.")
 
     filtered = [g for g in (apply_account_size(f, _size) for f in in_market) if g]
     _left_out = len(in_market) - len(filtered)
@@ -749,12 +787,7 @@ if ss.daily_pnls is not None:
     _sync_unlock("prop_firm")
     # --- 3) paywall / locked full report ------------------------------------
     if not ss.unlocked:
-        st.subheader("4. Full report, $9")
-        st.write("Candor is in early access. The engine works and the reports are real. "
-                 "\\$9 is the early price for one full report.")
-        if payments.mode() == "mock":
-            st.warning("Test mode: the button below does **not** charge anything. "
-                       "Payments are not connected yet.")
+        _full_report_head()
         st.markdown("In the full report:\n"
                     f"- All {len(filtered)} rule sets by name, with how often each one passes\n"
                     "- After the pass: how often you reach a first payout, how much and when\n"
@@ -766,7 +799,8 @@ if ss.daily_pnls is not None:
         st.markdown("[See a finished sample report](https://candorrealitycheck.com/"
                     "candor-sample-report.pdf)")
 
-        _consent_payment = st.checkbox(
+        # The payment box belongs to a payment. A free report asks for nothing more.
+        _consent_payment = LIVE and st.checkbox(
             tracking.PAY_CONSENT, key="consent_payment")
 
         def _log_consent():
@@ -782,10 +816,8 @@ if ss.daily_pnls is not None:
         if LIVE:
             _live_paywall("prop_firm", _consent_payment, _log_consent,
                           "payment_success")
-        elif st.button("Open the full report (no charge)", type="primary",
-                       disabled=not _consent_payment):
+        elif st.button("Open the full report, free", type="primary"):
             analytics.log_event("unlock_clicked")
-            _log_consent()
             ss.checkout = payments.create_checkout("full_report")
 
         if ss.checkout:

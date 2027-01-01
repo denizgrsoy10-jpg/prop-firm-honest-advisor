@@ -162,6 +162,40 @@ def log_admin_event(event_type: str, report_id=None, email=None, metadata=None) 
 
 
 
+# How many people bring a file of their own? One row per visit, part and kind: the day and these
+# two words, nothing about the person or the file. The privacy notice describes exactly this.
+PARTS = ("prop_firm", "own_account", "bot")
+
+
+def count_file_read(session, part: str, own: bool) -> None:
+    """Call after a file was read. `session` remembers it, so a visit counts once per kind."""
+    event = f"file_read_{part}_{'own' if own else 'sample'}"
+    if part not in PARTS or session.get(event):
+        return
+    session[event] = True
+    try:
+        db.get_store().insert("admin_events", {
+            "event_id": uuid.uuid4().hex, "event_type": event,
+            "created_at": date.today().strftime("%Y-%m-%dT00:00:00Z")})       # the day, no time
+    except Exception:
+        pass                              # counting never stands in a visitor's way
+
+
+def file_reads_by_week() -> list[dict]:
+    """Newest week first: {"week": Monday, "own": n, "sample": n, "prop_firm": own files there, ...}"""
+    weeks: dict = {}
+    for part in PARTS:
+        for kind in ("own", "sample"):
+            for r in db.get_store().select("admin_events", {"event_type": f"file_read_{part}_{kind}"},
+                                           select="created_at", order="created_at.desc", limit=1000):
+                day = date.fromisoformat(str(r["created_at"])[:10])
+                w = weeks.setdefault((day - timedelta(days=day.weekday())).isoformat(),
+                                     {"own": 0, "sample": 0, **dict.fromkeys(PARTS, 0)})
+                w[kind] += 1
+                w[part] += kind == "own"
+    return [{"week": k, **weeks[k]} for k in sorted(weeks, reverse=True)]
+
+
 def log_legal_acceptance(*, source: str,
                         consent_text: str,
                         report_id: str | None = None,
