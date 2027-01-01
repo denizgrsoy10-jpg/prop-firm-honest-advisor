@@ -153,7 +153,7 @@
     for (const [k, id] of [["in", "put"], ["left", "left"], ["m", "months"], ["debt", "debt"]]) $(id).value = q.get(k) !== null && +q.get(k) >= 0 ? +q.get(k) : "";
     $("limit").value = Math.round(+q.get("left") * .7); if (/^\d{4}-\d\d-\d\d$/.test(q.get("day") || "")) $("day").value = q.get("day");
     $("name").value = $("me").value = ""; document.querySelectorAll("[name=why]").forEach((n) => { n.checked = false; }); if (!+q.get("left")) document.querySelector("[name=next][value=both]").checked = true;
-    $("example").textContent = "These amounts came with you. Check them: money that went in later may be missing."; try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    $("example").textContent = "These amounts came with you. Check them and the currency. Money that went in later may be missing."; try { history.replaceState(null, "", location.pathname); } catch (e) {}
   }
   draw(); S.live(form, draw, paint);
 })();
