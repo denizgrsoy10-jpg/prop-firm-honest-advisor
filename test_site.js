@@ -47,5 +47,27 @@ const base = run({}).half;
 if (!(run({ win: 21, loss: 22.5 }).half > base * 1.6 && run({ wins: .48 }).half > base && run({ money: 4000 }).half > base && run({ shrink: true }).half > base)) { bad++; console.log("the expiry date moves the wrong way"); }
 if (run({ wins: .6, seen: 900 }).half !== Infinity) { bad++; console.log("a clear edge should get no date"); }
 if (E.dots("EXP 07 JUN 2027").at.some(([x, y]) => x < 0 || y < 0 || y > 6)) { bad++; console.log("the printed code leaves its line"); }
+// Your opposite: the sums must close, and the coin must agree with a plain simulation.
+vm.runInContext(fs.readFileSync(path.join(dir, "opposite.js"), "utf8"), ctx);
+const me = { n: 120, wins: .46, win: 42, loss: 45, cost: 3 }, tw = w.OPPOSITE.twin(me), cents = (x) => Math.round(x * 100) / 100;
+say("you and your opposite", [cents(tw.you), cents(tw.other), cents(tw.you + tw.other), cents(tw.turn)], [-597.6, -122.4, -720, 2.49]);
+say("at the turning cost the opposite breaks even", Math.abs(cents(w.OPPOSITE.twin(Object.assign({}, me, { cost: 2.49 })).other)), 0);
+say("a cost above the average loss gives no coin", isNaN(w.OPPOSITE.twin(Object.assign({}, me, { cost: 50 })).worse), true);
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+for (const o of [me, { n: 300, wins: .5, win: 50, loss: 52, cost: 2 }, { n: 40, wins: .6, win: 30, loss: 44, cost: 1 }, { n: 2000, wins: .49, win: 20, loss: 20, cost: 1 }]) {
+  const t = w.OPPOSITE.twin(o), even = (o.loss - o.cost) / (o.win + o.loss), got = Math.round(o.n * o.wins), runs = 20000; let under = 0;
+  for (let i = 0; i < runs; i++) { let k = 0; for (let j = 0; j < o.n; j++) k += rnd() < even; under += k < got ? 1 : k === got ? .5 : 0; }
+  if (Math.abs(under / runs - t.worse) > .015) { bad++; console.log("coin tossers under", JSON.stringify(o), t.worse, "the simulation says", under / runs); }
+}
+// A promise followed to the end: month by month by hand, and every kind of answer.
+vm.runInContext(fs.readFileSync(path.join(dir, "claim.js"), "utf8"), ctx);
+const F = w.CLAIM.follow, pr = { rate: .2, per: "month", months: 24, start: 1000 }, fo = F(pr);
+let m = 0, sum = 1000; while (sum < w.CLAIM.ALL) { sum *= 1.2; m++; }
+say("20% a month", [Math.round(fo.year * 1000) / 10, Math.round(fo.today), Math.ceil(fo.all * 12 + 24), fo.kind], [791.6, 79497, m, "sold"]);
+say("what kind of promise", [[.01, "month"], [.03, "month"], [.01, "day"], [.2, "year"], [.25, "year"]].map((x) => F(Object.assign({}, pr, { rate: x[0], per: x[1] })).kind), ["fair", "best", "sold", "fair", "best"]);
+say("sold long ago", F(Object.assign({}, pr, { rate: .5, months: 200 })).kind, "owned");
+// Every page linked from a page or the site map must be there.
+const linked = fs.readdirSync(dir).filter((f) => /\.(html|xml)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n").match(/(?:href="|candorrealitycheck\.com\/)[a-z0-9-]+\.(?:html|pdf|png|webp|css|js)/g);
+for (const f of new Set(linked.map((x) => x.replace(/^.*["/]/, "")))) if (!fs.existsSync(path.join(dir, f))) { bad++; console.log("a link leads nowhere:", f); }
 console.log(bad ? bad + " things differ" : "all " + S.scene.length + " purchase days, the text on the page and the calculators are right");
 process.exit(bad ? 1 : 0);
