@@ -1,0 +1,8 @@
+[
+  {"colour": "yellow", "lines": [["The challenge", "m"], ["costs $500", "f"]], "stay": 2.3},
+  {"colour": "white", "lines": [["Say you pass", "m"], ["1 in 4", "f"], ["times", "m"]], "stay": 2.3},
+  {"colour": "white", "lines": [["On average you need", "m"], ["4 attempts", "f"]], "stay": 2.3},
+  {"colour": "red", "lines": [["So one pass", "m"], ["costs $2,000", "f"]], "stay": 2.5},
+  {"colour": "yellow", "lines": [["And after 4 tries", "m"], ["32% still", "f"], ["have no pass", "f"]], "stay": 2.8},
+  {"exit": "candorrealitycheck.com", "sub": "Free. Put in your own fee and odds.", "stay": 3.6}
+]

@@ -1,0 +1,8 @@
+[
+  {"colour": "yellow", "lines": [["This trader", "f"], ["makes money", "f"], ["$16,840 up. Invented example.", "s"]], "stay": 2.8},
+  {"colour": "green", "lines": [["Starts the challenge on day 94", "s"], ["Passed", "f"]], "stay": 2.3},
+  {"colour": "red", "lines": [["Starts one day later", "m"], ["Over", "f"]], "stay": 2.3},
+  {"colour": "yellow", "lines": [["Same trader.", "f"], ["Same trades.", "f"]], "stay": 2.1},
+  {"colour": "white", "lines": [["Of 101 start days", "m"], ["27 pass", "f"], ["74 hit the floor", "f"]], "stay": 3.0},
+  {"exit": "candorrealitycheck.com", "sub": "Free. See which rule would stop you.", "stay": 3.6}
+]

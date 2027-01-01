@@ -1,0 +1,8 @@
+[
+  {"colour": "yellow", "lines": [["They promise you", "m"], ["20% a month", "f"]], "stay": 2.5},
+  {"colour": "white", "lines": [["After 2 years", "m"], ["$79,497", "f"], ["out of $1,000", "m"]], "stay": 2.3},
+  {"colour": "white", "lines": [["After 9 years", "m"], ["Richer than", "f"], ["anyone alive", "f"]], "stay": 2.3},
+  {"colour": "red", "lines": [["After 12 years", "m"], ["All the money", "f"], ["on earth", "f"]], "stay": 2.4},
+  {"colour": "yellow", "lines": [["So why does it", "f"], ["still cost $99?", "f"]], "stay": 2.5},
+  {"exit": "candorrealitycheck.com/claim", "sub": "Free. Type in the promise you got.", "stay": 3.6}
+]
