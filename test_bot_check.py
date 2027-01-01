@@ -74,3 +74,43 @@ def test_page_with_the_invented_bot_gives_no_orders(monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     assert "Luck" in page or "luck" in page
     assert not re.search(r"\b(you should|we recommend|stop the bot|reduce|increase your|lower your)\b", page, re.I)
+
+
+def martingale(rng, n):
+    """A coin flip that doubles after each loss, up to 32 times the first size."""
+    import datetime as dt
+    t, size, rows = dt.datetime(2026, 1, 5, 9), 0.1, []
+    for _ in range(n):
+        won = rng.random() < 0.5
+        end = t + dt.timedelta(minutes=30)
+        rows.append(f"{t:%Y-%m-%d %H:%M},EURUSD,buy,{size:.2f},1.1000,{end:%Y-%m-%d %H:%M},0,0,"
+                    f"{(1000 if won else -1000) * size:.2f}")
+        size = 0.1 if won or size >= 3.2 else size * 2
+        t = end + dt.timedelta(minutes=30)
+    from load_trades import load_history
+    _, _, trades, bets = load_history(("Open Time,Symbol,Type,Volume,Open Price,Close Time,Commission,Swap,"
+                                       "Profit\n" + "\n".join(rows)).encode())
+    return trades, bets
+
+
+def test_an_unchanged_martingale_is_never_called_a_different_bot(monkeypatch):
+    monkeypatch.setattr(bc, "DRAWS", 600)
+    monkeypatch.setattr(bc, "_trades_needed", lambda *a: None)
+    rng, before, after = np.random.default_rng(5), 0, []
+    for _ in range(60):
+        test, tb = martingale(rng, 200)
+        while sum(t[1] for t in test) <= 2000:             # nobody runs a bot whose test lost
+            test, tb = martingale(rng, 200)
+        live, lb = martingale(rng, 150)
+        before += bc.compare(live, test)["kind"] == "different"
+        after.append(bc.compare(live, test, bets=(lb, tb))["kind"])
+    assert before >= 3                                     # the fault this test is about
+    assert "different" not in after and "unsure" in after
+
+
+def test_every_kind_has_its_words():
+    rng = np.random.default_rng(6)
+    c = bc.compare(bot(rng, 200), bot(rng, 600))
+    for kind in bc.HEADLINE:
+        said = bc.compare_text({**c, "kind": kind, "needed": None})
+        assert said and ("different bot than" in said) == (kind == "different")

@@ -54,7 +54,8 @@
       g += '<path d="M0 ' + base + "H" + W + '" stroke="#F4B62C" stroke-width="3" stroke-dasharray="14 8"/>';
       g += '<text x="14" y="28" fill="#16241D">' + "Best close " + money(r.best) + '</text><text x="14" y="' + (H - 16) + '" fill="#EAF1EC">Floor ' + money(r.floor) + "</text>";
       g += '<text x="' + (W - 14) + '" y="28" text-anchor="end" fill="#16241D">You ' + money(now) + "</text>";
-      g += '<svg x="' + (x - m * .45) + '" y="' + (y - m * .55) + '" width="' + m + '" height="' + m * .9 + '" viewBox="30 38 168 150" style="--fur:' + (y < top + m * .4 ? "#16241D" : "#EAF1EC") + ";--eye:" + (y < top + m * .4 ? "#EAF1EC" : "#16241D") + ";--iron:" + (y < top + m * .4 ? "#16241D" : "#EAF1EC") + '"><use href="#mole"/></svg>';
+      // never on the light strip: the words "Best close" stand there
+      g += '<svg x="' + (x - m * .45) + '" y="' + Math.max(top + 3, y - m * .55) + '" width="' + m + '" height="' + m * .9 + '" viewBox="30 38 168 150" style="--fur:#EAF1EC;--eye:#16241D;--iron:#EAF1EC"><use href="#mole"/></svg>';
       pic.setAttribute("viewBox", "0 0 " + W + " " + H); pic.innerHTML = g;
       pic.setAttribute("aria-label", "Best close " + money(r.best) + ", balance " + money(now) + ", floor " + money(r.floor));
     };

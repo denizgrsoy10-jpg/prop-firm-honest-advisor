@@ -57,3 +57,9 @@ def test_the_report_never_tells_a_person_what_to_do():
                                  [sign * x for x in days])
         found = told.findall(json.dumps(full, default=str))
         assert not found, found
+
+
+def test_visitors_browsers_send_no_usage_data():
+    import tomllib
+    config = tomllib.loads((SITE.parent / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+    assert config["browser"]["gatherUsageStats"] is False

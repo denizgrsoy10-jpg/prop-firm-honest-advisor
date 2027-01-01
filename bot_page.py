@@ -49,20 +49,21 @@ def render(types) -> None:
         ss["legal_logged_upload"] = True
     try:
         if ss.get("bot_sample"):
-            (live, test), bets = bc.sample(), None
+            (live, test), bets, test_bets = bc.sample(), None, None
             st.info("This is an invented bot. Upload your own file to see yours.")
         else:
             live, bets = _read(live_file, "account")
-            test = _read(test_file, "test")[0] if test_file is not None else None
+            test, test_bets = _read(test_file, "test") if test_file is not None else (None, None)
     except TradeParseError as e:
         analytics.log_event("parse_failed", {"mode": "bot"})
         st.error(str(e))
         return
     analytics.log_event("preview_viewed", {"mode": "bot"})
+    tracking.count_file_read(ss, "bot", own=not ss.get("bot_sample"))
 
     with st.spinner("Redrawing the trades"):
         one = bc.single(live, bets)
-        both = bc.compare(live, test) if test else None
+        both = bc.compare(live, test, bets=(bets, test_bets)) if test else None
 
     st.subheader("2. What the trades say")
     if both:
