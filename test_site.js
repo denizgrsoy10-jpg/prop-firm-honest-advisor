@@ -66,6 +66,21 @@ let m = 0, sum = 1000; while (sum < w.CLAIM.ALL) { sum *= 1.2; m++; }
 say("20% a month", [Math.round(fo.year * 1000) / 10, Math.round(fo.today), Math.ceil(fo.all * 12 + 24), fo.kind], [791.6, 79497, m, "sold"]);
 say("what kind of promise", [[.01, "month"], [.03, "month"], [.01, "day"], [.2, "year"], [.25, "year"]].map((x) => F(Object.assign({}, pr, { rate: x[0], per: x[1] })).kind), ["fair", "best", "sold", "fair", "best"]);
 say("sold long ago", F(Object.assign({}, pr, { rate: .5, months: 200 })).kind, "owned");
+// The page for home: in every language it must carry every amount, whatever was answered, and say nothing it was not told.
+ctx.Intl = Intl; ctx.Date = Date; vm.runInContext(fs.readFileSync(path.join(dir, "tell.js"), "utf8"), ctx);
+const Q = w.TELL, keys = JSON.stringify(Object.keys(Q.T.en).filter((k) => k !== "locale"));
+for (const lang in Q.T) {
+  const q = Q.T[lang], loc = q.locale || lang, amount = (x) => new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(x);
+  if (JSON.stringify(Object.keys(q).filter((k) => k !== "locale")) !== keys || q.card.length !== 6 || q.ask.length !== 8) { bad++; console.log("the page for home misses a sentence in", lang); }
+  for (const know of ["no", "some", "yes"]) for (const next of ["stop", "limit", "both"]) for (const left of [0, 2150, 9950, 14300]) for (const debt of [0, 3050]) {
+    if (next === "limit" && !left) continue;
+    const o = { lang: lang, cur: "EUR", name: "Anna", me: "Tom", put: 9950, left: left, months: 5, debt: debt, know: know, next: next, limit: 1450, why: ["1", "3"], date: new Date(2027, 5, 7, 12), now: new Date(2027, 0, 1, 12) }, text = Q.write(o).join("\n");
+    const must = [amount(9950), "Anna", "Tom", new Intl.DateTimeFormat(loc, { month: "long", year: "numeric" }).format(new Date(2026, 7, 1))];
+    if (left) must.push(amount(left)); if (left && left !== 9950) must.push(amount(Math.abs(left - 9950))); if (debt) must.push(amount(debt)); if (next === "limit") must.push(amount(1450)); if (left && next !== "stop") must.push("2027"); if (know !== "yes") must.push(q.why1);
+    for (const x of must) if (!text.includes(x)) { bad++; console.log("the page for home in", lang, know, next, left, debt, "leaves out", x); }
+    if (/[{}]|undefined|NaN/.test(text) || (know === "yes" && text.includes(q.why1)) || (!debt && text.includes(amount(3050))) || (next === "stop" && text.includes(amount(1450)))) { bad++; console.log("the page for home in", lang, "says something it was not told:", text); }
+  }
+}
 // Every page linked from a page or the site map must be there.
 const linked = fs.readdirSync(dir).filter((f) => /\.(html|xml)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n").match(/(?:href="|candorrealitycheck\.com\/)[a-z0-9-]+\.(?:html|pdf|png|webp|css|js)/g);
 for (const f of new Set(linked.map((x) => x.replace(/^.*["/]/, "")))) if (!fs.existsSync(path.join(dir, f))) { bad++; console.log("a link leads nowhere:", f); }

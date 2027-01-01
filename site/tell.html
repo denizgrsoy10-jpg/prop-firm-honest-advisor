@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>How to tell your wife or husband you lost money trading</title>
+<meta name="description" content="Type in the real numbers and get one page in plain words, in eleven languages, that somebody who has never traded can read in a minute. Free, and nothing leaves your browser.">
+<link rel="canonical" href="https://candorrealitycheck.com/tell.html">
+<link rel="icon" type="image/png" sizes="32x32" href="candor-favicon-32.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Candor RealityCheck">
+<meta property="og:url" content="https://candorrealitycheck.com/tell.html">
+<meta property="og:title" content="How to tell them you lost money trading">
+<meta property="og:description" content="One page in plain words for the person at home, in the language you speak there. Free, and nothing leaves your browser.">
+<meta property="og:image" content="https://candorrealitycheck.com/candor-tell-og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@CandorReality">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body class="notranslate">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a href="index.html"><img src="candor-logo.webp" width="150" height="55" alt="Candor RealityCheck"></a>
+  <nav aria-label="Main"><a href="index.html#shop">Free tools</a><a href="index.html#rule-sets">Rule sets</a><a href="index.html#report">The report</a><a href="index.html#price">Price</a></nav>
+  <a class="btn" href="index.html#check">Check my history</a>
+</div></header>
+<main id="main">
+<div class="tool-top"><div class="in">
+  <h1>How to tell them you lost money trading</h1>
+  <p class="lead">Type in the real numbers. You get one page in plain words, in the language you speak at home, that somebody who has never traded can read in a minute.</p>
+</div></div>
+<section class="desk"><div class="in two dated">
+<form id="tell" class="form">
+  <div class="pair"><div><label for="lang">Language of the page</label><select id="lang"></select></div>
+  <div><label for="cur">Currency</label><select id="cur"><option selected>USD</option><option>EUR</option><option>GBP</option><option>TRY</option><option>INR</option><option>JPY</option><option>KRW</option><option>CNY</option><option>IDR</option><option>BRL</option><option>MXN</option><option>NGN</option><option>PKR</option><option>PHP</option><option>VND</option><option>ZAR</option><option>AED</option><option>CAD</option><option>AUD</option></select></div></div>
+  <div class="pair"><div><label for="name">Who is it for?</label><input id="name" type="text" maxlength="40" value="Anna" autocomplete="off"></div>
+  <div><label for="me">Your name</label><input id="me" type="text" maxlength="40" value="Tom" autocomplete="off"></div></div>
+  <label for="put">Money that went in, all of it</label><input id="put" type="number" inputmode="decimal" min="0" step="any" value="10000">
+  <label for="left">Money that is left today</label><input id="left" type="number" inputmode="decimal" min="0" step="any" value="2100">
+  <label for="debt">How much of it was borrowed</label><input id="debt" type="number" inputmode="decimal" min="0" step="any" value="3000" aria-describedby="debt-help">
+  <p class="small" id="debt-help">Card, loan, family, friends. Put 0 if none of it was.</p>
+  <label for="months">How many months ago did it start?</label><input id="months" type="number" inputmode="numeric" min="0" max="600" step="1" value="5">
+  <fieldset><legend>What do they know today?</legend>
+    <label><input type="radio" name="know" value="no" checked> nothing</label>
+    <label><input type="radio" name="know" value="some"> some of it</label>
+    <label><input type="radio" name="know" value="yes"> that I trade, but not how it stands</label>
+  </fieldset>
+  <fieldset id="why-in"><legend>Why didn't you tell them? Tick what is true</legend>
+    <label><input type="checkbox" name="why" value="1" checked> I was ashamed</label>
+    <label><input type="checkbox" name="why" value="2" checked> I thought I would win it back first</label>
+    <label><input type="checkbox" name="why" value="3"> I didn't want to worry them</label>
+  </fieldset>
+  <fieldset><legend>What happens now?</legend>
+    <label><input type="radio" name="next" value="stop"> I have stopped</label>
+    <label><input type="radio" name="next" value="limit" checked> I want to carry on, with a limit we both hold</label>
+    <label><input type="radio" name="next" value="both"> I want us to decide together</label>
+  </fieldset>
+  <div id="limit-in"><label for="limit">It is over when the account reaches</label><input id="limit" type="number" inputmode="decimal" min="0" step="any" value="1500"></div>
+  <label for="day">The day it runs out at this pace, if you know it</label><input id="day" type="date" aria-describedby="day-help">
+  <p class="small" id="day-help"><a href="expiry.html">Get that date here.</a> Nothing you type leaves this page, and it is gone when you close it.</p>
+</form>
+<div class="answer stamp">
+  <p id="miss" class="say" role="status" hidden></p>
+  <div class="found">
+    <p class="small" id="example">An invented example. Put in your own numbers.</p>
+    <div class="letter" id="letter" contenteditable="true" role="textbox" aria-multiline="true" aria-label="The page. You can change the words." spellcheck="false"></div>
+    <p class="acts tight"><button type="button" class="btn" id="copy">Copy the text</button><button type="button" class="btn plain" id="print">Print it</button></p>
+    <p class="small" id="said" role="status"></p>
+    <p class="small only">Tap the page to change any word. It should sound like you.</p>
+  </div>
+</div>
+<div class="answer why"><div class="found">
+  <div id="note-box"><h3 class="part">A limit you can both see</h3>
+  <div class="milk"><canvas id="note" role="img" aria-label="A note on a fridge door with the limit on it"></canvas></div>
+  <p class="acts tight"><button type="button" class="btn plain" id="save">Save the note</button></p></div>
+  <div class="asks" id="asks">
+    <h3 class="part" id="ask-t"></h3>
+    <ol id="ask-l"></ol>
+    <p id="ask-c"></p>
+    <p class="small"><span id="ask-h"></span><a href="https://gamblingtherapy.org/" target="_blank" rel="noopener">gamblingtherapy.org</a></p>
+  </div>
+</div></div>
+</div></section>
+<section class="mist"><div class="in two">
+  <h2>Before you hand it over</h2>
+  <div><p><b>Say one sentence first.</b> "I have to show you something, and it is about money" is enough. Then give them time to read.</p>
+  <p><b>Leave nothing out.</b> The part that comes out later costs more than the money did. In a US survey <a href="https://www.bankrate.com/press-releases/43-believe-financial-infidelity-is-at-least-as-bad-as-physical-cheating/" target="_blank" rel="noopener">43 adults in 100</a> called money secrets at least as bad as cheating.</p>
+  <p><b>Don't ask for an answer tonight.</b> They are reading in a minute what took you months.</p>
+  <p><b>If it feels too heavy to carry tonight,</b> talk to somebody first. <a href="https://findahelpline.com/" target="_blank" rel="noopener">findahelpline.com</a> lists free lines in your country. The page can wait.</p></div>
+</div></section>
+<section class="next"><div class="in">
+  <h2>Not sure of the numbers yourself?</h2>
+  <p>Upload the history report from MT4 or MT5 and Candor works them out, worst days included. The preview is free.</p>
+  <p class="acts"><a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">Check my own account</a><a href="expiry.html">See how long the money lasts</a></p>
+</div></section>
+</main>
+<footer class="foot"><div class="in">
+  <ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refund.html">Refund</a></li><li><a href="risk-disclaimer.html">Risk Disclaimer</a></li><li><a href="mailto:support@candorrealitycheck.com">Contact</a></li><li><a href="https://x.com/CandorReality" rel="noopener">X</a></li><li><a href="https://reddit.com/user/CandorReality" rel="noopener">Reddit</a></li><li><a href="https://tiktok.com/@candorrealitycheck.com" rel="noopener">TikTok</a></li></ul>
+  <p ><b>Not financial advice.</b> Candor RealityCheck is a statistical simulation and educational tool. It does not provide financial, investment or trading advice, trading signals, or any guaranteed outcome. Pass-odds are statistical estimates derived from the trade history you provide; past performance does not guarantee future results, and no outcome with any prop firm is guaranteed. Candor is independent and is not affiliated with, endorsed by, sponsored by, or approved by any prop firm. Prop firm names, if referenced inside the app or a report, are used only to identify publicly available rule sets for compatibility and statistical simulation purposes. All trademarks and trade names belong to their respective owners. <span><b>Privacy:</b> your trade history is used only to run your simulation and is not sold.</span> <span><b>Refunds:</b> you can have your money back within 14 days of buying. Write to <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</span> &copy; 2026 Candor.</p>
+</div></footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="mole" viewBox="0 0 208 218" overflow="visible">
+    <path fill="var(--fur,#D09A33)" d="M161.5 64.5C161.5 62 160 60.5 157 60C149 59.5 141 57 134 51.5C126 45 118 43 107 43C93 43 82 48 74 59C61 77 50 96 43 114C39 125 37 137 37.5 149C38 168 48 186 70 186H124C129.500 186 130.500 182 127 180.500C122 178.500 117 180 113 178.500C118 173 121.500 166 121.500 158.500C119 160 115 162 111 163C108 163.500 108 160 107 157C102 149 95 146 88 143.500C80 141 73 138 71.500 134.500C71.500 132 74 133 77 135.500C84 140 92 141 98 143.500C104 146 108 151 110.500 156C111 158.500 112 159.500 113 158.500C113.500 156 112.500 154 113 153.500C114.500 154 115 158 116.500 157.500C118 156.500 116.500 153 117 151.500C119 152 118.500 155 120 154.500C121.500 151 120.500 146 118.500 142C113 134 103 126 97.500 121C95 118 93.500 115.500 94 115C95 114.500 99 119 101.500 121C108 125.500 116 133 120.500 140.500C122 143 123 144 124.500 140C125 128 124 113 122.800 100C122.500 93 124 88 129 86C140 82 151 77 158 70C160.500 68 161.500 66.500 161.500 64.500Z"/>
+    <ellipse cx="120.800" cy="60.800" rx="3" ry="2.100" fill="var(--eye,#1C120B)"/>
+    <path fill="var(--fur,#D09A33)" d="M125 103.500C125 102 126 101.500 128 101.500H135C145 99 149 91 160 89.700H168C174 91 177 96 177.500 104C177.500 109 176 112 175.500 114H161C160 110 159.500 107 157.500 107C154 110 150 114.500 146 118C140 122.500 136 126.500 130 126.500C127 126.500 125.700 126 125.700 124Z"/>
+    <path fill="var(--iron,#D09A33)" fill-rule="evenodd" d="M160.500 113.500H176.500L187.500 120C190 121.500 189.800 124.500 188.500 126.500L186.500 128V158.500L188.500 160.500C190 163 189.500 167.500 186 167.500H152C148.700 167.500 148.200 163 149.500 160.500L151.500 158.500V128L149.500 126.500C148.200 124.500 148 121.500 150.500 120ZM157 128V157H181V128Z"/>
+    <path fill="var(--flame,#F4B62C)" d="M169 132.500C173 137 177.500 141 177.500 147C177.500 151 175 153.800 172.300 153.800C170.300 153.500 169.700 150 169 145.500C168.300 150 167.500 154 165.500 154C162.500 153.500 160.500 151 160.500 147C160.500 141 165 137 169 132.500Z"/>
+  </symbol>
+</defs></svg>
+<script src="share.js"></script>
+<script src="tell.js"></script>
+</body>
+</html>

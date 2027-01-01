@@ -29,6 +29,8 @@ def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
     if mode == "own_account":
         assert at.number_input[0].value == 100000          # deposit found in the file
         assert any("expiry date" in m.value or "Expires" in m.value for m in at.markdown)
+        home = at.get("link_button")[0].proto
+        assert home.url.startswith("https://candorrealitycheck.com/tell.html#in=100000&left=") and "home" in home.label
     # No payment, no payment box and no price on the step that opens the report.
     assert len(at.checkbox) == 1
     step = " ".join([h.value for h in at.subheader] + [m.value for m in at.markdown])

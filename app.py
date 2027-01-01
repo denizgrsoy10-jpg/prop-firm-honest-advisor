@@ -332,9 +332,9 @@ def _cores_html(rows):
 # ============================================================================
 # Own Account RealityCheck — full mode flow
 # ============================================================================
-def _expiry_date(balance):
+def _expiry_date(start):
     """The day this account runs out of money if it goes on like its file, or why there is none."""
-    meta = ss.meta or {}
+    balance, meta, found = start + sum(ss.daily_pnls), ss.meta or {}, None
     hidden = insights.unseen_losses(ss.daily_pnls, meta.get("bets"))
     if balance <= 0:
         head, text = "This account has already run out", "The losses in the file are larger than the balance it started with."
@@ -349,11 +349,17 @@ def _expiry_date(balance):
         if ss["oa_expiry"] is None:
             head, text = "No date yet", "It takes at least ten trading days with dates to put a day on an account."
         else:
+            found = ss["oa_expiry"]["half"]
             head, text = expiry.words(ss["oa_expiry"], balance)
     st.markdown(f"### {head}")
     st.write(_md(text))
     st.caption("A replay of your own days, not a forecast. Run out means nine tenths of the money is gone. "
                "Later deposits and withdrawals are not counted.")
+    # Plain words for somebody who has never traded. The amounts travel in the part of the address
+    # that browsers keep to themselves, and the page removes them as it opens.
+    home = {"in": round(start), "left": max(0, round(balance)), "m": round((meta.get("calendar_days") or 0) / 30.4)}
+    st.link_button("Make a page for the person at home", "https://candorrealitycheck.com/tell.html#"
+                   + "&".join(f"{k}={v}" for k, v in (home | ({"day": found.isoformat()} if found else {})).items()))
 
 
 def _render_own_account():
@@ -450,7 +456,7 @@ def _render_own_account():
         st.caption(w)
 
     st.subheader("3. Free preview")
-    _expiry_date(float(start_balance) + sum(ss.daily_pnls))
+    _expiry_date(float(start_balance))
     ss_score = rep.get("survival_score") or {}
     bands = rep.get("drawdown_bands") or {}
     kb = rep.get("killer_behavior") or {}

@@ -177,6 +177,7 @@
     $("edge").textContent = Math.abs(v.edge) < .005 ? "On these averages a trade makes nothing and loses nothing. What is left is luck." : v.edge < 0 ? "On these averages every trade gives back " + cash(v.edge) + ", about " + cash(v.edge * o.week) + " a week."
       : "On these averages every trade brings " + cash(v.edge) + ". " + (gone ? "Bad luck still ends " + gone + " accounts in 100." : "That holds only if the averages do.");
     $("range").textContent = v.kind !== "date" ? (o.seen && o.seen < 200 ? "These averages come from " + o.seen + " trades. That few can look good by luck." : "") : "One replay in four is over by " + long(day(r.early)) + ". " + (r.late < Infinity ? "One in four is still going on " + long(day(r.late)) + "." : "One in four is still going after five years.");
+    const d = day(r.half), two = (n) => String(n).padStart(2, "0"), home = $("home-link"); if (home) home.href = "tell.html#left=" + Math.round(o.money) + (v.kind === "date" ? "&day=" + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) : "");
     paint();
     const rows = $("moves"); rows.style.opacity = .45; clearTimeout(timer);
     timer = setTimeout(() => {
