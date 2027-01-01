@@ -3,6 +3,10 @@
 enableStaticServing = true
 maxUploadSize = 25
 
+# The app's maker collects usage data from visitors' browsers unless told not to.
+[browser]
+gatherUsageStats = false
+
 [theme]
 base = "light"
 primaryColor = "#2E5E3E"
