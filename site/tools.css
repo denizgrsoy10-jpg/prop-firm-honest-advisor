@@ -1,4 +1,4 @@
-/* The two free calculators. */
+/* The free calculators. */
 .tool-top{background:var(--mist);padding:clamp(1.8rem,4.4vw,3.4rem) 0 clamp(1.8rem,3.4vw,2.6rem)}
 .tool-top h1{margin-bottom:1rem}
 .desk{padding:clamp(2rem,4vw,3.4rem) 0 clamp(3rem,6vw,5rem)}
@@ -28,9 +28,29 @@
 .next a:not(.btn){color:#fff;font-weight:600}
 .next :focus-visible{outline-color:var(--lamp)}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:1.6rem}
+/* the expiry date */
+.dated{grid-template-rows:auto 1fr}
+.dated .form{grid-row:1/3}
+.dated legend{margin-top:1rem}
+.dated .why{grid-column:2}
+@media(min-width:761px) and (min-height:860px){.dated .form{position:sticky;top:1.5rem}}
+.big.date{font-size:clamp(2.5rem,7.4vw,4.6rem);letter-spacing:-.015em}
+.milk{margin:1.4rem 0 1rem;border-radius:4px;overflow:hidden}
+.milk canvas{display:block;width:100%}
+.acts.tight{margin-top:0;gap:.7rem}
+#said:empty{display:none}
+.why #edge{font-size:1.2rem}
+.part{margin:2.1rem 0 .7rem}
+#alive{width:100%;height:auto}
+#alive text{font:500 14px var(--text);fill:var(--soft)}
+#alive .mark{font-weight:700;fill:var(--daily)}
+.moves{width:100%;border-collapse:collapse;transition:opacity .2s}
+.moves th,.moves td{text-align:left;vertical-align:top;padding:.7rem 0;border-top:1px solid var(--line);font-weight:400}
+.moves td{font-weight:700;padding-left:1rem;white-space:nowrap}
+.moves td span{display:block;font-weight:400;color:var(--soft);font-size:.9375rem}
 /* page not found */
 .lost{background:var(--tunnel);color:#EAF1EC;min-height:78vh;padding:3.5rem 0;display:flex;align-items:center}
 .lost .mole{width:168px;height:150px;--fur:#EAF1EC;--eye:#050F0A;--iron:#EAF1EC}
 .lost h1{margin:1.4rem 0 1rem}
 .lost a:not(.btn){color:#fff;font-weight:600}
-@media(max-width:760px){.two{grid-template-columns:1fr}.answer{grid-row:1}.desk .form{grid-row:2}}
+@media(max-width:760px){.two{grid-template-columns:1fr}.answer{grid-row:1}.desk .form{grid-row:2}.dated .why{grid-column:1;grid-row:3}}

@@ -33,5 +33,19 @@ let c = T.payout(2400, 4000, .5); say("best day too big", [c.ok, c.more], [false
 c = T.payout(2000, 4000, .5); say("exactly at the limit", c.ok, true);
 c = T.payout(5000, 3000, .4); say("losing days took some back", [c.ok, c.more], [false, 9500]);
 c = T.payout(100, 0, .5); say("no profit", c.ok, false);
+// The expiry date: an account that only loses, the closed form of a random walk, and what moves the day.
+vm.runInContext(fs.readFileSync(path.join(dir, "expiry.js"), "utf8"), ctx);
+const E = w.EXPIRY, acc = { money: 2000, week: 15, wins: .46, win: 42, loss: 45, seen: 0, shrink: false }, run = (x) => E.replay(Object.assign({}, acc, x));
+say("only losses: 40 trades empty it", Math.round(run({ wins: 0 }).half / 7 * 15), 40);
+const phi = (x) => { const t = 1 / (1 + .3275911 * Math.abs(x) / Math.SQRT2), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x / 2); return x < 0 ? (1 - y) / 2 : (1 + y) / 2; };
+for (const [p, win, loss, money] of [[.46, 42, 45, 2000], [.5, 40, 40, 2000], [.52, 40, 40, 1000], [.4, 60, 45, 3000], [.9, 10, 95, 3000]]) {
+  const q = run({ wins: p, win: win, loss: loss, money: money }), mu = p * win - (1 - p) * loss, sd = Math.sqrt(p * (1 - p)) * (win + loss), b = .9 * money;
+  for (const m of [12, 36, 60]) { const t = m * 260 / 60 * 15, want = phi((-b - mu * t) / (sd * Math.sqrt(t))) + Math.exp(-2 * mu * b / (sd * sd)) * phi((-b + mu * t) / (sd * Math.sqrt(t)));
+    if (Math.abs(1 - q.curve[m] - want) > .035) { bad++; console.log("expiry", p, win, loss, "after", m, "months:", 1 - q.curve[m], "the formula says", want); } }
+}
+const base = run({}).half;
+if (!(run({ win: 21, loss: 22.5 }).half > base * 1.6 && run({ wins: .48 }).half > base && run({ money: 4000 }).half > base && run({ shrink: true }).half > base)) { bad++; console.log("the expiry date moves the wrong way"); }
+if (run({ wins: .6, seen: 900 }).half !== Infinity) { bad++; console.log("a clear edge should get no date"); }
+if (E.dots("EXP 07 JUN 2027").at.some(([x, y]) => x < 0 || y < 0 || y > 6)) { bad++; console.log("the printed code leaves its line"); }
 console.log(bad ? bad + " things differ" : "all " + S.scene.length + " purchase days, the text on the page and the calculators are right");
 process.exit(bad ? 1 : 0);

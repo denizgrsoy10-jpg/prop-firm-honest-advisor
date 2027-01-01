@@ -18,7 +18,8 @@ V0 outputs — every output is statistical risk diagnostics, never advice:
     (extended parser ingestion planned for V1).
 
 Hard rules enforced everywhere in this module:
-  - No sharp probabilities of account failure. Bands only.
+  - No sharp probabilities of account failure. Bands only. The one date in this mode comes from
+    expiry.py and is always shown with its range and as a replay, never as a forecast.
   - No imperative phrasing. No "reduce lot", no "stop trading", no "avoid X".
   - Every number carries 'Estimated from uploaded history; not a forecast.'
   - Limited-confidence labels for thin samples.

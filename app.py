@@ -28,6 +28,8 @@ import payments
 import analytics
 import tracking
 import own_account
+import insights
+import expiry
 import bot_page
 
 
@@ -330,6 +332,30 @@ def _cores_html(rows):
 # ============================================================================
 # Own Account RealityCheck — full mode flow
 # ============================================================================
+def _expiry_date(balance):
+    """The day this account runs out of money if it goes on like its file, or why there is none."""
+    meta = ss.meta or {}
+    hidden = insights.unseen_losses(ss.daily_pnls, meta.get("bets"))
+    if balance <= 0:
+        head, text = "This account has already run out", "The losses in the file are larger than the balance it started with."
+    elif hidden:
+        head, text = "No date for this account", (
+            f"{hidden['headline']}. The loss that would end it is not in the file, so no replay can put a day on it.")
+    else:
+        key = (round(balance, 2), len(ss.daily_pnls), sum(ss.daily_pnls))
+        if ss.get("oa_expiry_for") != key:
+            ss["oa_expiry"], ss["oa_expiry_for"] = expiry.run_out(
+                ss.daily_pnls, meta.get("calendar_days"), balance), key
+        if ss["oa_expiry"] is None:
+            head, text = "No date yet", "It takes at least ten trading days with dates to put a day on an account."
+        else:
+            head, text = expiry.words(ss["oa_expiry"], balance)
+    st.markdown(f"### {head}")
+    st.write(_md(text))
+    st.caption("A replay of your own days, not a forecast. Run out means nine tenths of the money is gone. "
+               "Later deposits and withdrawals are not counted.")
+
+
 def _render_own_account():
     """Render the Own Account RealityCheck flow.
 
@@ -424,6 +450,7 @@ def _render_own_account():
         st.caption(w)
 
     st.subheader("3. Free preview")
+    _expiry_date(float(start_balance) + sum(ss.daily_pnls))
     ss_score = rep.get("survival_score") or {}
     bands = rep.get("drawdown_bands") or {}
     kb = rep.get("killer_behavior") or {}

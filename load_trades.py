@@ -355,7 +355,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     Returns (daily_pnls, meta, trades, bets). Raises TradeParseError with a friendly message.
     trades = [(day or None, profit after costs, costs)], costs being commission, swap and fees.
     bets = bets.group(...), or None if the file does not say when and at what price trades opened.
-    meta = {n_trades, n_days, profitable_days, source_hint, start_balance, warnings, bets}
+    meta = {n_trades, n_days, calendar_days, profitable_days, source_hint, start_balance, warnings, bets}
     """
     data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
         else file_or_bytes.read()
@@ -389,6 +389,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
                 for _, h in found)
 
     dated = [t for t in trades if t[0] is not None]
+    by_day: dict = {}
     if table["dated"] and len(dated) >= max(2, 0.5 * len(trades)):
         if len(dated) < len(trades):
             warnings.append(f"{len(trades) - len(dated)} row(s) without a readable date were left out.")
@@ -424,6 +425,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     return [float(x) for x in daily], {
         "n_trades": len(trades),
         "n_days": len(daily),
+        "calendar_days": (max(by_day) - min(by_day)).days + 1 if by_day else None,
         "profitable_days": sum(1 for p in daily if p > 0),
         "source_hint": hint,
         "start_balance": start,
