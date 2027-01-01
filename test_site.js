@@ -18,7 +18,7 @@ if (process.argv[2]) console.log(out.join("  "));
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8"), usd = (x) => "$" + Math.round(Math.abs(x)).toLocaleString("en-US");
 const ten = w.CANDOR_ATTEMPT(S.story), nine = w.CANDOR_ATTEMPT(S.story - 1), n = (k) => S.scene.split(k).length - 1;
 const up = S.days.reduce((a, b) => a + b, 0), size = (a) => a.pts.length - 1;
-for (const t of [usd(up) + " up after " + S.trades + " trades over " + S.days.length + " trading days", "Started on day " + (S.story - 1) + "</span> Passed</h2><p>in " + size(nine) + " trading days", "Started on day " + S.story + "</span> Over</h2><p>in " + size(ten) + " trading days, while " + usd(ten.up) + " up",
+for (const t of [usd(up) + " up after " + S.trades + " trades over " + S.days.length + " trading days", "Started on day " + (S.story - 1) + "</p><h2>Passed</h2><p>in " + size(nine) + " trading days", "Started on day " + S.story + "</p><h2>Over</h2><p>in " + size(ten) + " trading days, while " + usd(ten.up) + " up",
   "<dd>" + usd(S.rules.target) + "</dd>", "<dd>" + usd(S.rules.room) + "</dd>", "<dd>" + S.rules.days + "</dd>", ctx.window.CANDOR.sentence(S.story, ten),
   n("P") + " of " + S.scene.length + " starts pass. " + n("T") + " hit the floor." + (n("O") ? " " + n("O") + " run out of time" : ""), 'id="start" type="range" min="1" max="' + S.scene.length + '" value="' + S.story, "still passes " + S.edge[2].p + " times in 100"])
   if (!html.includes(t)) { bad++; console.log("the page no longer says:", t); }

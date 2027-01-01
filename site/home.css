@@ -3,11 +3,11 @@
 .drive{position:relative;padding:0;background:var(--night);color:var(--white)}
 .stage{position:relative}
 .stage canvas{position:absolute;inset:0 0 auto;width:100%;height:100vh;height:100svh}
-.far{position:relative;display:grid;justify-items:center;align-content:start;padding:0 .75rem 3rem}
+.far{position:relative;display:grid;justify-items:center;align-content:start;padding:0 0 3rem}
 .far.first{min-height:100vh;min-height:100svh;padding-top:96px}
 @media(min-height:521px){
-  .live .drive{height:560vh;height:560svh}
-  .live .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+  .live .drive{height:560svh}
+  .live .stage{position:sticky;top:0;height:100svh;overflow:hidden}
   .live .far{position:absolute;inset:0;padding:0;min-height:0;pointer-events:none}
   .live .far:not(.first){visibility:hidden}
   .live .stage:not(.run) .first{animation:wait 1ms .9s both}
@@ -16,7 +16,7 @@
   .live .first .exit{margin-top:clamp(76px,11.5svh,104px)}
   .live .fact,.live .gantry{margin-top:11svh}
 }
-.exit{width:min(1280px,100vw - 2.5rem);max-width:100%;padding:0;--e:9px}
+.exit{width:min(1280px,100% - 2.5rem);padding:0;--e:9px}
 
 h1 .s{display:none}
 .exit .say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 2rem;padding:clamp(1.7rem,3.2vw,2.9rem) clamp(1.5rem,4.2vw,3.7rem) 0}
@@ -26,17 +26,17 @@ h1 .s{display:none}
 .exit .lane{display:flex;gap:1.1rem;align-items:center;padding:clamp(1.2rem,2.2vw,1.9rem) clamp(1.35rem,2vw,1.8rem) clamp(1.35rem,2vw,1.8rem);max-width:none}
 .exit .lane .btn{flex:1;font-size:clamp(1.4rem,2.7vw,2.3rem);padding:1.25rem 1.5rem 1.05rem clamp(.4rem,2.3vw,2rem);text-align:left;border-radius:12px}
 .exit .lane a:not(.btn){font-weight:700;font-size:1.1875rem;padding:0 1.5rem;white-space:nowrap}
-.fact{width:min(1000px,100vw - 2.5rem);max-width:100%;--e:8px}
+.fact{width:min(1000px,100% - 2.5rem);--e:8px}
 .fact h2{font-size:min(7.4vw,6.2rem,14svh)}
 .fact p{font-size:clamp(1.1rem,1.9vw,1.55rem);line-height:1.35;font-weight:500;margin-top:1rem;max-width:46ch}
 .rules{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:1rem clamp(.8rem,2vw,2rem);margin-top:1.6rem}
 .rules div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .rules dd{font-size:clamp(1.75rem,5.4vw,4.6rem);font-weight:800;line-height:1;letter-spacing:-.02em}
 .rules dt{font-size:clamp(.95rem,1.4vw,1.2rem);font-weight:600;line-height:1.25;max-width:13ch}
-.gantry{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.5rem,1.4vw,1.2rem);width:min(1180px,100vw - 1.5rem);max-width:100%}
+.gantry{display:grid;grid-template-columns:1fr 1fr;gap:clamp(.5rem,1.4vw,1.2rem);width:min(1180px,100% - 1.5rem)}
 .gantry .sign{padding:clamp(1.15rem,2.6vw,2.3rem)}
 .gantry h2{font-size:min(10vw,7.4rem,16svh);line-height:.98}
-.gantry h2 span{display:block;font-size:clamp(1.15rem,2.5vw,2.1rem);font-weight:600;letter-spacing:0;line-height:1.2}
+.gantry .from{font-size:clamp(1.15rem,2.5vw,2.1rem);line-height:1.2;margin:0}
 .gantry p{font-size:clamp(1.05rem,2.2vw,1.85rem);font-weight:600;line-height:1.25;margin-top:.5rem}
 .gantry .same{grid-column:1/-1;justify-self:center;padding:clamp(.9rem,1.5vw,1.3rem) clamp(1.3rem,2.6vw,2.2rem);--r:10px;--e:5px;box-shadow:inset 0 0 0 5px var(--p),inset 0 0 0 8px var(--l);font-size:clamp(1.1rem,2.1vw,1.75rem);font-weight:800;margin-top:0;line-height:1.15;text-align:center;text-wrap:balance}
 @media(max-width:760px){
@@ -55,7 +55,7 @@ h1 .s{display:none}
 
 /* Pick a day: the same story, with the visitor at the wheel */
 .day-pick{padding-top:clamp(3.5rem,7vw,6rem)}
-.result{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1.5rem 3rem;align-items:center;margin-top:clamp(1.8rem,3.4vw,2.8rem);--e:8px;transition:background-color .2s}
+.result{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1.5rem var(--gap-wide);align-items:center;margin-top:clamp(1.8rem,3.4vw,2.8rem);--e:8px;transition:background-color .2s}
 .word{font-size:clamp(3.6rem,9vw,7.6rem);font-weight:800;line-height:1;letter-spacing:-.024em}
 .tell{font-size:clamp(1.15rem,1.7vw,1.45rem);font-weight:500;line-height:1.35;margin-top:.6rem;min-height:5.4em;max-width:30ch}
 #profile{width:100%;height:auto;overflow:visible}
@@ -107,7 +107,7 @@ h1 .s{display:none}
 .limit b{display:block;font-size:clamp(2.6rem,5.4vw,4.7rem);font-weight:800;line-height:1.02;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:.3rem}
 .limit:hover{background:var(--yellow)}
 .limit[aria-pressed=true]{background:var(--ink);color:var(--white);box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 8px var(--white)}
-.beside{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.8rem,4vw,3.6rem);align-items:start}
+.beside{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--gap-wide);align-items:start}
 .detail{--e:6px;--r:12px;padding:clamp(1.5rem,2.6vw,2.2rem)}
 .detail h3{font-size:clamp(1.35rem,2.2vw,1.9rem)}
 .detail p{font-size:1.1875rem;line-height:1.4}
@@ -125,7 +125,7 @@ h1 .s{display:none}
 .dawn .small{margin-top:clamp(2.2rem,4vw,3.2rem)}
 
 /* The toll board */
-.booth{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(1.8rem,4vw,3.6rem);align-items:center;margin-top:clamp(1.8rem,3.6vw,3rem)}
+.booth{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:var(--gap-wide);align-items:center;margin-top:clamp(1.8rem,3.6vw,3rem)}
 .board{--e:8px;padding:clamp(1.9rem,3.6vw,3.2rem)}
 .board canvas{width:100%;height:auto;aspect-ratio:33/8}
 .live .board .big,.still .board .big{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -139,16 +139,16 @@ h1 .s{display:none}
 .coins p{margin-top:.5rem}
 
 /* The report: its real pages */
-.sheets{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.2vw,2rem);margin-top:clamp(1.8rem,3.6vw,3rem)}
-.sheets img{width:100%;height:auto;border-radius:4px;box-shadow:0 1px 2px rgba(17,24,44,.25)}
-.gets{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.8rem clamp(1.4rem,3vw,2.6rem);margin-top:clamp(2rem,4vw,3.2rem);align-items:center}
-.gets ul{grid-column:1/-1;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4rem clamp(1.4rem,3vw,2.6rem)}
+.sheets{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-top:clamp(1.8rem,3.6vw,3rem)}
+.sheets img{width:100%;height:auto;border-radius:4px;box-shadow:var(--lift)}
+.gets{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.8rem var(--gap);margin-top:clamp(2rem,4vw,3.2rem);align-items:center}
+.gets ul{grid-column:1/-1;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4rem var(--gap)}
 .gets b{display:block;font-size:1.3rem;font-weight:800;line-height:1.2;margin-bottom:.35rem}
 .gets p:nth-of-type(1){grid-column:span 5}.gets p:nth-of-type(2){grid-column:span 7;font-size:1.125rem}
 
 /* The page for home */
 #last-page{padding-top:0}
-.homeward{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:2rem clamp(2rem,5vw,4.5rem);align-items:center;padding:clamp(2rem,5vw,4.4rem);--e:9px}
+.homeward{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:2rem var(--gap-wide);align-items:center;padding:clamp(2rem,5vw,4.4rem);--e:9px}
 .homeward p{margin-top:1.2rem}
 .homeward .acts{margin-top:2rem}
 .homeward .acts a:not(.btn){font-weight:700;font-size:1.125rem}
@@ -156,16 +156,16 @@ h1 .s{display:none}
 
 /* What it can't see */
 .caution{background:var(--yellow);box-shadow:inset 0 14px var(--yellow),inset 0 20px var(--ink),inset 0 -14px var(--yellow),inset 0 -20px var(--ink)}
-.blind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8rem clamp(1.4rem,3vw,2.6rem);margin-top:clamp(1.8rem,3.6vw,3rem)}
+.blind{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.8rem var(--gap);margin-top:clamp(1.8rem,3.6vw,3rem)}
 .blind h3{font-size:1.45rem;margin-bottom:.4rem}
 .yard{margin-top:2.4rem;font-size:1.1875rem;font-weight:500;max-width:60ch}
 
 /* Price */
-.rates{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(1rem,2.2vw,1.8rem);align-items:stretch;margin-top:clamp(1.6rem,3vw,2.6rem);border-bottom:5px solid var(--ink)}
+.rates{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:var(--gap);align-items:stretch;margin-top:clamp(1.6rem,3vw,2.6rem);border-bottom:5px solid var(--ink)}
 .rates>.standing:first-child::after{min-height:46px;flex:none;background-size:13px 100%}
 .rates table{width:100%;border-collapse:separate;border-spacing:0;--e:8px;padding:clamp(1.2rem,2.6vw,2.1rem) clamp(1.4rem,3vw,2.6rem)}
 .rates th,.rates td{text-align:left;vertical-align:middle;padding:1.35rem 0;font-weight:400}
-.rates tr+tr th,.rates tr+tr td{border-top:3px solid rgba(248,250,253,.35)}
+.rates tr+tr th,.rates tr+tr td{border-top:3px solid var(--rule-on)}
 .rates th{font-size:1.6rem;font-weight:800;line-height:1.2;padding-right:1rem;width:50%}
 .rates th span{display:block;font-size:1.0625rem;font-weight:500;line-height:1.4;margin-top:.3rem;max-width:34ch}
 .rates td{font-size:clamp(2.6rem,5vw,4.2rem);font-weight:800;line-height:1;letter-spacing:-.02em}
@@ -176,7 +176,7 @@ h1 .s{display:none}
 
 /* Directions, questions, who we are */
 #file{padding-top:0}
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8rem clamp(1.4rem,4vw,3.6rem);margin-top:clamp(1.6rem,3vw,2.6rem)}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8rem var(--gap);margin-top:clamp(1.6rem,3vw,2.6rem)}
 .ways h3{font-size:1.45rem;margin-bottom:.6rem}
 .ways ol{padding-left:1.3rem}
 .ways li{padding:.2rem 0}
@@ -190,7 +190,7 @@ h1 .s{display:none}
 .qa details[open] summary::after{background:linear-gradient(currentColor,currentColor) center/100% 5px no-repeat}
 .qa p{font-size:1.125rem;padding-bottom:1.5rem}
 #about{padding-top:0}
-.crossing{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:2rem clamp(2rem,6vw,5rem);align-items:end}
+.crossing{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:2rem var(--gap-wide);align-items:end}
 .crossing svg{width:100%;max-width:400px;height:auto;overflow:visible}
 .crossing>svg{margin-bottom:calc(-1*clamp(4.5rem,10vw,8.5rem))}
 .crossing p{font-size:1.1875rem;margin-top:1.2rem}
@@ -203,8 +203,8 @@ h1 .s{display:none}
 .last .btn{font-size:clamp(1.3rem,2.2vw,1.8rem);padding:1.25rem 1.9rem 1.05rem;margin-top:1.8rem}
 
 /* The notice before the app opens */
-.gate{border:0;margin:auto;width:min(680px,100% - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow:auto;background:var(--white);color:var(--ink);border-radius:22px;box-shadow:inset 0 0 0 7px var(--white),inset 0 0 0 11px var(--ink);padding:clamp(1.7rem,4.4vw,2.7rem)}
-.gate::backdrop{background:rgba(19,28,56,.82)}
+.gate{border:4px solid var(--ink);margin:auto;width:min(680px,100% - 2.2rem);max-height:calc(100dvh - 2.2rem);overflow:auto;background:var(--white);color:var(--ink);border-radius:16px;box-shadow:0 0 0 7px var(--white);padding:clamp(1.3rem,4vw,2.3rem)}
+.gate::backdrop{background:var(--veil)}
 .gate p+p{margin-top:.8rem}
 .gate-strong{font-weight:800;font-size:1.35rem;line-height:1.25}
 .gate-checks{display:grid;gap:.7rem;margin:1.3rem 0}
@@ -215,11 +215,12 @@ h1 .s{display:none}
 
 @media(max-width:1000px){
   .gets ul,.blind{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rates{grid-template-columns:1fr}
+  .rates{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:760px){
-  .result{grid-template-columns:1fr;gap:1rem}
+  .result{grid-template-columns:minmax(0,1fr);gap:1rem}
   .tell{min-height:4.2em}
+  #profile text{font-size:31px}
   .pick{grid-template-columns:auto auto;justify-content:space-between}
   .strip{grid-column:1/-1;grid-row:1;height:64px}
   .posts a{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:1.1rem;padding:.9rem 0;align-items:center}
@@ -227,16 +228,16 @@ h1 .s{display:none}
   .posts b{align-self:end}.posts span{align-self:start;margin-top:.25rem}
   .limits{grid-template-columns:repeat(3,minmax(0,1fr))}
   .limit b{font-size:3.6rem}
-  .beside,.booth,.homeward,.ways,.crossing{grid-template-columns:1fr}
+  .beside,.booth,.homeward,.ways,.crossing{grid-template-columns:minmax(0,1fr)}
   .switch button{text-align:center}
   .sheets{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-1.25rem;padding-inline:1.25rem;scroll-padding-inline:1.25rem}
   .sheets li{scroll-snap-align:start}
-  .gets ul,.blind{grid-template-columns:1fr}
+  .gets ul,.blind{grid-template-columns:minmax(0,1fr)}
   .gets p:nth-of-type(n){grid-column:1/-1}
   .leaf{max-width:300px}
   .rates table,.rates tbody{display:block}
   .rates tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1rem;padding:1.3rem 0}
-  .rates tr+tr{border-top:3px solid rgba(248,250,253,.35)}
+  .rates tr+tr{border-top:3px solid var(--rule-on)}
   .rates th,.rates td,.rates tr+tr th,.rates tr+tr td{border:0;padding:0}
   .rates td{align-self:start}
   .rates tr td+td,.rates tr+tr td+td{grid-column:1/-1;padding:1rem 0 0;text-align:left}

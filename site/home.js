@@ -38,7 +38,7 @@
     const marks = [...ticks.children];
     // The account against the floor that its own best close drags up. Both are in dollars made since day one.
     const draw = (a) => {
-      const L = 8, R = 560, T = 26, B = 284, low = -ROOM * 1.25, high = TARGET * 1.14, X = (d) => L + d / WINDOW * (R - L), Y = (v) => B - (v - low) / (high - low) * (B - T);
+      const L = 8, R = 548, T = 26, B = 284, low = -ROOM * 1.25, high = TARGET * 1.14, X = (d) => L + d / WINDOW * (R - L), Y = (v) => B - (v - low) / (high - low) * (B - T);
       let top = 0, floor = ""; const line = a.pts.map((p, i) => (i ? "L" : "M") + X(p.d).toFixed(1) + " " + Y(Math.max(low, p.up)).toFixed(1)).join("");
       a.pts.forEach((p, i) => { const was = top; top = Math.max(top, p.up); floor += i ? "L" + X(p.d).toFixed(1) + " " + Y(was - ROOM).toFixed(1) + "L" + X(p.d).toFixed(1) + " " + Y(top - ROOM).toFixed(1) : "M" + X(0) + " " + Y(-ROOM).toFixed(1); });
       const z = a.pts[a.pts.length - 1], zx = X(z.d), zy = Y(Math.max(low, z.up)), fy = Y(top - ROOM);
