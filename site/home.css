@@ -239,6 +239,7 @@ h1 .s{display:none}
   .rates tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 1rem;padding:1.3rem 0}
   .rates tr+tr{border-top:3px solid var(--rule-on)}
   .rates th,.rates td,.rates tr+tr th,.rates tr+tr td{border:0;padding:0}
+  .rates th{width:auto}
   .rates td{align-self:start}
   .rates tr td+td,.rates tr+tr td+td{grid-column:1/-1;padding:1rem 0 0;text-align:left}
   .rates{gap:0;border:0}.rates>.standing{height:auto}
