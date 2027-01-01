@@ -11,17 +11,17 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Candor RealityCheck">
 <meta property="og:url" content="https://candorrealitycheck.com/">
-<meta property="og:title" content="Find the rule that ends your challenge before you pay for it">
+<meta property="og:title" content="Last exit before you pay for a prop firm challenge">
 <meta property="og:description" content="Your own trade history, replayed thousands of times against nine prop firm rule sets. Free preview.">
 <meta property="og:image" content="https://candorrealitycheck.com/candor-og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A mole with a lantern digs through rows of trade results under the title: find the rule that ends your challenge before you pay for it">
+<meta property="og:image:alt" content="A green road sign at night. It reads: last exit before you pay">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@CandorReality">
 <meta name="twitter:image" content="https://candorrealitycheck.com/candor-og-image.png">
-<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#131C38">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <script src="start.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
@@ -30,172 +30,166 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top"><div class="in">
-  <a href="index.html"><img src="candor-logo.webp" width="150" height="55" alt="Candor RealityCheck"></a>
-  <nav aria-label="Main">
-    <a href="#shop">Free tools</a><a href="#rule-sets">Rule sets</a><a href="#report">The report</a><a href="#price">Price</a><a href="#questions">Questions</a>
-  </nav>
-  <a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history</a>
+  <a class="mark" href="index.html" aria-label="Candor RealityCheck, home"><svg viewBox="0 0 209 219" aria-hidden="true"><path d="M190 86A89 89 0 1 0 158 176" fill="none" stroke="var(--yellow)" stroke-width="16" stroke-linecap="round"/><use href="#mole"/></svg><span><b>Candor</b><span>RealityCheck</span></span></a>
+  <nav aria-label="Main"><a href="#shop">Free tools</a><a href="#rule-sets">Rule sets</a><a href="#report">The report</a><a href="#price">Price</a><a href="#questions">Questions</a></nav>
+  <details class="menu"><summary>Menu</summary><ul class="sign"><li><a href="#shop">Free tools</a></li><li><a href="#rule-sets">Rule sets</a></li><li><a href="#cost">What a pass costs</a></li><li><a href="#report">The report</a></li><li><a href="#price">Price</a></li><li><a href="#questions">Questions</a></li></ul></details>
 </div></header>
 
 <main id="main">
 
-<div class="hero"><div class="in">
-  <h1>Find the rule that ends your challenge before you pay for it</h1>
-  <p class="lead">Upload your MT4 or MT5 history. Candor replays it thousands of times against the published rules of nine prop firm challenges. The free preview shows which rule ends most of your attempts and how close your best fit is. The full report adds how often you pass, and what the retries would cost.</p>
-  <p class="acts"><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a>
-  <a href="candor-sample-report.pdf">Read a sample report</a></p>
-  <p class="small">No card needed. Payments are not open yet, so today the full report is free too. <a href="#shop">Already in a challenge?</a></p>
-</div></div>
-
-<section class="dig" id="dig" aria-labelledby="dig-h">
-  <div class="track" id="track"><div class="stage" id="stage">
-    <canvas id="scene" role="img" aria-label="A mole with a lantern digs down through 316 trade results, then through one evaluation. The tunnel shows how far the account falls below its best close."></canvas>
-    <div class="panel" id="panel-1"><h2>This is a trading history</h2><p>316 trades over 129 trading days. The trader is invented, so nobody's account is on show.</p></div>
-    <div class="panel" id="panel-2"><h2>Candor reads every trade</h2><p>Yours comes from a file you export from MT4 or MT5. Never from a login.</p></div>
-    <div class="room" id="room"><div class="in">
-      <div class="cap on"><h2>Buy an evaluation on day 95</h2><p>A $100,000 account. The goal is $6,000 in 21 trading days. The floor follows the best close, $3,000 below it.</p></div>
-      <div class="cap"><h2>Over after 18 trading days</h2><p>The account was still $1,466 up. The floor had climbed with every new best close.</p></div>
-      <div class="cap"><h2 id="dig-h">The same trades, bought one day earlier</h2><p>Not one result has changed. The evaluation just starts a day sooner.</p></div>
-      <div class="cap"><h2>Passed in 14 trading days</h2><p>Up $7,469, past the $6,000 goal.</p></div>
-      <div class="cap"><h2>Now buy on every day there is</h2><p class="keys" id="scene-keys">27 of 101 starts pass. 74 hit the floor.</p></div>
-    </div></div>
-    <div class="tool" id="tool"><div class="in">
-      <p id="verdict" class="verdict" aria-live="polite">Bought on day 95, it is over after 18 trading days, with the account still $1,466 up.</p>
-      <div class="pick">
-        <button id="earlier" type="button" aria-label="Buy one day earlier"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-        <div class="strip"><div id="ticks" aria-hidden="true"></div><input id="start" type="range" min="1" max="101" value="95" step="1" aria-label="Day the evaluation is bought"></div>
-        <button id="later" type="button" aria-label="Buy one day later"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m7 3 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-      </div>
-    </div></div>
-    <i id="svh" aria-hidden="true"></i>
+<section class="drive dark" id="dig"><div class="stage" id="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="far first"><div class="sign exit">
+    <div class="say">
+      <h1>Last exit<br>before <br class="s">you pay</h1>
+      <svg class="up" viewBox="0 0 176 190" aria-hidden="true"><path d="M34 190 137 87 172 122V6H56L91 41 0 132z" fill="currentColor"/></svg>
+      <p class="what">Upload your MT4 or MT5 history. See which prop firm rule would stop you, and how close you would get.</p>
+    </div>
+    <p class="lane"><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a><a href="candor-sample-report.pdf">Read a sample report</a></p>
   </div></div>
-  <div class="after"><div class="in"><p>Nothing about the trading changed, only the day it started. One attempt tells you about your luck. Thousands tell you about your odds, and that is what Candor simulates.</p>
-    <a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></div></div>
-</section>
+  <div class="far"><div class="sign blue fact"><h2>This trader makes money</h2><p>$16,840 up after 316 trades over 129 trading days. The trader is invented, so nobody’s account is on show.</p></div></div>
+  <div class="far"><div class="sign white fact"><h2>So they buy a challenge</h2><dl class="rules"><div><dt>Goal</dt><dd>$6,000</dd></div><div><dt>Floor, below the best close</dt><dd>$3,000</dd></div><div><dt>Trading days</dt><dd>21</dd></div></dl></div></div>
+  <div class="far"><div class="gantry"><div class="sign"><h2><span>Started on day 94</span> Passed</h2><p>in 14 trading days</p></div><div class="sign red"><h2><span>Started on day 95</span> Over</h2><p>in 18 trading days, while $1,466 up</p></div><p class="sign yellow same">Same trader, same trades, one day apart</p></div></div>
+</div></section>
 
-<section id="shop" class="mist"><div class="in">
+<section class="dark day-pick" id="start-day"><div class="in">
+  <h2>Pick any other day to start</h2>
+  <div class="sign red result" id="result">
+    <div aria-live="polite"><p class="word" id="word">Over</p><p class="tell" id="verdict">Bought on day 95, it is over after 18 trading days, with the account still $1,466 up.</p></div>
+    <svg id="profile" viewBox="0 0 640 300" role="img" aria-label="The account, day by day, and the floor that follows its best close"></svg>
+  </div>
+  <div class="pick">
+    <button id="earlier" type="button" aria-label="Start one day earlier"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3 6 10l7 7"/></svg></button>
+    <div class="strip"><div id="ticks" aria-hidden="true"></div><input id="start" type="range" min="1" max="101" value="95" step="1" aria-label="Day the challenge starts"></div>
+    <button id="later" type="button" aria-label="Start one day later"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 3 7 7-7 7"/></svg></button>
+  </div>
+  <p class="sum">27 of 101 starts pass. 74 hit the floor. One attempt shows your luck. Thousands show your odds, and that is what Candor runs.</p>
+</div></section>
+
+<section id="shop" class="wall dark"><div class="in">
   <h2>Where are you right now?</h2>
-  <h3 class="when">Before I pay</h3>
-  <ul class="shelf">
-    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm"><b>About to buy a challenge</b><span>See how often your own history passes nine rule sets, and which rule ends it.</span><em>Free preview, $9 report</em></a></li>
-    <li><a href="#cost"><b>Buying the same one again</b><span>See what one pass costs once the failed attempts are counted.</span><em>Free</em></a></li>
-    <li><a href="claim.html"><b>Someone promised me 20% a month</b><span>See the day they would own all the money on earth, and the account they should be able to show you now.</span><em>Free</em></a></li>
-    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=bot"><b>About to pay for a bot or a signal</b><span>Upload the trade history it was sold with. See what is left after costs and without its five best trades.</span><em>Free</em></a></li>
+  <p class="lead">Everything here is free. Only the full report has a price, $9.</p>
+  <h3>Before I pay</h3>
+  <ul class="posts four">
+    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm"><svg viewBox="4 0 212 232" style="--w:212" aria-hidden="true"><path class="leg" d="M44 140h8V232h-8z"/><path class="leg" d="M168 140h8V232h-8z"/><rect class="green" x="4" y="30" width="212" height="122" rx="15"/><rect class="line white" x="10" y="36" width="200" height="110" rx="9" stroke-width="3.5"/><text class="white" x="26" y="84" font-size="42" style="text-anchor:start">Last</text><text class="white" x="26" y="126" font-size="42" style="text-anchor:start">exit</text><path class="white" transform="translate(121 54) scale(.37)" d="M30 196 133 93 168 128V12H52L87 47-4 138z"/></svg><b>About to buy a challenge</b><span>See which rule would stop you.</span></a></li>
+    <li><a href="#cost"><svg viewBox="25 0 170 232" style="--w:170" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><g transform="rotate(45 110 92)"><rect class="yellow" x="50" y="32" width="120" height="120" rx="13"/><rect class="line ink" x="57" y="39" width="106" height="106" rx="6" stroke-width="3.5"/></g><path class="ink" d="M147.1 79.9A39.0 39.0 0 0 0 108.6 53L108.4 45.6L90.5 64.1L109.3 72.5L109.1 65A27.0 27.0 0 0 1 135.7 83.7zM81 65.9A39.0 39.0 0 0 0 76.9 112.7L70.6 116.6L95.6 122.8L93.4 102.4L87.1 106.3A27.0 27.0 0 0 1 89.9 73.9zM101.9 130.1A39.0 39.0 0 0 0 144.4 110.3L151 113.8L143.9 89L127.3 101.2L133.8 104.7A27.0 27.0 0 0 1 104.4 118.4z"/></svg><b>Buying the same one again</b><span>Add up what one pass really costs.</span></a></li>
+    <li><a href="claim.html"><svg viewBox="15 0 190 232" style="--w:190" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><path class="white tri" d="M110 20 196 166H24z"/><path class="ink" d="M58 148 162 148V118z"/><text class="ink" x="108" y="118" font-size="33">20%</text></svg><b>Promised 20% a month</b><span>See the day they would own all the money on earth.</span></a></li>
+    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=bot"><svg viewBox="25 0 170 232" style="--w:170" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><g transform="rotate(45 110 92)"><rect class="yellow" x="50" y="32" width="120" height="120" rx="13"/><rect class="line ink" x="57" y="39" width="106" height="106" rx="6" stroke-width="3.5"/></g><rect class="ink" x="90" y="45" width="40" height="94" rx="9"/><circle class="red" cx="110" cy="63" r="11.5"/><circle class="orange" cx="110" cy="92" r="11.5"/><circle class="green" cx="110" cy="121" r="11.5"/></svg><b>About to pay for a bot or a signal</b><span>See what is left of its history after costs.</span></a></li>
   </ul>
-  <h3 class="when">While I trade</h3>
-  <ul class="shelf">
-    <li><a href="drawdown-calculator.html"><b>In the middle of a challenge</b><span>See how far you are from the floor, and how many losing trades that is.</span><em>Free</em></a></li>
-    <li><a href="payout-calculator.html"><b>Passed, waiting to be paid</b><span>See if your best day is too big for the payout rule, and what would fix it.</span><em>Free</em></a></li>
-    <li><a href="expiry.html"><b>Trading my own money</b><span>Get your account's expiry date: the day the money runs out if nothing changes.</span><em>Free</em></a></li>
-    <li><a href="opposite.html"><b>Everything I buy goes down</b><span>Meet the trader who did the exact opposite of you, and see if they got rich.</span><em>Free</em></a></li>
-    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=bot"><b>My bot won the test, not the account</b><span>See if costs, luck or a different bot explain the gap between the two reports.</span><em>Free</em></a></li>
+  <h3>While I trade</h3>
+  <ul class="posts five">
+    <li><a href="drawdown-calculator.html"><svg viewBox="27 0 166 232" style="--w:166" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><circle class="white ring" cx="110" cy="92" r="74"/><path class="ink" d="M94 36h32l-16 22zM94 148h32l-16-22z"/><text class="ink" x="110" y="104" font-size="33">$1,700</text></svg><b>In the middle of a challenge</b><span>Count the losing trades left before the floor.</span></a></li>
+    <li><a href="payout-calculator.html"><svg viewBox="38 0 144 232" style="--w:144" aria-hidden="true"><path class="leg" d="M106 166h8V232h-8z"/><rect class="white" x="38" y="8" width="144" height="162" rx="13"/><rect class="line ink" x="44" y="14" width="132" height="150" rx="7" stroke-width="3.5"/><text class="ink" x="110" y="54" font-size="27">Best day</text><text class="ink" x="110" y="84" font-size="27">limit</text><text class="ink" x="110" y="145" font-size="56">50%</text></svg><b>Passed, waiting to be paid</b><span>Hold your best day against the payout rule.</span></a></li>
+    <li><a href="expiry.html"><svg viewBox="25 0 170 232" style="--w:170" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><g transform="rotate(45 110 92)"><rect class="yellow" x="50" y="32" width="120" height="120" rx="13"/><rect class="line ink" x="57" y="39" width="106" height="106" rx="6" stroke-width="3.5"/></g><text class="ink" x="110" y="87" font-size="33">Road</text><text class="ink" x="110" y="120" font-size="33">ends</text></svg><b>Trading my own money</b><span>Get the day the account runs out.</span></a></li>
+    <li><a href="opposite.html"><svg viewBox="4 0 212 232" style="--w:212" aria-hidden="true"><path class="leg" d="M44 140h8V232h-8z"/><path class="leg" d="M168 140h8V232h-8z"/><rect class="red" x="4" y="34" width="212" height="118" rx="13"/><rect class="line white" x="10" y="40" width="200" height="106" rx="7" stroke-width="3.5"/><text class="white" x="110" y="86" font-size="45">Wrong</text><text class="white" x="110" y="130" font-size="45">way</text></svg><b>Everything I buy goes down</b><span>Meet the trader who did the opposite.</span></a></li>
+    <li><a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=bot"><svg viewBox="25 0 170 232" style="--w:170" aria-hidden="true"><path class="leg" d="M106 160h8V232h-8z"/><g transform="rotate(45 110 92)"><rect class="orange" x="50" y="32" width="120" height="120" rx="13"/><rect class="line ink" x="57" y="39" width="106" height="106" rx="6" stroke-width="3.5"/></g><text class="ink" x="110" y="88" font-size="21.5">Pavement</text><text class="ink" x="110" y="114" font-size="21.5">ends</text></svg><b>My bot won the test, not the account</b><span>Find out why the two reports disagree.</span></a></li>
   </ul>
-  <h3 class="when">At home</h3>
-  <ul class="shelf">
-    <li><a href="tell.html"><b>I lost money and they don't know</b><span>Get one page in plain words, in the language you speak at home, and a limit you both hold.</span><em>Free</em></a></li>
-    <li><a href="tell.html#asks"><b>Someone I love trades</b><span>Five fair questions, in eleven languages, that need no knowledge of trading.</span><em>Free</em></a></li>
+  <h3>At home</h3>
+  <ul class="posts two">
+    <li><a href="tell.html"><svg viewBox="4 0 212 232" style="--w:212" aria-hidden="true"><path class="leg" d="M44 140h8V232h-8z"/><path class="leg" d="M168 140h8V232h-8z"/><rect class="blue" x="4" y="30" width="212" height="122" rx="15"/><rect class="line white" x="10" y="36" width="200" height="110" rx="9" stroke-width="3.5"/><path class="white" d="M29 92 61 62l32 30h-8v31H70v-20H52v20H37V92z"/><text class="white" x="150" y="105" font-size="35">Home</text></svg><b>I lost money and they don’t know</b><span>Get one plain page to show them, in the language you speak at home.</span></a></li>
+    <li><a href="tell.html#asks"><svg viewBox="47 0 126 232" style="--w:126" aria-hidden="true"><path class="leg" d="M106 150h8V232h-8z"/><rect class="blue" x="47" y="26" width="126" height="126" rx="15"/><rect class="line white" x="53" y="32" width="114" height="114" rx="9" stroke-width="3.5"/><text class="white" x="110" y="126" font-size="102">?</text></svg><b>Someone I love trades</b><span>Ask five fair questions. They come in eleven languages and need no trading knowledge.</span></a></li>
   </ul>
 </div></section>
 
-<section id="rule-sets"><div class="in">
-  <h2>Nine rule sets, one history</h2>
-  <p class="lead">The same invented trader, simulated against every rule set Candor checks. Each square is one attempt out of a hundred, coloured by the way it ended. Tap an ending to pick it out.</p>
-  <div class="keys picks" id="core-keys"></div>
-  <div class="cores" id="cores"></div>
-  <p class="small wide">The larger number is the share of attempts that passed. The range below it is the middle 80% of results when this trader's 129 days are redrawn many times. It is wide on purpose: that is all 129 days can tell you, and a tool that shows you less doubt is hiding it. <span id="checked"></span> Your own report names the firms.</p>
-</div></section>
-
-<section class="mist" id="edge-s"><div class="in split">
-  <div>
-    <h2>A pass is not proof</h2>
-    <p>Each dot is one trading day. Take the edge away and every dot moves left by the same $131, which is all this trader's average day is worth. The swings stay as they were.</p>
-    <p>With nothing left but luck and the shape of the rules, the best rule set still passes 38 times in 100. Your report shows all three numbers for your own history.</p>
+<section id="rule-sets" class="dawn"><div class="in">
+  <h2>Same trades, nine rule sets</h2>
+  <p class="lead">How many of 100 tries pass, for the same invented trader. Tap a sign to see what stops the rest.</p>
+  <ol class="limits" id="limits-row"><li><button type="button" class="limit" data-i="0" aria-pressed="true"><span>Two-step</span><b>67</b></button></li><li><button type="button" class="limit" data-i="1" aria-pressed="false"><span>Two-step</span><b>67</b></button></li><li><button type="button" class="limit" data-i="2" aria-pressed="false"><span>Two-step</span><b>66</b></button></li><li><button type="button" class="limit" data-i="3" aria-pressed="false"><span>Two-step</span><b>66</b></button></li><li><button type="button" class="limit" data-i="4" aria-pressed="false"><span>Two-step</span><b>66</b></button></li><li><button type="button" class="limit" data-i="5" aria-pressed="false"><span>One-step</span><b>55</b></button></li><li><button type="button" class="limit" data-i="6" aria-pressed="false"><span>One-step</span><b>47</b></button></li><li><button type="button" class="limit" data-i="7" aria-pressed="false"><span>Futures</span><b>45</b></button></li><li><button type="button" class="limit" data-i="8" aria-pressed="false"><span>Futures</span><b>38</b></button></li></ol>
+  <div class="beside"><div class="sign white detail" id="detail" aria-live="polite">
+    <h3 id="d-name">Two-step, 8% then 5%, five-day minimum</h3>
+    <div class="ends" id="d-bar" aria-hidden="true"></div>
+    <p id="d-ends">67 of 100 pass. 33 end at the maximum drawdown.</p>
+    <p id="d-range">129 days can only narrow it down to somewhere between 25 and 98.</p>
   </div>
-  <div class="proof">
-    <p class="big" id="edge-n">67%</p>
-    <p>of attempts pass at this trader's best rule set</p>
-    <canvas id="swarm" role="img" aria-label="129 trading days as dots, from the worst to the best. The average day is worth $131, a small step next to the size of the swings."></canvas>
-    <div class="tabs" id="edge"></div>
-  </div>
+  <div class="skill" id="edge-s">
+    <h3 id="edge-h">How good is this trader, really?</h3>
+    <div class="switch" id="edge" role="group" aria-labelledby="edge-h"><button type="button" aria-pressed="true" data-k="0">As good as the file says</button><button type="button" aria-pressed="false" data-k="1">Half as good</button><button type="button" aria-pressed="false" data-k="2">Just lucky</button></div>
+    <p>Take the edge away and the best rule set still passes 38 times in 100. So a pass is not proof, and your report shows all three numbers for your own history.</p>
+  </div></div>
+  <p class="small"><span id="checked">All nine rule sets were checked against the firms’ own pages on 27 December 2026.</span> Your report names the firms.</p>
 </div></section>
 
-<section id="cost"><div class="in split">
-  <div>
-    <h2>The fee is not the price</h2>
-    <p>You pay it again every time an attempt fails. Put in a fee and a chance of passing to see what one pass costs on average.</p>
-    <div class="fields">
+<section id="cost" class="toll"><div class="in">
+  <h2>What one pass really costs</h2>
+  <div class="booth">
+    <div class="sign black board" aria-live="polite">
+      <canvas id="led" aria-hidden="true"></canvas>
+      <p class="big" id="bill-n">$2,160</p>
+      <p id="bill-t">Four attempts at $540 each, on average, up to and including the first pass.</p>
+      <p id="bill-r">After 4 attempts there is still a 32% chance of no pass at all.</p>
+    </div>
+    <div class="coins">
       <label for="fee">Challenge fee ($)</label><input id="fee" type="number" inputmode="numeric" min="1" max="5000" value="540">
       <label for="odds">Chance of passing: <b id="odds-v">25%</b></label><input id="odds" type="range" min="2" max="95" value="25">
+      <p>You pay the fee again every time an attempt fails.</p>
     </div>
   </div>
-  <div class="bill" aria-live="polite">
-    <p class="big" id="bill-n">$2,160</p>
-    <p id="bill-t">Four attempts at $540 each, on average, up to and including the first pass.</p>
-    <div class="slips" id="slips" aria-hidden="true"></div>
-    <p class="small" id="bill-r">After 4 attempts there is still a 32% chance of no pass at all.</p>
-  </div>
 </div></section>
 
-<section id="report" class="mist"><div class="in split rev">
-  <a class="pages" href="candor-sample-report.pdf"><b class="sheets"><img src="sample-page-3.webp" width="620" height="877" loading="lazy" alt=""><img src="sample-page-2.webp" width="620" height="877" loading="lazy" alt=""><img src="sample-page-1.webp" width="620" height="877" loading="lazy" alt="First page of a sample report: nine rule sets, each with a bar that shows how the simulated attempts ended"></b><span>Open the full sample (PDF)</span></a>
-  <div>
-    <h2>What you get for $9</h2>
-    <ul class="plain">
-      <li>All nine rule sets by firm name, with how often your history passes and the honest range around it</li>
-      <li>What happens after the pass: how often you would reach a first payout, how much and when, under each firm's own payout rules</li>
-      <li>The rule that ends most of your attempts at each one, and what it depends on</li>
-      <li>What the retries would cost you</li>
-      <li>What changes with smaller positions, and if your average day gets worse</li>
-      <li>A check of the odds on the half of your history the model has not seen</li>
-      <li>How you lose: streaks, single big days, risk that creeps up</li>
-      <li>A PDF to keep, with a last page for the person at home</li>
+<section id="report" class="papers"><div class="in">
+  <h2>What you get for $9</h2>
+  <ul class="sheets" aria-label="Pages of a sample report">
+    <li><img src="sample-page-1.webp" width="620" height="877" loading="lazy" alt="First page of the sample report: how often this history passes each of the nine rule sets, and how the other attempts end"></li>
+    <li><img src="sample-page-2.webp" width="620" height="877" loading="lazy" alt="Second page: what happens after the pass, and when a first payout would come"></li>
+    <li><img src="sample-page-3.webp" width="620" height="877" loading="lazy" alt="Third page: what the retries cost, and what changes with smaller positions"></li>
+  </ul>
+  <div class="gets">
+    <ul>
+      <li><b>All nine rule sets, by firm name.</b> How often you pass, the honest range around it, and the rule that ends most of your attempts.</li>
+      <li><b>Life after the pass.</b> How often you would reach a first payout, how much and when, under each firm’s own rules.</li>
+      <li><b>The bill.</b> What the retries would cost, and what smaller positions change.</li>
+      <li><b>How you lose.</b> Streaks, single big days, risk that creeps up, and how the odds hold on days the model has not seen.</li>
     </ul>
-    <h3 class="gap">No prop firm?</h3>
-    <p>Use the same file with another question: <a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">would your own account survive your trading?</a> You get a survival score, the drawdown levels you reached, and how close you came to a stop-out.</p>
+    <p><a class="btn" href="candor-sample-report.pdf">Open the whole sample (PDF)</a></p>
+    <p>No prop firm? Ask the same file if <a data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">your own account would survive your trading</a>.</p>
   </div>
 </div></section>
 
-<section id="last-page" class="night"><div class="in split">
-  <div>
-    <h2>The last page isn't for you</h2>
-    <p class="lead">It is for the person at home. One sheet, no trading words: what the numbers say, lines to fill in for what no file can know, and a limit you can both sign.</p>
-    <p>You pick the language they read: English, Spanish, Portuguese, French, German, Turkish or Indonesian. The note at the bottom is there to be cut off and put on the fridge.</p>
-    <p class="acts"><a class="btn" href="candor-sample-report.pdf#page=6">See that page (PDF)</a><a href="tell.html">Or write them a letter, free</a></p>
+<section id="last-page"><div class="in">
+  <div class="sign blue homeward">
+    <div>
+      <h2>The last page isn’t for you</h2>
+      <p class="lead">It is for the person at home. One sheet without trading words, a limit you can both sign, and a note to cut off for the fridge.</p>
+      <p>You pick the language they read: English, Spanish, Portuguese, French, German, Turkish or Indonesian.</p>
+      <p class="acts"><a class="btn" href="candor-sample-report.pdf#page=6">See that page (PDF)</a><a href="tell.html">Or write them a letter, free</a></p>
+    </div>
+    <a class="leaf" href="candor-sample-report.pdf#page=6"><img src="sample-page-home.webp" width="900" height="1273" loading="lazy" alt="One printed page called For the person at home: a hundred squares show how a hundred tries would end, two lines are left to write on, and a note at the foot reads Our limit, with two places to sign"></a>
   </div>
-  <a class="leaf" href="candor-sample-report.pdf#page=6"><img src="sample-page-home.webp" width="900" height="1273" loading="lazy" alt="One printed page called For the person at home: a hundred squares show how a hundred tries would end, two lines are left to write on, and a note at the foot reads Our limit, with two places to sign"></a>
+</div></section>
+
+<section id="limits" class="caution"><div class="in">
+  <h2>What Candor can’t see</h2>
+  <div class="blind">
+    <div><h3>The inside of a day</h3><p>It reads closed results. A day that touched a limit and recovered looks fine, so real odds are likely to be lower than ours.</p></div>
+    <div><h3>Your next trade</h3><p>It replays how you traded. It does not know how you will trade with a fee at stake.</p></div>
+    <div><h3>Every rule</h3><p>News, weekend and banned-strategy rules are not simulated. Check them with the firm.</p></div>
+    <div><h3>Tomorrow’s rules</h3><p>Firms change them. Each rule set carries the date it was last checked against the firm’s own pages.</p></div>
+  </div>
+  <p class="yard">A yardstick: one large futures firm says 16.8% of its evaluations were completed in 2025 (<a href="https://www.topstep.com/blog/what-is-futures-prop-firm-beginners-guide" rel="noopener">source</a>). If your result is far above that, ask why before you celebrate.</p>
+</div></section>
+
+<section id="price"><div class="in">
+  <h2>Price</h2>
+  <div class="rates">
+    <div class="standing"><table class="sign">
+      <tr><th scope="row">Free preview<span>The rule that ends most of your attempts, and how close your best fit is.</span></th><td>$0</td><td><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></td></tr>
+      <tr><th scope="row">Full report<span>Everything listed above, for one history. Early access price.</span></th><td>$9</td><td><a class="btn plain" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Start with the preview</a></td></tr>
+      <tr><th scope="row">Three reports<span>For three attempts, or to compare accounts, periods or position sizes.</span></th><td>$19</td><td><a class="btn plain" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?plan=bundle">Start with the preview</a></td></tr>
+    </table></div>
+    <div class="standing"><p class="sign orange works">Payments are not open yet. Until they are, the full report opens free of charge. After that you pay once, with no subscription, and get your money back within 14 days if you change your mind.</p></div>
+  </div>
 </div></section>
 
 <section id="file"><div class="in">
   <h2>Getting your file takes a minute</h2>
-  <div class="ways">
+  <div class="ways" id="ways">
     <div><h3>MetaTrader 5</h3><ol><li>Press Ctrl+T and open the History tab.</li><li>Right-click the list and pick the period.</li><li>Right-click again, choose Report, then Open XML or HTML.</li><li>Upload what it saves. No converting.</li></ol></div>
     <div><h3>MetaTrader 4</h3><ol><li>Press Ctrl+T and open Account History.</li><li>Right-click the list and pick the period.</li><li>Right-click again and choose Save as Report.</li><li>Upload the file it saves.</li></ol></div>
     <div><h3>Anything else</h3><p>A CSV with one row per trade and a profit column. Add the close time if you have it, so trades can be grouped by day. Gold, forex, indices, futures and crypto CFDs all work, because only the result is read.</p></div>
   </div>
 </div></section>
 
-<section class="mist" id="limits"><div class="in split">
-  <h2>What Candor can't see</h2>
-  <div>
-    <h3>The inside of a day</h3><p>It reads closed results. A day that touched a limit and recovered looks fine, so real odds are likely to be lower than ours.</p>
-    <h3>Your next trade</h3><p>It replays how you traded. It does not know how you will trade with a fee at stake.</p>
-    <h3>Every rule</h3><p>News, weekend and banned-strategy rules are not simulated. Check them with the firm.</p>
-    <h3>Tomorrow's rules</h3><p>Firms change them. Each rule set carries the date it was last checked against the firm's own pages.</p>
-    <p class="yard">A yardstick: one large futures firm says 16.8% of its evaluations were completed in 2025 (<a href="https://www.topstep.com/blog/what-is-futures-prop-firm-beginners-guide" rel="noopener">source</a>). If your result is far above that, ask why before you celebrate.</p>
-  </div>
-</div></section>
-
-<section id="price"><div class="in">
-  <h2>Price</h2>
-  <table class="price">
-    <tr><th scope="row">Free preview<span>The rule that ends most of your attempts, and how close your best fit is.</span></th><td>$0</td><td><a class="btn plain" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></td></tr>
-    <tr><th scope="row">Full report<span>Everything listed above, for one history. Early access price.</span></th><td>$9</td><td><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Start with the preview</a></td></tr>
-    <tr><th scope="row">Three reports<span>For three attempts, or to compare accounts, periods or position sizes.</span></th><td>$19</td><td><a class="btn plain" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?plan=bundle">Start with the preview</a></td></tr>
-  </table>
-  <p class="small">Payments are not open yet. Until they are, the full report opens free of charge. After that you pay once, with no subscription, and get your money back within 14 days if you change your mind.</p>
-</div></section>
-
-<section id="questions" class="mist"><div class="in split">
+<section id="questions"><div class="in">
   <h2>Questions</h2>
   <div class="qa">
     <details><summary>Do you keep my trade history?</summary><p>No. The file is read to make your report and is not stored. Summary details such as the report number, the date and the result are kept. The <a href="privacy.html">privacy notice</a> has the full list.</p></details>
@@ -208,19 +202,18 @@
   </div>
 </div></section>
 
-<section id="about"><div class="in split">
-  <h2>About Candor</h2>
+<section id="about"><div class="in crossing">
+  <svg viewBox="0 0 400 470" role="img" aria-label="A yellow road sign with a mole carrying a lantern"><path class="leg" d="M192 350h16v120h-16z"/><g transform="rotate(45 200 190)"><rect class="yellow" x="68" y="58" width="264" height="264" rx="28"/><rect class="line ink" x="81" y="71" width="238" height="238" rx="17" stroke-width="7"/></g><svg x="96" y="62" width="222" height="233" viewBox="0 0 208 218" style="--fur:var(--ink);--iron:var(--ink);--eye:var(--yellow);--flame:var(--ink)"><use href="#mole"/></svg></svg>
   <div>
-    <p>Candor is an independent, one-person project: the result of several years of work by a developer who got tired of watching the same story play out — skilled traders passing a challenge, getting funded, and then losing the account to rules nobody modeled before they paid.</p>
+    <h2>One person, and a mole with a lantern</h2>
+    <p>Candor is an independent, one-person project: the result of several years of work by a developer who got tired of watching the same story play out. Skilled traders pass a challenge, get funded, and then lose the account to rules nobody modeled before they paid.</p>
     <p>Plenty of people in this business sell certainty. Candor shows the odds, how unsure they are, and what it cannot see.</p>
-    <p class="sign">— Candor</p>
   </div>
 </div></section>
 
-<section class="last" id="last"><canvas id="last-scene" aria-hidden="true"></canvas><div class="in">
-  <h2>Turn the light on before the money moves</h2>
-  <p><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></p>
-</div></section>
+<section class="last" id="last"><canvas id="last-scene" aria-hidden="true"></canvas>
+  <div class="sign"><h2>Turn the light on before the money moves</h2><p><a class="btn" data-app href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=prop_firm">Check my history free</a></p></div>
+</section>
 </main>
 
 <footer class="foot"><div class="in">
@@ -245,15 +238,15 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="mole" viewBox="0 0 208 218" overflow="visible">
-    <path fill="var(--fur,#D09A33)" d="M161.5 64.5C161.5 62 160 60.5 157 60C149 59.5 141 57 134 51.5C126 45 118 43 107 43C93 43 82 48 74 59C61 77 50 96 43 114C39 125 37 137 37.5 149C38 168 48 186 70 186H124C129.500 186 130.500 182 127 180.500C122 178.500 117 180 113 178.500C118 173 121.500 166 121.500 158.500C119 160 115 162 111 163C108 163.500 108 160 107 157C102 149 95 146 88 143.500C80 141 73 138 71.500 134.500C71.500 132 74 133 77 135.500C84 140 92 141 98 143.500C104 146 108 151 110.500 156C111 158.500 112 159.500 113 158.500C113.500 156 112.500 154 113 153.500C114.500 154 115 158 116.500 157.500C118 156.500 116.500 153 117 151.500C119 152 118.500 155 120 154.500C121.500 151 120.500 146 118.500 142C113 134 103 126 97.500 121C95 118 93.500 115.500 94 115C95 114.500 99 119 101.500 121C108 125.500 116 133 120.500 140.500C122 143 123 144 124.500 140C125 128 124 113 122.800 100C122.500 93 124 88 129 86C140 82 151 77 158 70C160.500 68 161.500 66.500 161.500 64.500Z"/>
-    <ellipse cx="120.800" cy="60.800" rx="3" ry="2.100" fill="var(--eye,#1C120B)"/>
-    <path fill="var(--fur,#D09A33)" d="M125 103.500C125 102 126 101.500 128 101.500H135C145 99 149 91 160 89.700H168C174 91 177 96 177.500 104C177.500 109 176 112 175.500 114H161C160 110 159.500 107 157.500 107C154 110 150 114.500 146 118C140 122.500 136 126.500 130 126.500C127 126.500 125.700 126 125.700 124Z"/>
-    <path fill="var(--iron,#D09A33)" fill-rule="evenodd" d="M160.500 113.500H176.500L187.500 120C190 121.500 189.800 124.500 188.500 126.500L186.500 128V158.500L188.500 160.500C190 163 189.500 167.500 186 167.500H152C148.700 167.500 148.200 163 149.500 160.500L151.500 158.500V128L149.500 126.500C148.200 124.500 148 121.500 150.500 120ZM157 128V157H181V128Z"/>
-    <path fill="var(--flame,#F4B62C)" d="M169 132.500C173 137 177.500 141 177.500 147C177.500 151 175 153.800 172.300 153.800C170.300 153.500 169.700 150 169 145.500C168.300 150 167.500 154 165.500 154C162.500 153.500 160.500 151 160.500 147C160.500 141 165 137 169 132.500Z"/>
+    <path fill="var(--fur,#FFCC00)" d="M161.5 64.5C161.5 62 160 60.5 157 60C149 59.5 141 57 134 51.5C126 45 118 43 107 43C93 43 82 48 74 59C61 77 50 96 43 114C39 125 37 137 37.5 149C38 168 48 186 70 186H124C129.500 186 130.500 182 127 180.500C122 178.500 117 180 113 178.500C118 173 121.500 166 121.500 158.500C119 160 115 162 111 163C108 163.500 108 160 107 157C102 149 95 146 88 143.500C80 141 73 138 71.500 134.500C71.500 132 74 133 77 135.500C84 140 92 141 98 143.500C104 146 108 151 110.500 156C111 158.500 112 159.500 113 158.500C113.500 156 112.500 154 113 153.500C114.500 154 115 158 116.500 157.500C118 156.500 116.500 153 117 151.500C119 152 118.500 155 120 154.500C121.500 151 120.500 146 118.500 142C113 134 103 126 97.500 121C95 118 93.500 115.500 94 115C95 114.500 99 119 101.500 121C108 125.500 116 133 120.500 140.500C122 143 123 144 124.500 140C125 128 124 113 122.800 100C122.500 93 124 88 129 86C140 82 151 77 158 70C160.500 68 161.500 66.500 161.500 64.500Z"/>
+    <ellipse cx="120.800" cy="60.800" rx="3" ry="2.100" fill="var(--eye,#131C38)"/>
+    <path fill="var(--fur,#FFCC00)" d="M125 103.500C125 102 126 101.500 128 101.500H135C145 99 149 91 160 89.700H168C174 91 177 96 177.500 104C177.500 109 176 112 175.500 114H161C160 110 159.500 107 157.500 107C154 110 150 114.500 146 118C140 122.500 136 126.500 130 126.500C127 126.500 125.700 126 125.700 124Z"/>
+    <path fill="var(--iron,#FFCC00)" fill-rule="evenodd" d="M160.500 113.500H176.500L187.500 120C190 121.500 189.800 124.500 188.500 126.500L186.500 128V158.500L188.500 160.500C190 163 189.500 167.500 186 167.500H152C148.700 167.500 148.200 163 149.500 160.500L151.500 158.500V128L149.500 126.500C148.200 124.500 148 121.500 150.500 120ZM157 128V157H181V128Z"/>
+    <path fill="var(--flame,#F8FAFD)" d="M169 132.500C173 137 177.500 141 177.500 147C177.500 151 175 153.800 172.300 153.800C170.300 153.500 169.700 150 169 145.500C168.300 150 167.500 154 165.500 154C162.500 153.500 160.500 151 160.500 147C160.500 141 165 137 169 132.500Z"/>
   </symbol>
 </defs></svg>
 <script src="sample.js"></script>
+<script src="road.js"></script>
 <script src="home.js"></script>
-<script src="dig.js"></script>
 </body>
 </html>
