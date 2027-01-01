@@ -5,11 +5,11 @@
 .two{display:grid;grid-template-columns:4fr 7fr;gap:2rem clamp(2rem,6vw,5rem);align-items:start}
 .form{display:grid;gap:.4rem}
 .form label{font-weight:600}
-.form input[type=number],.form select{font:600 1.25rem var(--text);padding:.6rem .8rem;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);width:100%;margin-bottom:.8rem}
+.form input[type=number],.form input[type=text],.form input[type=date],.form select{font:600 1.25rem var(--text);padding:.6rem .8rem;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);width:100%;margin-bottom:.8rem}
 .form fieldset{border:0;margin-bottom:.8rem}
 .form legend{font-weight:600;margin-bottom:.2rem}
 .form fieldset label{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;padding:.35rem 0;cursor:pointer}
-.form input[type=radio]{accent-color:var(--moss);width:20px;height:20px;flex:none;margin-top:.15rem}
+.form input[type=radio],.form input[type=checkbox]{accent-color:var(--moss);width:20px;height:20px;flex:none;margin-top:.15rem}
 .big{font:800 clamp(3rem,9vw,5.4rem)/1 var(--head)}
 .answer{min-width:0}
 .say{font-size:1.2rem;margin-top:.5rem!important}
@@ -57,6 +57,18 @@
 .coins{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:1.1rem 0}
 .coins i{aspect-ratio:1;border-radius:50%;background:var(--moss)}
 .coins .under{background:none;box-shadow:inset 0 0 0 2px #9DB0A3}
+/* the page for home */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem}
+.letter{background:#FDFEFA;border-radius:2px;box-shadow:0 1px 0 #B9CBBD,0 14px 30px -18px rgba(14,33,25,.45);padding:clamp(1.4rem,4vw,2.6rem);margin:.7rem 0 1.2rem;font:400 1.12rem/1.7 var(--head);cursor:text}
+.letter p{max-width:none}
+.letter p+p{margin-top:1rem}
+.letter:focus{outline:3px solid var(--moss);outline-offset:3px}
+.letter:lang(ja),.letter:lang(ko),.letter:lang(zh),.letter:lang(hi){font-family:var(--text);line-height:1.85}
+.only{margin-top:.6rem}
+.asks{margin-top:2.6rem;border-top:2px solid var(--ink)}
+.asks ol{padding-left:1.4rem;margin-bottom:1rem}
+.asks li{padding:.35rem 0;font-size:1.12rem}
+@media print{body>*:not(main),.tool-top,.form,.mist,.next,.milk,.acts,.small,.why .part:not(#ask-t){display:none!important}.desk{padding:0}.two{display:block}.letter{box-shadow:none;padding:0;margin:0;font-size:13pt}.asks{break-before:page;border:0;margin:0}.asks .small{display:block!important}}
 /* page not found */
 .lost{background:var(--tunnel);color:#EAF1EC;min-height:78vh;padding:3.5rem 0;display:flex;align-items:center}
 .lost .mole{width:168px;height:150px;--fur:#EAF1EC;--eye:#050F0A;--iron:#EAF1EC}
