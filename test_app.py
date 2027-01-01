@@ -14,8 +14,8 @@ def click(at, text):
                                           ("prop_firm", "live"), ("own_account", "live")])
 def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
     monkeypatch.setenv("PAYMENT_MODE", payment)
-    for name in ("STORE_ID", "VARIANT_FULL", "VARIANT_BUNDLE"):
-        monkeypatch.delenv("LEMONSQUEEZY_" + name, raising=False)
+    for name in ("API_KEY", "PRODUCT_FULL", "PRODUCT_BUNDLE"):
+        monkeypatch.delenv("CREEM_" + name, raising=False)
     monkeypatch.setenv("ANALYTICS_LOG", str(tmp_path / "a.jsonl"))
     monkeypatch.chdir(tmp_path)
     at = AppTest.from_file(__file__.replace("test_app.py", "app.py"), default_timeout=90)
@@ -30,7 +30,7 @@ def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
         assert at.number_input[0].value == 100000          # deposit found in the file
         assert any("expiry date" in m.value or "Expires" in m.value for m in at.markdown)
         home = at.get("link_button")[0].proto
-        assert home.url.startswith("https://candorrealitycheck.com/tell.html#in=100000&left=") and "home" in home.label
+        assert home.url.startswith("https://candorrealitycheck.com/tell.html#in=100000&out=0&left=") and "home" in home.label
     # No payment, no payment box and no price on the step that opens the report.
     assert len(at.checkbox) == 1
     step = " ".join([h.value for h in at.subheader] + [m.value for m in at.markdown])
@@ -43,6 +43,14 @@ def test_sample_to_full_report(mode, payment, monkeypatch, tmp_path):
     if mode == "prop_firm":
         assert "FTMO" in page and "Earn2Trade" not in page
         assert "does it pay you?" in page and "Best odds of being paid" in page
+    # The last page is for somebody at home, in the language they read.
+    assert "The last page isn't for you" in page
+    files = [d.proto.label for d in at.get("download_button")]
+    assert "Download PDF report" in files and "Download only that page" in files
+    lang = next(s for s in at.selectbox if s.label == "Language of that page")
+    assert lang.value == "en" and "Türkçe" in lang.options
+    lang.select("tr").run()
+    assert not at.exception
 
 
 NO_DEPOSIT = ("Open Time,Symbol,Type,Volume,Close Time,Commission,Swap,Profit\n" + "".join(
@@ -84,10 +92,9 @@ def test_open_payments_bring_back_the_price_and_the_payment_box(monkeypatch, tmp
     import payments
     monkeypatch.setenv("ANALYTICS_LOG", str(tmp_path / "a.jsonl"))
     monkeypatch.setenv("PAYMENT_MODE", "live")
-    for name in ("STORE_ID", "VARIANT_FULL", "VARIANT_BUNDLE"):
-        monkeypatch.setenv("LEMONSQUEEZY_" + name, "1")
-    if not payments.is_live():
-        pytest.skip("live needs more settings than these")
+    for name in ("API_KEY", "PRODUCT_FULL", "PRODUCT_BUNDLE"):
+        monkeypatch.setenv("CREEM_" + name, "prod_1")
+    assert payments.is_live()
     at = AppTest.from_file(__file__.replace("test_app.py", "app.py"), default_timeout=90)
     at.query_params["mode"] = "prop_firm"
     at.run()

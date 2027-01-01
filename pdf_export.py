@@ -23,6 +23,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (CondPageBreak, Image, KeepTogether, Paragraph, SimpleDocTemplate,
                                 Spacer, Table, TableStyle)
 
+import home_page
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOGO = os.path.join(HERE, "assets", "candor-logo-primary-light.png")
 
@@ -176,7 +178,8 @@ BEST_DAY_TWICE = (
     "single day weighs more. That is why the rule holds back more accounts under \"After you pass\".")
 
 
-def build_pdf(full_report: dict, public: bool = False) -> bytes:
+def build_pdf(full_report: dict, public: bool = False, home: dict | None = None) -> bytes:
+    """`home` is a page from home_page.challenge(): the last sheet, for somebody who does not trade."""
     r = full_report
     rows = r["firm_rows"]
     name = (lambda x: escape(x.get("public_label") or x["firm"])) if public \
@@ -375,10 +378,12 @@ def build_pdf(full_report: dict, public: bool = False) -> bytes:
     doc.h("What this report is not")
     doc.note(escape(r["disclaimer"]))
     doc.note("We do not tell you what to buy, sell, trade, enter, avoid, or attempt. " + DISCLAIMER_LIMITS)
+    if home:
+        home_page.add(doc.el, home, (doc.head, doc.text, doc.bold))
     return doc.build()
 
 
-def build_own_account_pdf(rep: dict) -> bytes:
+def build_own_account_pdf(rep: dict, home: dict | None = None) -> bytes:
     doc = _Doc("Own Account RealityCheck report",
                f"Candor RealityCheck   {rep.get('report_id', '')}   candorrealitycheck.com")
     score = rep.get("survival_score") or {}
@@ -445,4 +450,6 @@ def build_own_account_pdf(rep: dict) -> bytes:
     doc.note(escape(rep.get("disclaimer", "")))
     doc.note("We do not tell you what to buy, sell, trade, enter, avoid, or attempt. We show statistical "
              "estimates and risk patterns based on the data you uploaded.")
+    if home:
+        home_page.add(doc.el, home, (doc.head, doc.text, doc.bold))
     return doc.build()

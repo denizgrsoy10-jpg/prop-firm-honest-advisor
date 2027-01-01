@@ -13,6 +13,7 @@ import csv
 import json
 import os
 
+import home_page
 from load_trades import load_trades_csv
 from pdf_export import build_pdf
 from report_builder import build_full_report, build_preview
@@ -78,7 +79,8 @@ def main():
         fh.write("/* Written by build_site_data.py. The trades are invented. */\nwindow.SAMPLE="
                  + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n")
     with open(os.path.join(here, "site", "candor-sample-report.pdf"), "wb") as fh:
-        fh.write(build_pdf(full, public=True))
+        fh.write(build_pdf(full, public=True, home=home_page.challenge(
+            full, full["firm_rows"][0]["firm"], "en", public=True)))
     n = len(scene)
     print({c: sum(1 for k, _ in scene if k == c) for c in "PTO-"}, "of", n)
     for f, i in zip(order, range(9)):

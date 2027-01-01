@@ -72,13 +72,13 @@ const Q = w.TELL, keys = JSON.stringify(Object.keys(Q.T.en).filter((k) => k !== 
 for (const lang in Q.T) {
   const q = Q.T[lang], loc = q.locale || lang, amount = (x) => new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(x);
   if (JSON.stringify(Object.keys(q).filter((k) => k !== "locale")) !== keys || q.card.length !== 6 || q.ask.length !== 8) { bad++; console.log("the page for home misses a sentence in", lang); }
-  for (const know of ["no", "some", "yes"]) for (const next of ["stop", "limit", "both"]) for (const left of [0, 2150, 9950, 14300]) for (const debt of [0, 3050]) {
+  for (const know of ["no", "some", "yes"]) for (const next of ["stop", "limit", "both"]) for (const left of [0, 2150, 9950, 14300]) for (const debt of [0, 3050]) for (const out of [0, 620]) {
     if (next === "limit" && !left) continue;
-    const o = { lang: lang, cur: "EUR", name: "Anna", me: "Tom", put: 9950, left: left, months: 5, debt: debt, know: know, next: next, limit: 1450, why: ["1", "3"], date: new Date(2027, 5, 7, 12), now: new Date(2027, 0, 1, 12) }, text = Q.write(o).join("\n");
+    const o = { lang: lang, cur: "EUR", name: "Anna", me: "Tom", put: 9950, out: out, left: left, months: 5, debt: debt, know: know, next: next, limit: 1450, why: ["1", "3"], date: new Date(2027, 5, 7, 12), now: new Date(2027, 0, 1, 12) }, text = Q.write(o).join("\n");
     const must = [amount(9950), "Anna", "Tom", new Intl.DateTimeFormat(loc, { month: "long", year: "numeric" }).format(new Date(2026, 7, 1))];
-    if (left) must.push(amount(left)); if (left && left !== 9950) must.push(amount(Math.abs(left - 9950))); if (debt) must.push(amount(debt)); if (next === "limit") must.push(amount(1450)); if (left && next !== "stop") must.push("2027"); if (know !== "yes") must.push(q.why1);
+    if (left) must.push(amount(left)); if (out) must.push(amount(out)); if ((left || out) && left !== 9950 - out) must.push(amount(Math.abs(left - 9950 + out))); if (debt) must.push(amount(debt)); if (next === "limit") must.push(amount(1450)); if (left && next !== "stop") must.push("2027"); if (know !== "yes") must.push(q.why1);
     for (const x of must) if (!text.includes(x)) { bad++; console.log("the page for home in", lang, know, next, left, debt, "leaves out", x); }
-    if (/[{}]|undefined|NaN/.test(text) || (know === "yes" && text.includes(q.why1)) || (!debt && text.includes(amount(3050))) || (next === "stop" && text.includes(amount(1450)))) { bad++; console.log("the page for home in", lang, "says something it was not told:", text); }
+    if (/[{}]|undefined|NaN/.test(text) || (know === "yes" && text.includes(q.why1)) || (!debt && text.includes(amount(3050))) || (!out && text.includes(amount(620))) || (next === "stop" && text.includes(amount(1450)))) { bad++; console.log("the page for home in", lang, "says something it was not told:", text); }
   }
 }
 // Every page linked from a page or the site map must be there.

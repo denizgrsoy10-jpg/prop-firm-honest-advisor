@@ -127,6 +127,15 @@ html:not(.live):not(.still) .tool{display:none}
 .open:hover .sheets img:nth-child(2){transform:translate(6.5%,.4%) rotate(3.5deg)}
 .pages span{display:block;margin-top:1.8rem}
 
+/* the page that is not for the trader */
+.night{background:var(--deep);color:#EAF1EC;overflow-x:clip}
+.night .split{align-items:center}
+.night p:not(.lead,.acts){color:#C5D3CA}
+.night a:not(.btn,.leaf){color:#fff}
+.night :focus-visible{outline-color:var(--lamp)}
+.leaf img{width:min(100%,470px);height:auto;margin-inline:auto;background:#fff;transform:rotate(1.4deg);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.leaf:hover img{transform:none}
+
 .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem clamp(1.5rem,4vw,3.5rem);margin-top:1.5rem}
 .ways ol{padding-left:1.25rem}.ways li{margin:.45rem 0}
 #limits h3+p{margin:0 0 1.4rem}

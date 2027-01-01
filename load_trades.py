@@ -295,7 +295,7 @@ def _read_table(header, body):
         return a, b, cell(r, at["symbol"]).upper(), side, size, price
 
     way = header.index("direction") if "direction" in header and "deal" in header else None
-    trades, deposits, legs, opening = [], [], [], 0.0
+    trades, deposits, taken, legs, opening = [], [], [], [], 0.0
     for r in body:
         x = _number(cell(r, pc), comma)
         if x is None:
@@ -303,8 +303,12 @@ def _read_table(header, body):
         kind = _norm(cell(r, tc)) if tc is not None else ""
         day = _day(cell(r, dc), day_first) if dc is not None else None
         if kind in NOT_TRADES:
+            # MT4 and signal pages date a deposit in the opening column and leave the closing one empty.
+            day = day or (_day(cell(r, at["open"]), day_first) if at["open"] is not None else None)
             if kind in ("balance", "deposit") and x > 0:
                 deposits.append((day, x))
+            elif kind == "withdrawal" or kind == "balance" and x < 0:
+                taken.append((day, abs(x)))
             continue
         cost = sum(sign[i] * (_number(cell(r, i), comma) or 0.0) for i in costs)
         if way is not None and _norm(cell(r, way)) == "in":
@@ -313,7 +317,7 @@ def _read_table(header, body):
         cost, opening = cost + opening, 0.0
         trades.append((day, x + cost, cost))
         legs.append(leg(r))
-    return {"trades": trades, "legs": legs, "deposits": deposits, "dated": dc is not None,
+    return {"trades": trades, "legs": legs, "deposits": deposits, "taken": taken, "dated": dc is not None,
             "unclear": unclear, "deals": "deal" in header,
             "entry": sum(1 for r in body if _norm(cell(r, tc)) in ("in",)) if tc is not None else 0}
 
@@ -355,7 +359,9 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     Returns (daily_pnls, meta, trades, bets). Raises TradeParseError with a friendly message.
     trades = [(day or None, profit after costs, costs)], costs being commission, swap and fees.
     bets = bets.group(...), or None if the file does not say when and at what price trades opened.
-    meta = {n_trades, n_days, calendar_days, profitable_days, source_hint, start_balance, warnings, bets}
+    meta = {n_trades, n_days, calendar_days, profitable_days, source_hint, start_balance, warnings, bets,
+            added_later, taken_out: money moved after the start, None if the file lists no such rows,
+            costs, last_day, worst_day: (day, amount), weeks: (ended lower, all)}
     """
     data = file_or_bytes if isinstance(file_or_bytes, (bytes, bytearray)) \
         else file_or_bytes.read()
@@ -382,6 +388,7 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
         raise TradeParseError("We found a profit column but no closed trades under it.")
     table, header = min(usable, key=lambda th: (th[0]["deals"], -len(th[0]["trades"])))
     deposits = [d for t, _ in found for d in t["deposits"]]
+    taken = [d for t, _ in found for d in t["taken"]]
 
     trades, legs = table["trades"], table["legs"]
     warnings: list[str] = []
@@ -415,11 +422,17 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
     if len(daily) < 10:
         warnings.append("Fewer than 10 trading days, so the result will be rough.")
 
-    start = None
+    start, later = None, 0.0
     if deposits:
         t0 = min((d for d, *_ in trades if d is not None), default=None)
         early = [x for d, x in deposits if t0 is None or d is None or d <= t0]
         start = sum(early) or None
+        later = sum(x for _, x in deposits) - sum(early)
+
+    weeks: dict = defaultdict(float)
+    for day, x in by_day.items():
+        weeks[day.isocalendar()[:2]] += x
+    worst = min(by_day, key=by_day.get) if by_day else None
 
     joined = bets.group(legs, [t[1] for t in trades])
     return [float(x) for x in daily], {
@@ -431,4 +444,10 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
         "start_balance": start,
         "warnings": warnings,
         "bets": bets.summary(joined),
+        "added_later": later if deposits or taken else None,
+        "taken_out": sum(x for _, x in taken) if deposits or taken else None,
+        "costs": float(costs),
+        "last_day": max(by_day) if by_day else None,
+        "worst_day": (worst, by_day[worst]) if worst and by_day[worst] < 0 else None,
+        "weeks": (sum(1 for x in weeks.values() if x < 0), len(weeks)) if weeks else None,
     }, [(d, float(x), float(c)) for d, x, c in trades], joined
