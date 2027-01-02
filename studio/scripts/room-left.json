@@ -1,0 +1,8 @@
+[
+  {"colour": "green", "lines": [["Your account is", "m"], ["$1,100 up", "f"], ["Invented example.", "s"]], "stay": 2.4},
+  {"colour": "white", "lines": [["The loss limit is", "m"], ["$3,000", "f"], ["So $4,100 to lose?", "m"]], "stay": 2.6},
+  {"colour": "red", "lines": [["No. Only", "m"], ["$1,700", "f"], ["before the account is over", "s"]], "stay": 2.6},
+  {"colour": "white", "lines": [["The floor", "f"], ["followed your best close,", "s"], ["$2,400 up", "m"]], "stay": 2.8},
+  {"colour": "yellow", "lines": [["At $400 a losing trade", "m"], ["Four fit", "f"], ["The fifth reaches the floor", "s"]], "stay": 2.8},
+  {"exit": "candorrealitycheck.com", "sub": "Free. See how much room is left.", "stay": 3.6}
+]

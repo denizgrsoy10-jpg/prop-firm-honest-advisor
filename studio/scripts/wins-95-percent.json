@@ -1,0 +1,8 @@
+[
+  {"colour": "green", "lines": [["This bot wins", "m"], ["95%", "f"], ["of its trades. Invented example.", "s"]], "stay": 2.4},
+  {"colour": "white", "lines": [["95 wins of $10", "m"], ["+$950", "f"]], "stay": 2.2},
+  {"colour": "red", "lines": [["5 losses of $190", "m"], ["−$950", "f"]], "stay": 2.4},
+  {"colour": "yellow", "lines": [["What it made", "m"], ["$0", "f"]], "stay": 2.2},
+  {"colour": "white", "lines": [["The win rate hides it.", "m"], ["The history", "f"], ["shows it.", "f"]], "stay": 2.7},
+  {"exit": "candorrealitycheck.com", "sub": "Free. See what the history says.", "stay": 3.6}
+]
