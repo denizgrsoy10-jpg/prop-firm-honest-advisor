@@ -55,6 +55,20 @@ const base = run({}).half;
 if (!(run({ win: 21, loss: 22.5 }).half > base * 1.6 && run({ wins: .48 }).half > base && run({ money: 4000 }).half > base && run({ shrink: true }).half > base)) { bad++; console.log("the expiry date moves the wrong way"); }
 if (run({ wins: .6, seen: 900 }).half !== Infinity) { bad++; console.log("a clear edge should get no date"); }
 if (E.dots("EXP 07 JUN 2027").at.some(([x, y]) => x < 0 || y < 0 || y > 6)) { bad++; console.log("the printed code leaves its line"); }
+// The summit: the day and the cost worked out by hand, and a coin that agrees with the reflection principle.
+vm.runInContext(fs.readFileSync(path.join(dir, "history.js"), "utf8"), Object.assign(ctx, { TextDecoder, DecompressionStream, Response, Blob }));
+vm.runInContext(fs.readFileSync(path.join(dir, "summit.js"), "utf8"), ctx);
+const climb = [[1, 100], [1, 50], [2, -30], [5, 80], [6, -90], [6, 20], [9, -40]].map(([day, x]) => ({ day: day, x: x, cost: -1 })), top = w.SUMMIT.summit(climb);
+say("the summit", [top.days[top.at], top.top, top.now, top.gave, top.later, top.span, top.left], [5, 200, 90, 110, 3, 4, -3]);
+say("never above the start", w.SUMMIT.summit([{ day: 1, x: -5, cost: 0 }, { day: 2, x: 4, cost: 0 }]).at, -1);
+say("still at the top", w.SUMMIT.summit([{ day: 1, x: -5, cost: 0 }, { day: 2, x: 9, cost: 0 }]).gave, 0);
+const flips = Array.from({ length: 400 }, (q, i) => ({ day: i, x: i % 3 ? 10 : -10, cost: 0 }));
+for (const gave of [100, 200, 350]) { const want = 100 * 2 * (1 - phi(gave / 10 / 20)), got = w.SUMMIT.coin(flips, gave, 8000); if (Math.abs(got - want) > 4) { bad++; console.log("the coin", got, "the formula", want); } }
+// The reader: the shapes MT4, MT5 and spreadsheets write, against the days they hold.
+const bytes = (t) => new TextEncoder().encode(t).buffer, mt5 = "<html><table><tr><td>Positions</td></tr><tr><th>Time</th><th>Position</th><th>Symbol</th><th>Type</th><th class=\"hidden\" colspan=\"8\"></th><th>Volume</th><th>Price</th><th>S / L</th><th>T / P</th><th>Time</th><th>Price</th><th>Commission</th><th>Swap</th><th colspan=\"2\">Profit</th></tr>" +
+  [["2026.01.05 10:00:00", "2026.01.06 11:00:00", "-3.50", "0.00", "1 020.00"], ["2026.01.07 10:00:00", "2026.01.07 12:00:00", "-3.50", "-1.00", "-250.00"]].map((t) => "<tr><td>" + t[0] + "</td><td>1</td><td>EURUSD</td><td>buy</td><td class=\"hidden\" colspan=\"8\">c</td><td>1</td><td>1.1</td><td></td><td></td><td>" + t[1] + "</td><td>1.2</td><td>" + t[2] + "</td><td>" + t[3] + "</td><td colspan=\"2\">" + t[4] + "</td></tr>").join("") + "</table></html>";
+const files = { "an MT5 report": [mt5, [["2026-01-06", 1016.5], ["2026-01-07", -254.5]]], "a CSV with decimal commas": ["Datum;Close Time;Profit\n;31.01.2026;1.234,50\n;02.02.2026;-34,50\n", [["2026-01-31", 1234.5], ["2026-02-02", -34.5]]], "deposits are not trades": ["Close Time,Type,Profit,Commission\n2026-01-02,balance,5000,0\n2026-01-03,buy,50,4\n2026-01-04,sell,-20,4\n", [["2026-01-03", 46], ["2026-01-04", -24]]] };
+const reading = Promise.all(Object.entries(files).map(async ([name, [text, want]]) => say(name, (await w.HISTORY.read(bytes(text))).map((t) => [new Date(t.day * 864e5).toISOString().slice(0, 10), Math.round(t.x * 100) / 100]), want)).concat(["a,b\n1,2\n", "Profit\n5\n6\n"].map((t) => w.HISTORY.read(bytes(t)).then(() => { bad++; console.log("this file should be refused:", t); }, (e) => { if (!e.plain) { bad++; console.log(e); } }))));
 // Your opposite: the sums must close, and the coin must agree with a plain simulation.
 vm.runInContext(fs.readFileSync(path.join(dir, "opposite.js"), "utf8"), ctx);
 const me = { n: 120, wins: .46, win: 42, loss: 45, cost: 3 }, tw = w.OPPOSITE.twin(me), cents = (x) => Math.round(x * 100) / 100;
@@ -92,5 +106,7 @@ for (const lang in Q.T) {
 // Every page linked from a page or the site map must be there.
 const linked = fs.readdirSync(dir).filter((f) => /\.(html|xml)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n").match(/(?:href="|candorrealitycheck\.com\/)[a-z0-9-]+\.(?:html|pdf|png|webp|css|js)/g);
 for (const f of new Set(linked.map((x) => x.replace(/^.*["/]/, "")))) if (!fs.existsSync(path.join(dir, f))) { bad++; console.log("a link leads nowhere:", f); }
-console.log(bad ? bad + " things differ" : "all " + S.scene.length + " purchase days, the text on the page and the calculators are right");
-process.exit(bad ? 1 : 0);
+reading.then(() => {
+  console.log(bad ? bad + " things differ" : "all " + S.scene.length + " purchase days, the text on the page and the calculators are right");
+  process.exit(bad ? 1 : 0);
+});

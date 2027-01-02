@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>When did my trading account peak? Find the day, free</title>
+<meta name="description" content="Drop in your MT4 or MT5 history. Candor finds the day your account was at its highest and what staying after it has cost. Free, and the file never leaves your browser.">
+<link rel="canonical" href="https://candorrealitycheck.com/summit.html">
+<link rel="icon" type="image/png" sizes="32x32" href="candor-favicon-32.png">
+<link rel="apple-touch-icon" href="candor-icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Candor RealityCheck">
+<meta property="og:url" content="https://candorrealitycheck.com/summit.html">
+<meta property="og:title" content="Which day was the top of your trading account?">
+<meta property="og:description" content="Drop in your history and see the day, and what staying after it has cost. Free, and the file stays with you.">
+<meta property="og:image" content="https://candorrealitycheck.com/candor-summit-og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@CandorReality">
+<meta name="theme-color" content="#131C38">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools.css">
+</head>
+<body class="notranslate">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in">
+  <a class="mark" href="index.html" aria-label="Candor RealityCheck, home"><svg viewBox="0 0 209 219" aria-hidden="true"><path d="M190 86A89 89 0 1 0 158 176" fill="none" stroke="var(--yellow)" stroke-width="16" stroke-linecap="round"/><use href="#mole"/></svg><span><b>Candor</b><span>RealityCheck</span></span></a>
+  <nav aria-label="Main"><a href="index.html#shop">Free tools</a><a href="index.html#rule-sets">Rule sets</a><a href="index.html#report">The report</a><a href="index.html#price">Price</a></nav>
+  <a class="btn" href="index.html#check">Check my history</a>
+  <details class="menu"><summary>Menu</summary><ul class="sign white"><li><a href="index.html#check">Check my history</a></li><li><a href="index.html#shop">Free tools</a></li><li><a href="index.html#rule-sets">Rule sets</a></li><li><a href="index.html#report">The report</a></li><li><a href="index.html#price">Price</a></li></ul></details>
+</div></header>
+<main id="main">
+<div class="tool-top dark"><div class="in">
+  <div><h1>Which day was the top of your account?</h1>
+  <p class="lead">Drop in your MT4 or MT5 history. Candor finds the day your trading stood at its highest, and what staying after it has cost.</p></div>
+  <svg class="post" viewBox="4 0 212 232" style="--w:212" aria-hidden="true"><path class="leg" d="M44 140h8V232h-8z"/><path class="leg" d="M168 140h8V232h-8z"/><rect class="green" x="4" y="30" width="212" height="122" rx="15"/><rect class="line white" x="10" y="36" width="200" height="110" rx="9" stroke-width="3.5"/><path class="white" d="M62 92 92 52l11 15 9-12 26 37zM89.5 56V28h21l-5 6 5 6h-16v16z" transform="translate(7 14)"/><text class="white" x="110" y="138" font-size="33">Summit</text></svg>
+</div></div>
+<section class="desk"><div class="in two dated">
+<form id="summit" class="form">
+  <div id="drop" class="drop">
+    <label class="btn" for="file">Choose my history file</label><input id="file" type="file" accept=".htm,.html,.xlsx,.csv,.txt" aria-describedby="how">
+    <p id="how">Or drop it here. It is read inside your browser and is not sent anywhere.</p>
+  </div>
+  <p class="small" id="name" role="status"></p>
+  <details class="how"><summary>Where do I get the file?</summary><p><b>MT5:</b> open the History tab, right-click, Report, then Open XML or HTML.</p><p><b>MT4:</b> open the Account History tab, right-click, All History, then right-click again and Save as Report.</p><p>A CSV with one row per trade works too. It needs the closing date and the profit.</p></details>
+  <details class="how" id="by-hand"><summary>No file on this device?</summary><p>If you remember the day, type it in.</p>
+    <label for="day">The day it was at its highest</label><input id="day" type="date">
+    <label for="top">In the account that day ($)</label><input id="top" type="number" inputmode="decimal" min="0" step="any">
+    <label for="today">In the account today ($)</label><input id="today" type="number" inputmode="decimal" min="0" step="any"></details>
+</form>
+<div class="answer stamp">
+  <p id="miss" class="say" role="status" hidden></p>
+  <div id="found">
+    <p class="small" id="example">An invented trader. Choose your file to get your own day.</p>
+    <div aria-live="polite">
+      <p class="big date" id="when"></p>
+      <p class="say" id="when-t"></p>
+    </div>
+    <div class="milk"><canvas id="mountain" role="img" aria-label="A mountain road with a green sign at its highest point"></canvas></div>
+    <p class="acts tight"><button type="button" class="btn" id="save">Save the picture</button><button type="button" class="btn plain" id="copy">Copy the words</button></p>
+    <p class="small">The picture you save shows the day and no amounts.</p>
+    <p class="small" id="said" role="status"></p>
+  </div>
+</div>
+<div class="answer why" id="why">
+  <h2 class="part first-part">Was it you, or would a coin have done the same?</h2>
+  <div class="coins" id="coins" aria-hidden="true"></div>
+  <p id="coin-t"></p>
+  <p class="luck" id="luck"></p>
+  <h2 class="part">Since that day</h2>
+  <table class="moves"><tbody id="since"></tbody></table>
+</div>
+</div></section>
+<section class="notes"><div class="in">
+  <h2>What this day is, and what it isn’t</h2>
+  <div><p><b>Every account has a top.</b> So does one that flips a coin. A top that lies behind you does not prove that you did something wrong.</p>
+  <p><b>Nobody could see it on the day.</b> This page looks back. It does not say that you should have stopped, and it does not say what to do now.</p>
+  <p><b>It follows your trades, not your money.</b> Closed trades count, after commission and swap. Deposits, withdrawals and trades that are still open are left out.</p>
+  <p><b>The file stays with you.</b> It is opened by this page on your own device. Nothing is uploaded, stored or looked at by anybody.</p>
+  <p><b>About the $ sign.</b> Amounts are in the currency of your account. The page writes them with a $.</p></div>
+</div></section>
+<section class="next dark"><div class="in">
+  <h2>That was the past. The same file shows what may come next.</h2>
+  <p>Upload it to Candor and your real days are replayed thousands of times: how long the account lasts like this, and what smaller trades would change. The preview is free.</p>
+  <p class="acts"><a class="btn" href="https://prop-firm-honest-advisor-i3qugmvz9vnb7jw2im4vny.streamlit.app/?mode=own_account">See what may come next</a><a href="expiry.html">No file? Get a rough date from six numbers</a><a href="tell.html">Somebody at home should know? Make them a page</a></p>
+</div></section>
+</main>
+<footer class="foot"><div class="in">
+  <ul><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="refund.html">Refund</a></li><li><a href="risk-disclaimer.html">Risk Disclaimer</a></li><li><a href="mailto:support@candorrealitycheck.com">Contact</a></li><li><a href="https://x.com/CandorReality" rel="noopener">X</a></li><li><a href="https://reddit.com/user/CandorReality" rel="noopener">Reddit</a></li><li><a href="https://tiktok.com/@candorrealitycheck.com" rel="noopener">TikTok</a></li></ul>
+  <p ><b>Not financial advice.</b> Candor RealityCheck is a statistical simulation and educational tool. It does not provide financial, investment or trading advice, trading signals, or any guaranteed outcome. Pass-odds are statistical estimates derived from the trade history you provide; past performance does not guarantee future results, and no outcome with any prop firm is guaranteed. Candor is independent and is not affiliated with, endorsed by, sponsored by, or approved by any prop firm. Prop firm names, if referenced inside the app or a report, are used only to identify publicly available rule sets for compatibility and statistical simulation purposes. All trademarks and trade names belong to their respective owners. <span><b>Privacy:</b> your trade history is used only to run your simulation and is not sold.</span> <span><b>Refunds:</b> you can have your money back within 14 days of buying. Write to <a href="mailto:support@candorrealitycheck.com">support@candorrealitycheck.com</a>.</span> &copy; 2026 Candor.</p>
+</div></footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="mole" viewBox="0 0 208 218" overflow="visible">
+    <path fill="var(--fur,#FFCC00)" d="M161.5 64.5C161.5 62 160 60.5 157 60C149 59.5 141 57 134 51.5C126 45 118 43 107 43C93 43 82 48 74 59C61 77 50 96 43 114C39 125 37 137 37.5 149C38 168 48 186 70 186H124C129.500 186 130.500 182 127 180.500C122 178.500 117 180 113 178.500C118 173 121.500 166 121.500 158.500C119 160 115 162 111 163C108 163.500 108 160 107 157C102 149 95 146 88 143.500C80 141 73 138 71.500 134.500C71.500 132 74 133 77 135.500C84 140 92 141 98 143.500C104 146 108 151 110.500 156C111 158.500 112 159.500 113 158.500C113.500 156 112.500 154 113 153.500C114.500 154 115 158 116.500 157.500C118 156.500 116.500 153 117 151.500C119 152 118.500 155 120 154.500C121.500 151 120.500 146 118.500 142C113 134 103 126 97.500 121C95 118 93.500 115.500 94 115C95 114.500 99 119 101.500 121C108 125.500 116 133 120.500 140.500C122 143 123 144 124.500 140C125 128 124 113 122.800 100C122.500 93 124 88 129 86C140 82 151 77 158 70C160.500 68 161.500 66.500 161.500 64.500Z"/>
+    <ellipse cx="120.800" cy="60.800" rx="3" ry="2.100" fill="var(--eye,#131C38)"/>
+    <path fill="var(--fur,#FFCC00)" d="M125 103.500C125 102 126 101.500 128 101.500H135C145 99 149 91 160 89.700H168C174 91 177 96 177.500 104C177.500 109 176 112 175.500 114H161C160 110 159.500 107 157.500 107C154 110 150 114.500 146 118C140 122.500 136 126.500 130 126.500C127 126.500 125.700 126 125.700 124Z"/>
+    <path fill="var(--iron,#FFCC00)" fill-rule="evenodd" d="M160.500 113.500H176.500L187.500 120C190 121.500 189.800 124.500 188.500 126.500L186.500 128V158.500L188.500 160.500C190 163 189.500 167.500 186 167.500H152C148.700 167.500 148.200 163 149.500 160.500L151.500 158.500V128L149.500 126.500C148.200 124.500 148 121.500 150.500 120ZM157 128V157H181V128Z"/>
+    <path fill="var(--flame,#F8FAFD)" d="M169 132.500C173 137 177.500 141 177.500 147C177.500 151 175 153.800 172.300 153.800C170.300 153.500 169.700 150 169 145.500C168.300 150 167.500 154 165.500 154C162.500 153.500 160.500 151 160.500 147C160.500 141 165 137 169 132.500Z"/>
+  </symbol>
+</defs></svg>
+<script src="share.js"></script>
+<script src="history.js"></script>
+<script src="summit.js"></script>
+</body>
+</html>
