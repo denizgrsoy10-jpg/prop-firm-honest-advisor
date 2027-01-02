@@ -13,6 +13,7 @@ Turns raw simulation results into the two payloads the product sells:
 from __future__ import annotations
 from datetime import date
 
+from engine import WEEKDAYS, phase_days, with_pace
 from simulator import simulate_all, verdict_for
 from rules_engine import ruleset_version
 from what_if import what_if_table, edge_fade_table, WHATIF_LABEL, EDGE_LABEL
@@ -35,7 +36,8 @@ def attempt_cost(firm, mean_days):
     """What one attempt costs. A monthly fee is paid for as long as it lasts."""
     fee = float(firm.get("fee") or 0)
     if firm.get("fee_period") == "month":
-        return fee * max(1.0, mean_days / TRADING_DAYS_PER_MONTH)
+        month = TRADING_DAYS_PER_MONTH * (firm.get("pace") or WEEKDAYS) / WEEKDAYS
+        return fee * max(1.0, mean_days / month)
     return fee
 
 
@@ -95,7 +97,24 @@ def fee_text(firm):
     return t
 
 
+NEWS_RULES = ("not_allowed", "restricted")
+NEWS_TEXT = ("Your file does not say which trades were news trades, so all of them are counted here. "
+             "For somebody who trades the news, these odds are too high.")
+
+
+def pace_note(firms):
+    """One sentence on what a calendar limit means for somebody who does not trade every day."""
+    f = next((f for f in firms if f.get("pace") and f.get("time_limit_calendar_days")), None)
+    if not f:
+        return None
+    n = phase_days(f)
+    return (f"You trade about {f['pace'] * 7:.1f} days a week. Where a firm gives "
+            f"{f['time_limit_calendar_days']} calendar days, that is about {n} of your trading "
+            f"day{'' if n == 1 else 's'}, and the odds use that number.")
+
+
 def build_preview(daily_pnls, firms, meta, iters=4000):
+    firms = with_pace(firms, meta.get("pace"), len(daily_pnls))
     results = simulate_all(daily_pnls, firms, iters=iters)
     unseen = insights.unseen_losses(daily_pnls, meta.get("bets"))
     best = results[0]
@@ -113,6 +132,7 @@ def build_preview(daily_pnls, firms, meta, iters=4000):
         "killer_rule": best.killer_rule_label,
         "verdict": verdict_for(best.pass_prob, best.range_low, bool(unseen)),
         "unseen_losses": unseen,
+        "news_limited": best.firm.get("news_rule") in NEWS_RULES,
         "_results": results,  # carried internally for the full report
     }
 
@@ -241,6 +261,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
             "breach_breakdown": r.breach_breakdown,
             "outcomes": {k: float(v) for k, v in r.outcomes.items()},
             "public_label": r.firm.get("public_label"),
+            "news_limited": r.firm.get("news_rule") in NEWS_RULES,
         })
 
     best = results[0]
@@ -318,6 +339,7 @@ def build_full_report(preview, daily_pnls, report_id=None):
         "generated": preview["generated"],
         "data": preview["data"],
         "firm_rows": firm_rows,
+        "pace_note": pace_note(firms),
         "best_firm": preview["best_firm"],
         "best_pass_prob": best.pass_prob,
         "best_killer_rule": best.killer_rule_label,

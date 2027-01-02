@@ -23,7 +23,7 @@ fresh_code.drop_old_modules()          # must stay above our own imports
 from rules_engine import (BREACH_LABELS, load_firms, verified, available_account_sizes,
                           apply_account_size, scale_history)
 from load_trades import load_trades_csv, TradeParseError
-from report_builder import build_preview, build_full_report
+from report_builder import NEWS_TEXT, build_preview, build_full_report
 from pdf_export import BEST_DAY_TWICE, build_pdf, build_own_account_pdf
 import payments
 import analytics
@@ -853,6 +853,8 @@ if ss.daily_pnls is not None:
     vlabel, vmsg = VERDICT_COPY[p["verdict"]]
     if p["unseen_losses"]:
         st.warning(f"**{p['unseen_losses']['headline']}.** {p['unseen_losses']['body']}")
+    if p["news_limited"]:
+        st.warning("**Your closest fit limits trading around major news.** " + NEWS_TEXT)
     c1, c2 = st.columns(2)
     c1.metric("Rule that ends most attempts", _killer_name)
     c2.metric("Closest fit", vlabel)
@@ -955,6 +957,11 @@ if ss.daily_pnls is not None:
         st.markdown("#### How each challenge ended")
         st.write("Every row is your history, simulated thousands of times against one rule set.")
         st.markdown(_cores_html(rows), unsafe_allow_html=True)
+        if full["pace_note"]:
+            st.write(full["pace_note"])
+        _news = [x["firm"] for x in rows if x["news_limited"]]
+        if _news:
+            st.markdown(_md(f"**These limit trading around major news:** {'; '.join(_news)}. {NEWS_TEXT}"))
         st.caption(f"Range: the middle 80% of results when your {rg['n_days']} trading days are "
                    f"redrawn many times. About {rg['days_to_halve']} more trading days would "
                    "roughly halve it.")

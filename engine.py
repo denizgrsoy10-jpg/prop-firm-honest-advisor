@@ -31,11 +31,23 @@ REASONS = ("", "daily_loss_limit", "max_drawdown", "trailing_drawdown",
 _R = {k: i for i, k in enumerate(REASONS)}
 
 
+WEEKDAYS = 5 / 7               # trading days per calendar day for somebody who trades every weekday
+
+
+def with_pace(firms: list[dict], pace: float | None, days: int) -> list[dict]:
+    """The same firms, told how often this trader trades. A rule written in calendar days (a 30-day
+    limit, a monthly fee, a two-week wait) holds fewer trading days for somebody who trades twice a
+    week. Anyone close to every weekday keeps the plain weekday count, so holidays change nothing."""
+    if not pace or days < 10 or pace >= 0.65:
+        return firms
+    return [{**f, "pace": pace} for f in firms]
+
+
 def phase_days(firm: dict) -> int:
     """Trading days available in one phase."""
     cal = firm.get("time_limit_calendar_days")
     if cal:
-        return max(1, int(round(float(cal) * 5 / 7)))
+        return max(1, int(round(float(cal) * (firm.get("pace") or WEEKDAYS))))
     return MAX_DAYS
 
 

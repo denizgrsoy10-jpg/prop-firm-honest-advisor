@@ -434,11 +434,17 @@ def load_history(file_or_bytes) -> tuple[list[float], dict, list, dict | None]:
         weeks[day.isocalendar()[:2]] += x
     worst = min(by_day, key=by_day.get) if by_day else None
 
+    # Trading days for each day on the calendar. A break longer than a month counts as a month:
+    # it says nothing about how often this trader trades once an attempt has started.
+    on = sorted(by_day)
+    span = 1 + sum(min((b - a).days, 30) for a, b in zip(on, on[1:]))
+
     joined = bets.group(legs, [t[1] for t in trades])
     return [float(x) for x in daily], {
         "n_trades": len(trades),
         "n_days": len(daily),
         "calendar_days": (max(by_day) - min(by_day)).days + 1 if by_day else None,
+        "pace": len(on) / span if len(on) > 1 else None,
         "profitable_days": sum(1 for p in daily if p > 0),
         "source_hint": hint,
         "start_balance": start,
