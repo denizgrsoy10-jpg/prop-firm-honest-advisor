@@ -89,6 +89,25 @@
 .coins i{aspect-ratio:1;border-radius:50%;background:var(--green)}
 .coins .under{background:none;box-shadow:inset 0 0 0 3px var(--steel)}
 
+/* A file that stays in the browser */
+.drop{border:3px dashed var(--ink);border-radius:14px;padding:1.5rem 1.3rem 1.3rem;text-align:center;position:relative;transition:background-color .15s;margin-bottom:1.1rem}
+.drop.over{background:var(--white)}
+.drop .btn{display:block;cursor:pointer;font-weight:800}
+.drop .btn:hover{background:var(--ink);color:var(--white)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop input:focus-visible~p{outline:4px solid var(--blue);outline-offset:3px;border-radius:4px}
+.drop p{margin:1rem auto 0;font-weight:500}
+#name{margin:.8rem 0 .4rem;overflow-wrap:anywhere}
+#name:empty{display:none}
+.how{border-top:3px solid var(--ink);padding:.95rem 0 .8rem}
+.how summary{font-weight:700;cursor:pointer}
+.how p{margin:.7rem 0}
+.how label{display:block;margin-bottom:.3rem}
+.first-part{margin-top:0}
+#since td span{white-space:normal}
+.acts.tight+.small{margin-top:.8rem}
+.luck{margin-top:.8rem;font-size:1.25rem;font-weight:500;line-height:1.4}
+
 /* The page for home */
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .8rem;align-items:end}
 .letter{background:var(--white);border-radius:4px;box-shadow:var(--lift);padding:clamp(1.5rem,4.4vw,3rem);margin:.8rem 0 1.3rem;font-size:1.1875rem;line-height:1.62;cursor:text}
@@ -120,6 +139,8 @@
   .two,.notes .in>div{grid-template-columns:minmax(0,1fr)}
   .answer{grid-row:1}
   .desk .form{grid-row:2}
+  #summit{grid-row:1}
+  #summit+.answer{grid-row:2;scroll-margin-top:1.4rem}
   .dated .why{grid-column:1;grid-row:3}
   .next .btn{display:block;width:100%}
 }
