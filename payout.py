@@ -18,7 +18,7 @@ from __future__ import annotations
 import math
 import numpy as np
 
-from engine import _paths, block_indices, block_length, range_text, rule_params
+from engine import WEEKDAYS, _paths, block_indices, block_length, range_text, rule_params
 
 DAYS = 90                     # trading days followed on the funded account, about four months
 RANGE_HISTORIES = 100          # redraws of the trader's history for the range
@@ -40,7 +40,7 @@ def payout_rules(firm: dict) -> dict | None:
     out["min_profit"] = float(out.get("min_profit") or float(out.get("min_profit_pct") or 0) / 100 * size)
     # A wait is written in calendar days from the first trade; the simulation counts trading days.
     out["first_day"] = max(int(out.get("min_days") or 0),
-                           math.ceil(float(out["wait_days"]) * 5 / 7) + 1 if out.get("wait_days") else 1)
+                           math.ceil(float(out["wait_days"]) * (firm.get("pace") or WEEKDAYS)) + 1 if out.get("wait_days") else 1)
     return out
 
 

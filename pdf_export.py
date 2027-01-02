@@ -24,6 +24,7 @@ from reportlab.platypus import (CondPageBreak, Flowable, KeepTogether, Paragraph
                                 Spacer, Table, TableStyle)
 
 import home_page
+from report_builder import NEWS_TEXT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = os.path.join(HERE, "assets", "candor-mark.png")
@@ -249,6 +250,11 @@ def build_pdf(full_report: dict, public: bool = False, home: dict | None = None)
         t.append([name(x), _core(x["outcomes"], 52 * mm), _pc(x["pass_prob"]), x["range"],
                   escape(x["fee_text"])])
     doc.table(t, [57 * mm, 56 * mm, 16 * mm, 24 * mm, 21 * mm])
+    if r.get("pace_note"):
+        doc.p(escape(r["pace_note"]))
+    news = [name(x) for x in rows if x.get("news_limited")]
+    if news:
+        doc.p(f"<b>These limit trading around major news:</b> {'; '.join(news)}. {NEWS_TEXT}")
     rg = r.get("range") or {}
     doc.note(f"Range: the middle 80% of results when your {rg.get('n_days')} trading days are redrawn "
              f"many times. It is wide because this is what {rg.get('n_days')} days can tell. About "
