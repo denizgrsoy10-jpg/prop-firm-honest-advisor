@@ -1,0 +1,8 @@
+[
+  {"colour": "yellow", "lines": [["Your best day", "f"], ["can block", "f"], ["your payout", "f"]], "stay": 2.5},
+  {"colour": "green", "lines": [["Invented example", "m"], ["$4,000", "f"], ["total profit", "m"]], "stay": 2.3},
+  {"colour": "white", "lines": [["One day made", "m"], ["$2,400", "f"], ["That is 60% of it", "m"]], "stay": 2.5},
+  {"colour": "white", "lines": [["Some firms allow", "m"], ["50% max", "f"], ["from a single day", "m"]], "stay": 2.4},
+  {"colour": "red", "lines": [["Can you be paid?", "m"], ["Not yet", "f"], ["It takes $800 more profit,", "s"], ["with no bigger day", "s"]], "stay": 3.0},
+  {"exit": "candorrealitycheck.com", "sub": "Free. Put in your own best day.", "stay": 3.6}
+]
